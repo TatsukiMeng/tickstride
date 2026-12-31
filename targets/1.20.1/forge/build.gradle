@@ -9,14 +9,16 @@ evaluationDependsOn(':core')
 group = 'io.github.tatsukimeng'
 version = '0.1.0-SNAPSHOT'
 base.archivesName = 'tickstride'
-java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+ext.targetConfig = new Properties()
+file('target.properties').withInputStream { targetConfig.load(it) }
+java.toolchain.languageVersion = JavaLanguageVersion.of(targetConfig.JAVA_VERSION as int)
 apply from: file('../../../tools/quality.gradle')
 
 minecraft {
     mappings channel: 'official', version: '1.20.1'
     runs {
         register('server') {
-            workingDir = layout.projectDirectory.dir('run')
+            workingDir = layout.projectDirectory.dir(targetConfig.RUN_DIR)
             args '--nogui', '--pidFile', 'tickstride.pid'
         }
     }
@@ -58,7 +60,7 @@ tasks.register('mappedSources', Sync) {
 }
 
 tasks.withType(JavaExec).configureEach {
-    if (name == 'runServer') {
+    if (name == targetConfig.SERVER_TASK) {
         standardInput = System.in
         debugOptions {
             host = '127.0.0.1'
@@ -96,17 +98,18 @@ processResources {
 }
 
 // 独立服务端只加载重映射后的 JAR。
+def smoke = file("../../../${targetConfig.SMOKE_DIR}")
 tasks.register('stageSmoke', Copy) {
     inputs.property 'forgeVersion', forgeVersion
     inputs.property 'modVersion', project.version
-    outputs.files '../../../.local/servers/smoke/version.txt', '../../../.local/servers/smoke/forge.txt'
+    outputs.files new File(smoke, 'version.txt'), new File(smoke, 'forge.txt')
     dependsOn 'verifyArtifact'
     from(tasks.named('renameJar').flatMap { it.output })
-    into '../../../.local/servers/smoke/mods'
+    into new File(smoke, 'mods')
     rename { 'tickstride.jar' }
     doLast {
-        file('../../../.local/servers/smoke/forge.txt').text = forgeVersion
-        file('../../../.local/servers/smoke/version.txt').text = project.version.toString()
+        new File(smoke, 'forge.txt').text = forgeVersion
+        new File(smoke, 'version.txt').text = project.version.toString()
     }
 }
 
@@ -114,8 +117,9 @@ tasks.register('stageSmoke', Copy) {
 tasks.register('packArtifact', Copy) {
     dependsOn 'verifyArtifact'
     from(tasks.named('renameJar').flatMap { it.output })
-    into layout.buildDirectory.dir('pack')
-    rename { 'tickstride.jar' }
+    def destination = file(targetConfig.PACK_JAR)
+    into destination.parentFile
+    rename { destination.name }
 }
 
 apply from: 'gametest.gradle'

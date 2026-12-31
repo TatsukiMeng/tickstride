@@ -100,7 +100,7 @@ async function main() {
     if (cmd === "start") return console.log(await start(await jvmPid(values.pid)));
     if (cmd === "stop") {
       const pid = await jvmPid(values.pid);
-      const dir = values.pid ? ".local/profiles" : ".local/dev-server";
+      const dir = values.pid ? ".local/profiles" : process.env.DEV_STATE!;
       await mkdir(dir, { recursive: true });
       return console.log(await stop(pid, dir + "/profile-" + Date.now() + ".jfr"));
     }

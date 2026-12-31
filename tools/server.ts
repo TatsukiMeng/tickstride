@@ -2,7 +2,7 @@ import { resolve } from "node:path";
 import { Console } from "./console";
 
 const [command, ...args] = Bun.argv.slice(2);
-const root = resolve(".local/dev-server");
+const root = resolve(process.env.DEV_STATE!);
 const server = new Console(root);
 const target = process.env.TICKSTRIDE_TARGET!;
 async function main() {
@@ -10,14 +10,14 @@ async function main() {
     case "restart":
     case "start": {
       if (command === "restart") await server.stop();
-      const properties = Bun.file(target + "/run/server.properties");
+      const properties = Bun.file(resolve(target, process.env.RUN_DIR!, "server.properties"));
       if (!(await properties.exists())) await Bun.write(properties, "server-ip=127.0.0.1\n");
       await server.start(
         [
-          resolve(target, "gradlew"),
+          resolve(target, process.env.WRAPPER!),
           "-p",
           resolve(target),
-          "runServer",
+          process.env.SERVER_TASK!,
           "--console=plain",
           ...args,
         ],

@@ -2,7 +2,7 @@ import { constants } from "node:fs";
 import { copyFile, unlink } from "node:fs/promises";
 import { Console } from "./console";
 import { resolve } from "node:path";
-const dir = resolve(".local/servers/smoke");
+const dir = resolve(process.env.SMOKE_DIR!);
 const server = new Console(dir);
 const java = process.env.JAVA_HOME ? resolve(process.env.JAVA_HOME, "bin/java") : "java";
 const forge = (await Bun.file(dir + "/forge.txt").text()).trim();
@@ -41,7 +41,7 @@ if (!probe && (await Bun.file(testJar).exists()))
   throw Error("冒烟实例中残留测试模组，请停服并移除 " + testJar);
 if (probe) {
   await copyFile(
-    resolve(process.env.TICKSTRIDE_TARGET!, "build/gametest/tickstride-tests-srg.jar"),
+    resolve(process.env.TICKSTRIDE_TARGET!, process.env.TEST_JAR!),
     testJar,
     constants.COPYFILE_EXCL,
   );

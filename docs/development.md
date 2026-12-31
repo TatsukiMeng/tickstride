@@ -15,6 +15,12 @@
 | `./dev gradle tasks --all` | 查看底层 Gradle 任务 |
 | `./dev sources` | 同步 ForgeGradle 生成的映射源码包到本地研究目录 |
 
+## 选择目标
+
+省略目标时使用纯 Forge 1.20.1。`./dev --target 1.20.1/forge build` 和 `./dev build` 选择同一工程。也可在 server、reload、gametest、smoke、benchmark 等命令前指定目标。找不到对应配置时直接退出。
+
+[目标配置](../targets/1.20.1/forge/target.properties)由根脚本和 Gradle 共用，只写无空格的键值对。Wrapper、开发服工作目录和编译产物路径相对目标目录，后台状态和冒烟实例路径相对仓库根目录。新增目标时给它独立的运行目录。热替换按完整类名查找目标输出和 core 输出，调试端口同一时间只接一个开发服。
+
 在 `.local/sources/1.20.1/forge/` 用 rg 搜索 ServerChunkCache、ChunkMap 等符号。反编译结果只作本机研究，遇到还原歧义用 javap 对照目标字节码。同步会清理目录中的旧文件，研究笔记请单独存放。
 
 ## 独立服务端

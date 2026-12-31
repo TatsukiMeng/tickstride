@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { join } from "node:path";
 
 const name = Bun.argv[2];
@@ -6,15 +7,14 @@ if (!name || !/^io\.github\.tatsukimeng\.tickstride\.(\w+\.)*\w+$/.test(name)) {
   process.exit(2);
 }
 const relative = name.replaceAll(".", "/") + ".class";
-const target = "targets/1.20.1/forge";
-const file = join(
-  name.includes(".tickstride.forge.")
-    ? join(target, "build/sourceSets/main")
-    : "core/build/classes/java/main",
-  relative,
-);
-if (!(await Bun.file(file).exists())) {
-  console.error("找不到编译后的类文件：" + file);
+const file = [
+  join(process.env.TICKSTRIDE_TARGET!, process.env.CLASSES!),
+  "core/build/classes/java/main",
+]
+  .map((dir) => join(dir, relative))
+  .find((path) => existsSync(path));
+if (!file) {
+  console.error("找不到编译后的类文件：" + relative);
   process.exit(1);
 }
 const jdb = process.env.JAVA_HOME ? join(process.env.JAVA_HOME, "bin/jdb") : "jdb";

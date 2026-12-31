@@ -7,8 +7,12 @@ const java = (tool: string) =>
   process.env.JAVA_HOME ? resolve(process.env.JAVA_HOME, "bin", tool) : tool;
 export async function jvmPid(value?: string) {
   if (value === undefined) {
-    if (!new Console(".local/dev-server").active()) throw Error("服务端未运行");
-    value = (await Bun.file(process.env.TICKSTRIDE_TARGET + "/run/tickstride.pid").text()).trim();
+    if (!new Console(process.env.DEV_STATE!).active()) throw Error("服务端未运行");
+    value = (
+      await Bun.file(
+        resolve(process.env.TICKSTRIDE_TARGET!, process.env.RUN_DIR!, "tickstride.pid"),
+      ).text()
+    ).trim();
   }
   if (!/^[1-9]\d*$/.test(value)) throw Error("请指定单个正整数 PID");
   return value;

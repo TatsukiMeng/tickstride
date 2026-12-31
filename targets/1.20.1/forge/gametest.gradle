@@ -36,7 +36,7 @@ def tests = tasks.register('gameTestJar', Jar) {
     destinationDirectory = layout.buildDirectory.dir('gametest/run/mods')
 }
 renamer.classes(tests) {
-    output = layout.buildDirectory.file('gametest/tickstride-tests-srg.jar')
+    output = file(targetConfig.TEST_JAR)
 }
 
 minecraft.runs.register('gameTestServer') {

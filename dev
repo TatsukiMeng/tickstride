@@ -1,19 +1,34 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")"
-target=targets/1.20.1/forge
+id=1.20.1/forge
+if [ "${1:-}" = --target ]; then
+    id=${2:?请指定目标版本和加载器}
+    shift 2
+fi
+target=targets/$id
+case "$id" in
+    *..*|*/*/*|*[!A-Za-z0-9./_-]*) echo "目标格式错误：$id" >&2; exit 2 ;;
+esac
+if [ ! -f "$target/target.properties" ]; then
+    echo "未知目标：$id" >&2
+    exit 2
+fi
+set -a
+. "$target/target.properties"
+set +a
 case "${1:-help}" in
     help|-h|--help)
-        echo '用法：./dev {spec <领域> <主题> <标题>|check|build|test|core|format|format:check|lint|sources|server [start|stop|restart|status|logs|exec]|gametest|smoke [--mixin]|pack <实例> <操作>|profile start|stop|report|hotspots|compare|benchmark run|compare|threads|heap|reload CLASS|gradle TASK...} [Gradle 选项]'
+        echo '用法：./dev [--target <版本>/<加载器>] {spec <领域> <主题> <标题>|check|build|test|core|format|format:check|lint|sources|server [start|stop|restart|status|logs|exec]|gametest|smoke [--mixin]|pack <实例> <操作>|profile start|stop|report|hotspots|compare|benchmark run|compare|threads|heap|reload CLASS|gradle TASK...} [Gradle 选项]'
         exit 0 ;;
 esac
 if [ "$(uname)" = Darwin ] && [ -z "${JAVA_HOME:-}" ]; then
-    JAVA_HOME="$PWD/.local/jdks/17/Contents/Home"
-    if [ ! -x "$JAVA_HOME/bin/java" ]; then JAVA_HOME=$(/usr/libexec/java_home -v 17); fi
+    JAVA_HOME="$PWD/.local/jdks/$JAVA_VERSION/Contents/Home"
+    if [ ! -x "$JAVA_HOME/bin/java" ]; then JAVA_HOME=$(/usr/libexec/java_home -v "$JAVA_VERSION"); fi
     export JAVA_HOME
 fi
 if [ -d "$PWD/.local/jdks/25/Contents/Home" ]; then export JAVA25_HOME="$PWD/.local/jdks/25/Contents/Home"; fi
-gradle() { "$target/gradlew" -p "$target" "$@"; }
+gradle() { "$target/$WRAPPER" -p "$target" "$@"; }
 tool_checks() {
     bun run oxlint --deny-warnings tools
     bun run tsc
@@ -24,7 +39,7 @@ shift
 case "$cmd" in
     spec) bun tools/spec.ts "$@" ;;
     build|test) gradle "$cmd" "$@" ;;
-    core) "$target/gradlew" -p core check "$@" ;;
+    core) "$target/$WRAPPER" -p core check "$@" ;;
     format) bun run oxfmt --write tools/*.ts; gradle spotlessApply "$@" ;;
     format:check) bun run oxfmt --check tools/*.ts; gradle spotlessCheck "$@" ;;
     lint) tool_checks; gradle classes testClasses "$@" ;;
@@ -36,13 +51,13 @@ case "$cmd" in
     sources) gradle mappedSources "$@" ;;
     server)
         case "${1:-}" in
-            ""|-*) gradle runServer "$@" ;;
+            ""|-*) gradle "$SERVER_TASK" "$@" ;;
             *) bun tools/server.ts "$@" ;;
         esac ;;
     pack)
         if [ "${2:-}" = install ]; then
             gradle packArtifact
-            set -- "$@" "$target/build/pack/tickstride.jar"
+            set -- "$@" "$target/$PACK_JAR"
         fi
         bun tools/pack.ts "$@" ;;
     gametest) gradle runGameTestServer "$@" ;;
