@@ -5,6 +5,7 @@ import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.RedstoneLampBlock;
+import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
@@ -14,6 +15,13 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 @PrefixGameTestTemplate(false)
 public final class ServerTests {
     public static boolean started;
+
+    public ServerTests() {
+        int ticks = Integer.getInteger("tickstride.ticks", 0);
+        if (ticks > 0) {
+            MinecraftForge.EVENT_BUS.register(new TickRecorder(ticks, Integer.getInteger("tickstride.warmup", 0)));
+        }
+    }
 
     @GameTest(template = "empty")
     public static void serverStarted(GameTestHelper helper) {
