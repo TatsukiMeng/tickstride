@@ -9,7 +9,9 @@
 | `./dev lint` | Oxlint、TypeScript 类型检查和 Java 编译警告检查 |
 | `./dev test` | 运行目标及 core 测试，NO-SOURCE 表示该模块没有用例 |
 | `./dev build` | 编译并打包，执行 Forge 重映射 |
-| `./dev check` | 执行 TS 检查、Bun 测试、Java 检查与测试、打包和 JAR 检查，与 CI 共用入口 |
+| `./dev check` | 执行 TS 检查、Bun 测试、Java 检查与单测、测试模组编译、打包和 JAR 检查，与 CI 共用入口 |
+| `./dev gametest` | 启动独立的纯 Forge GameTestServer，执行游戏内测试并退出 |
+| `./dev smoke --mixin` | 在独立 Forge 实例验证重映射后的测试注入和正式 JAR 版本 |
 | `./dev gradle tasks --all` | 查看底层 Gradle 任务 |
 | `./dev sources` | 同步 ForgeGradle 生成的映射源码包到本地研究目录 |
 
@@ -55,6 +57,20 @@ exec 发送一行控制台输入，显示随后收到的服务器线程日志。
 从根目录执行 `./dev smoke`，Gradle 将重映射产物复制为 `.local/servers/smoke/mods/tickstride.jar`。首次运行按构建目标下载并安装 Forge。阅读 [Minecraft EULA](https://aka.ms/MinecraftEULA) 并同意后，在该实例的 eula.txt 设置 `eula=true`，再执行同一命令。
 
 独立实例使用 25586 端口，新建配置绑定 127.0.0.1。保留该目录专供测试。命令等待就绪、核对版本回显、发送 stop 并等待退出。重跑会加载同一世界。启动错误见实例内 console.log。这里不覆盖客户端联机或第三方整合包。
+
+## GameTest 与 Mixin
+
+修改游戏行为时运行 `./dev gametest`。测试服在目标的 `build/gametest/run/` 下创建世界，只运行 `tickstride_tests` 命名空间的测试。必选用例失败时命令返回非零，查看该目录的 `logs/latest.log`，按用例名、相对坐标和失败 Tick 定位。首次生成世界比重跑慢。日常 `./dev check` 编译测试模组，不启动游戏。
+
+在 [ServerTests](../targets/1.20.1/forge/src/gameTest/java/io/github/tatsukimeng/tickstride/gametest/ServerTests.java) 中可以看到两种断言。启动用例检查 Mixin 回调，红石灯用例检查通电、断电瞬间与延迟更新后的方块状态。新增世界行为用例时，在测试类使用 `@GameTestHolder("tickstride_tests")` 和 `@PrefixGameTestTemplate(false)`。`@GameTest(template = "empty")` 对应 [empty.snbt](../targets/1.20.1/forge/src/gameTest/gameteststructures/empty.snbt)。坐标相对结构原点，异步断言在最后一次检查通过后调用 `helper.succeed()`。
+
+调查注入位置时运行 `./dev gametest -PexportMixins`，再用 JDK 17 检查变换后的方法调用。
+
+```sh
+javap -p -c targets/1.20.1/forge/build/gametest/run/.mixin.out/class/net/minecraft/server/MinecraftServer.class
+```
+
+搜索 `tickstride$onStart` 可定位启动探针。开发环境使用官方命名，独立 Forge 使用 SRG 命名。修改注入点或映射时，再运行 `./dev smoke --mixin`。该命令在冒烟实例中使用独立的 `mixin-world`，临时加入重映射测试模组，检查启动回调和正式模组版本，停服后撤下测试模组。强制中断后若有残留，确认实例已停止再移除 `.local/servers/smoke/mods/tickstride-tests.jar`。最后运行 `./dev smoke` 单独验证正式产物。
 
 ## 采样和对照
 

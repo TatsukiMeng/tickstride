@@ -1,3 +1,5 @@
+import { constants } from "node:fs";
+import { copyFile, unlink } from "node:fs/promises";
 import { Console } from "./console";
 import { resolve } from "node:path";
 const dir = resolve(".local/servers/smoke");
@@ -32,12 +34,33 @@ const properties = Bun.file(dir + "/server.properties");
 if (!(await properties.exists()))
   await Bun.write(properties, "server-ip=127.0.0.1\nview-distance=4\nsimulation-distance=4\n");
 const version = (await Bun.file(dir + "/version.txt").text()).trim();
-await server.start([java, "@user_jvm_args.txt", "@" + args, "--nogui", "--port", "25586"], dir);
+const probe = Bun.argv.includes("--mixin");
+const testJar = resolve(dir, "mods/tickstride-tests.jar");
+if (server.active()) throw Error("冒烟实例正在运行");
+if (!probe && (await Bun.file(testJar).exists()))
+  throw Error("冒烟实例中残留测试模组，请停服并移除 " + testJar);
+if (probe) {
+  await copyFile(
+    resolve(process.env.TICKSTRIDE_TARGET!, "build/gametest/tickstride-tests-srg.jar"),
+    testJar,
+    constants.COPYFILE_EXCL,
+  );
+}
 try {
+  // Forge 会将模组列表写入世界，探针使用自己的世界。
+  const command = [java, "@user_jvm_args.txt", "@" + args, "--nogui", "--port", "25586"];
+  if (probe) command.push("--world", "mixin-world");
+  await server.start(command, dir);
+  if (probe) {
+    const marker = "Tickstride 测试注入已触发";
+    if (!(await Bun.file(server.log).text()).includes(marker)) throw Error("未命中服务端启动注入");
+    console.log(marker);
+  }
   const output = await server.exec("tickstride version", /Tickstride [^\n]+\n/);
   console.log(output.trim());
   if (!output.includes("Tickstride " + version + "\n"))
     throw Error("服务端版本不符，预期为 " + version);
 } finally {
   await server.stop();
+  if (probe) await unlink(testJar);
 }

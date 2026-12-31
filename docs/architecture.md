@@ -42,6 +42,14 @@ Tickstride 在构建时选择 Minecraft 版本和 Loader。每个目标产出一
 
 [开发服控制](../tools/server.ts)通过 Wrapper 启动纯 Forge 开发服。[采样工具](../tools/profile.ts)默认使用该服的 PID，也可显式选择外部 JVM。[离线分析](../tools/RecordingSummary.java)逐条读取 JFR，只向[报告工具](../tools/recording.ts)传递聚合值，不进入模组 JAR。[独立验证](../tools/smoke.ts)从 stageSmoke 读取目标和预期版本，用独立安装的 Forge 加载重映射 JAR。[整合包工具](../tools/pack.ts)从 packArtifact 获取独立暂存的正式 JAR，Forge 启动参数由 forgeArguments 解析。三种实例共享[控制台操作](../tools/console.ts)，各自拥有实例目录、命名管道和输出日志。只有命令等待结果时读取新增日志，控制工具退出后不留管理进程。操作见[开发指南](development.md)。
 
+### 游戏内测试与注入
+
+[Forge 测试构建](../targets/1.20.1/forge/gametest.gradle)把 `src/gameTest` 编译成独立测试模组。它可以引用目标代码，正式模组和 core 不依赖测试类。结构模板只同步到 GameTest 工作目录。发布 JAR 只包含主源码集和 core，构建时检查是否混入测试内容。
+
+Mixin 的注解处理器和 ASM 取自目标的 Forge 编译依赖。处理器读取与目标重映射相同的 TSRG 映射，生成 refmap，将注解中的方法名映射到独立服务器使用的符号。重映射测试 JAR 时还要处理普通字节码引用。两条路径分别用[游戏内测试和独立冒烟](development.md#gametest-与-mixin)验证。
+
+[启动探针](../targets/1.20.1/forge/src/gameTest/java/io/github/tatsukimeng/tickstride/gametest/mixin/ServerStartupMixin.java)仅验证注入链路。正式功能需要注入时，配置和 refmap 由目标主源码集独立声明，按领域组织注入，另用游戏行为验证效果。
+
 ## 基础设施的目录规划
 
 下表用于决定功能出现时放在哪里。路径是候选位置，只有满足引入条件的工作才创建对应文件。目录不承担版本表的职责。
