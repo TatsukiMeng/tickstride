@@ -17,7 +17,7 @@ minecraft {
     runs {
         register('server') {
             workingDir = layout.projectDirectory.dir('run')
-            args '--nogui'
+            args '--nogui', '--pidFile', 'tickstride.pid'
         }
     }
 }
@@ -27,7 +27,8 @@ repositories {
     maven fg.minecraftLibsMaven
     mavenCentral()
 }
-def forgeModule = 'net.minecraftforge:forge:1.20.1-47.4.32'
+def forgeVersion = '1.20.1-47.4.32'
+def forgeModule = "net.minecraftforge:forge:$forgeVersion"
 configurations { mappedSourceArchive { transitive = false } }
 dependencies {
     implementation project(':core')
@@ -87,5 +88,20 @@ processResources {
     inputs.property 'modVersion', project.version
     filesMatching('META-INF/mods.toml') {
         expand modVersion: project.version
+    }
+}
+
+// The installed server consumes the renamed artifact, never the development classes.
+tasks.register('stageSmoke', Copy) {
+    inputs.property 'forgeVersion', forgeVersion
+    inputs.property 'modVersion', project.version
+    outputs.files '../../../.local/servers/smoke/version.txt', '../../../.local/servers/smoke/forge.txt'
+    dependsOn 'verifyArtifact'
+    from(tasks.named('renameJar').flatMap { it.output })
+    into '../../../.local/servers/smoke/mods'
+    rename { 'tickstride.jar' }
+    doLast {
+        file('../../../.local/servers/smoke/forge.txt').text = forgeVersion
+        file('../../../.local/servers/smoke/version.txt').text = project.version.toString()
     }
 }
