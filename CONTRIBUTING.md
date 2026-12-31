@@ -12,6 +12,8 @@ bun install --frozen-lockfile
 
 构建产物位于 `targets/1.20.1/forge/build/libs/`。只改纯 Java 逻辑时，用 `./dev core` 快速验证，无需加载游戏。需要进入游戏进程时，按[开发指南](docs/development.md)启动独立服务端。
 
+日常推送不触发远程检查。非草稿 PR 在创建、重新打开、更新提交或转为可评审时运行 CI，只有 Markdown 和 LICENSE 变更时跳过。同一 PR 的新检查会取消旧检查。需要单独验证分支时，在 Actions 中手动运行 Tickstride。
+
 ## 写代码前
 
 按[工程规范](docs/engineering.md)确定行为归属。禁止非必要的防御性代码。提出校验、重试或同步措施时，说明现有实现遗漏的具体风险和新增开销；没有净收益依据就省略。
