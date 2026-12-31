@@ -4,7 +4,7 @@ cd "$(dirname "$0")"
 target=targets/1.20.1/forge
 case "${1:-help}" in
     help|-h|--help)
-        echo 'Usage: ./dev {check|build|test|core|format|format:check|lint|sources|server [start|stop|restart|status|logs|exec]|smoke|profile start|stop|threads|heap|reload CLASS|gradle TASK...} [Gradle options]'
+        echo '用法：./dev {check|build|test|core|format|format:check|lint|sources|server [start|stop|restart|status|logs|exec]|smoke|profile start|stop|threads|heap|reload CLASS|gradle TASK...} [Gradle 选项]'
         exit 0 ;;
 esac
 if [ "$(uname)" = Darwin ] && [ -z "${JAVA_HOME:-}" ]; then
@@ -41,10 +41,10 @@ case "$cmd" in
     smoke) gradle stageSmoke "$@"; bun tools/smoke.ts ;;
     profile|heap|threads) bun tools/server.ts "$cmd" "$@" ;;
     reload)
-        class=${1:?Specify a fully qualified class name}
+        class=${1:?请提供完整类名}
         shift
         gradle classes "$@"
         bun tools/reload.ts "$class" ;;
     gradle) gradle "$@" ;;
-    *) echo 'Unknown command. See ./dev help' >&2; exit 2 ;;
+    *) echo '未知命令，请运行 ./dev help 查看用法' >&2; exit 2 ;;
 esac

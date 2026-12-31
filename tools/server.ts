@@ -8,7 +8,7 @@ const target = process.env.TICKSTRIDE_TARGET!;
 const jdk = process.env.JAVA_HOME;
 const tool = (name: string) => (jdk ? resolve(jdk, "bin", name) : name);
 async function diagnose(...options: string[]) {
-  if (!server.active()) throw Error("Server stopped");
+  if (!server.active()) throw Error("服务端未运行");
   const pid = (await Bun.file(target + "/run/tickstride.pid").text()).trim();
   const proc = Bun.spawn([tool("jcmd"), pid, ...options], { stdout: "inherit", stderr: "inherit" });
   process.exitCode = await proc.exited;
@@ -31,15 +31,15 @@ async function main() {
         ],
         process.cwd(),
       );
-      console.log("ready");
+      console.log("已就绪");
       break;
     }
     case "status":
-      console.log(server.active() ? "running" : "stopped");
+      console.log(server.active() ? "运行中" : "已停止");
       break;
     case "stop":
       await server.stop();
-      console.log("stopped");
+      console.log("已停止");
       break;
     case "logs":
       process.exitCode = await Bun.spawn(["tail", "-n", "50", ...args, server.log], {
@@ -64,11 +64,11 @@ async function main() {
           "name=Tickstride",
           "filename=" + resolve(root, "profile-" + Date.now() + ".jfr"),
         );
-      else throw Error("Usage: ./dev profile start|stop");
+      else throw Error("用法：./dev profile start|stop");
       break;
     }
     default:
-      throw Error("Usage: ./dev server start|restart|status|stop|logs|exec");
+      throw Error("用法：./dev server start|restart|status|stop|logs|exec");
   }
 }
 main().catch((error: Error) => {

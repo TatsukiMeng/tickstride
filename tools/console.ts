@@ -13,7 +13,7 @@ import {
 import { resolve } from "node:path";
 
 function send(pipe: string, command: string) {
-  if (!command.trim() || /[\r\n]/.test(command)) throw Error("Expected one console command");
+  if (!command.trim() || /[\r\n]/.test(command)) throw Error("请输入一条非空的单行控制台命令");
   const fd = openSync(pipe, constants.O_WRONLY | constants.O_NONBLOCK);
   try {
     writeSync(fd, command + "\n");
@@ -42,7 +42,7 @@ export class Console {
     return true;
   }
   async start(command: string[], cwd: string) {
-    if (this.active()) throw Error("Server already running");
+    if (this.active()) throw Error("服务端已在运行");
     mkdirSync(this.dir, { recursive: true });
     if (!existsSync(this.pipe)) {
       const result = Bun.spawnSync(["mkfifo", this.pipe]);
@@ -81,10 +81,12 @@ export class Console {
     } finally {
       closeSync(fd);
     }
-    throw Error("Expected " + pattern + "; see " + this.log + "\n" + output.slice(-1200));
+    throw Error(
+      "未等到匹配 " + pattern + " 的日志，请查看 " + this.log + "\n" + output.slice(-1200),
+    );
   }
   async exec(command: string, match = /\[Server thread\/[^\n]+\n/) {
-    if (!this.active()) throw Error("Server stopped");
+    if (!this.active()) throw Error("服务端未运行");
     const offset = statSync(this.log).size;
     send(this.pipe, command);
     return await this.waitFor(match, offset, 10000);
@@ -94,6 +96,6 @@ export class Console {
     send(this.pipe, "stop");
     const end = Date.now() + 90000;
     while (this.active() && Date.now() < end) await Bun.sleep(250);
-    if (this.active()) throw Error("Server still running; see " + this.log);
+    if (this.active()) throw Error("服务端仍在运行，请查看 " + this.log);
   }
 }

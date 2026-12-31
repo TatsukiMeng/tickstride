@@ -4,11 +4,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Console } from "./console";
 
-test("commands read only new output, then stop the same process", async () => {
+test("命令只读取新增输出，停服后原进程退出", async () => {
   const dir = mkdtempSync(join(tmpdir(), "tickstride-"));
   const server = new Console(dir);
   try {
-    await expect(server.exec("list")).rejects.toThrow("Server stopped");
+    await expect(server.exec("list")).rejects.toThrow("服务端未运行");
     await server.start(
       [
         "sh",

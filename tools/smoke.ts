@@ -13,17 +13,21 @@ if (!(await Bun.file(dir + "/" + args).exists())) {
     forge +
     "-installer.jar";
   const response = await fetch(url);
-  if (!response.ok) throw Error("Forge installer: HTTP " + response.status);
+  if (!response.ok) throw Error("下载 Forge 安装器失败，HTTP " + response.status);
   await Bun.write(dir + "/installer.jar", response);
   const status = await Bun.spawn([java, "-jar", "installer.jar", "--installServer"], {
     cwd: dir,
     stdout: "inherit",
     stderr: "inherit",
   }).exited;
-  if (status) throw Error("Forge installer exited " + status);
+  if (status) throw Error("Forge 安装器退出，退出码为 " + status);
 }
 if (!(await Bun.file(dir + "/eula.txt").exists()))
-  throw Error("Read https://aka.ms/MinecraftEULA before setting eula=true in " + dir + "/eula.txt");
+  throw Error(
+    "请阅读 Minecraft EULA（https://aka.ms/MinecraftEULA），同意后将 eula=true 写入 " +
+      dir +
+      "/eula.txt",
+  );
 const properties = Bun.file(dir + "/server.properties");
 if (!(await properties.exists()))
   await Bun.write(properties, "server-ip=127.0.0.1\nview-distance=4\nsimulation-distance=4\n");
@@ -32,7 +36,8 @@ await server.start([java, "@user_jvm_args.txt", "@" + args, "--nogui", "--port",
 try {
   const output = await server.exec("tickstride version", /Tickstride [^\n]+\n/);
   console.log(output.trim());
-  if (!output.includes("Tickstride " + version + "\n")) throw Error("Expected " + version);
+  if (!output.includes("Tickstride " + version + "\n"))
+    throw Error("服务端版本不符，预期为 " + version);
 } finally {
   await server.stop();
 }

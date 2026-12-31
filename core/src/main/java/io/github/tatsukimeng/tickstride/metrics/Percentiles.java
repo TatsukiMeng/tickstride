@@ -6,10 +6,10 @@ import java.util.OptionalLong;
 public final class Percentiles {
     private Percentiles() {}
 
-    /** Nearest rank on a snapshot. Leaves the caller's sample order intact. */
+    /** 在样本副本上按最近秩法计算分位数，保留原数组顺序。 */
     public static OptionalLong nearestRank(long[] samples, int percentile) {
         if (percentile < 1 || percentile > 100) {
-            throw new IllegalArgumentException("percentile must be in [1, 100]");
+            throw new IllegalArgumentException("百分位必须在 1 到 100 之间");
         }
         if (samples.length == 0) {
             return OptionalLong.empty();

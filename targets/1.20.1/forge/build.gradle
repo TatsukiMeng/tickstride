@@ -75,10 +75,10 @@ tasks.register('verifyArtifact') {
         new java.util.jar.JarFile(artifact.get().asFile).withCloseable { jar ->
             def base = 'io/github/tatsukimeng/tickstride'
             ['META-INF/mods.toml', "$base/forge/Tickstride.class", "$base/metrics/Percentiles.class"].each {
-                if (!jar.getEntry(it)) throw new GradleException("Missing entry: $it")
+                if (!jar.getEntry(it)) throw new GradleException("JAR 缺少条目：$it")
             }
             if (jar.manifest.mainAttributes.getValue('Implementation-Version') != project.version.toString()) {
-                throw new GradleException('Unexpected artifact version')
+                throw new GradleException('JAR 清单中的版本与项目版本不一致')
             }
         }
     }
@@ -91,7 +91,7 @@ processResources {
     }
 }
 
-// The installed server consumes the renamed artifact, never the development classes.
+// 独立服务端只加载重映射后的 JAR。
 tasks.register('stageSmoke', Copy) {
     inputs.property 'forgeVersion', forgeVersion
     inputs.property 'modVersion', project.version

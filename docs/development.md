@@ -44,7 +44,7 @@ macOS 和 Linux 可用命名管道控制开发服。前台运行仍用 `./dev se
 ./dev server stop
 ```
 
-start 等到服务端报告就绪才返回 ready，最长等五分钟。status 报告启动进程是否存活。启动失败或超时，检查 `.local/dev-server/console.log` 和 status，按需停服。restart 仅采用这次传入的启动参数。
+`start` 等到服务端报告就绪才返回“已就绪”，最长等待五分钟。`status` 根据启动进程是否存活显示“运行中”或“已停止”。启动失败或超时，检查 `.local/dev-server/console.log` 和 status，按需停服。restart 仅采用这次传入的启动参数。
 
 exec 发送一行控制台输入，显示随后收到的服务器线程日志。日志可能夹杂其他事件，退出码不代表游戏命令成功。无回显时十秒后停止等待，先检查日志再决定是否重发。使用 `./dev server logs -f` 持续查看。stop 请求保存退出，超时后保留进程供诊断。
 
