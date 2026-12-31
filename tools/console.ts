@@ -41,7 +41,7 @@ export class Console {
     }
     return true;
   }
-  async start(command: string[], cwd: string) {
+  async start(command: string[], cwd: string, signal?: AbortSignal) {
     if (this.active()) throw Error("服务端已在运行");
     mkdirSync(this.dir, { recursive: true });
     if (!existsSync(this.pipe)) {
@@ -59,15 +59,16 @@ export class Console {
     closeSync(log);
     child.unref();
     await Bun.write(this.state, String(child.pid));
-    await this.waitFor(/Done \([^)]+\)!/, 0, 300000);
+    await this.waitFor(/Done \([^)]+\)!/, 0, 300000, signal);
   }
-  async waitFor(pattern: RegExp, offset: number, timeout: number) {
+  async waitFor(pattern: RegExp, offset: number, timeout: number, signal?: AbortSignal) {
     const end = Date.now() + timeout;
     const fd = openSync(this.log, "r");
     let output = "";
     const chunk = Buffer.alloc(16384);
     try {
       while (Date.now() < end) {
+        signal?.throwIfAborted();
         const n = readSync(fd, chunk, 0, chunk.length, offset);
         if (n) {
           offset += n;

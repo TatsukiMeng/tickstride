@@ -19,7 +19,7 @@ set -a
 set +a
 case "${1:-help}" in
     help|-h|--help)
-        echo '用法：./dev [--target <版本>/<加载器>] {spec <领域> <主题> <标题>|check|build|test|core|format|format:check|lint|sources|server [start|stop|restart|status|logs|exec]|gametest|smoke [--mixin]|pack <实例> <操作>|profile start|stop|report|hotspots|compare|benchmark run|compare|threads|heap|reload CLASS|gradle TASK...} [Gradle 选项]'
+        echo '用法：./dev [--target <版本>/<加载器>] {spec <领域> <主题> <标题>|check|build|test|core|format|format:check|lint|sources|server [start|stop|restart|status|logs|exec]|gametest|smoke [--mixin]|pack <实例> <操作>|profile start|stop|report|hotspots|compare|benchmark run|compare|suite|threads|heap|reload CLASS|gradle TASK...} [Gradle 选项]'
         exit 0 ;;
 esac
 if [ "$(uname)" = Darwin ] && [ -z "${JAVA_HOME:-}" ]; then
@@ -70,7 +70,15 @@ case "$cmd" in
             gradle stageSmoke "$@"
             bun tools/smoke.ts
         fi ;;
-    profile|benchmark|heap|threads) bun tools/profile.ts "$cmd" "$@" ;;
+    benchmark)
+        if [ "${1:-}" = suite ]; then
+            shift
+            gradle packArtifact renameGameTestJar
+            exec bun tools/benchmark.ts "$@"
+        else
+            bun tools/profile.ts benchmark "$@"
+        fi ;;
+    profile|heap|threads) bun tools/profile.ts "$cmd" "$@" ;;
     reload)
         class=${1:?请提供完整类名}
         shift

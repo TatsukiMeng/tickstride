@@ -1,12 +1,13 @@
 import { constants } from "node:fs";
 import { copyFile, unlink } from "node:fs/promises";
+import { forgeArgs } from "./forge";
 import { Console } from "./console";
 import { resolve } from "node:path";
 const dir = resolve(process.env.SMOKE_DIR!);
 const server = new Console(dir);
 const java = process.env.JAVA_HOME ? resolve(process.env.JAVA_HOME, "bin/java") : "java";
 const forge = (await Bun.file(dir + "/forge.txt").text()).trim();
-const args = "libraries/net/minecraftforge/forge/" + forge + "/unix_args.txt";
+const args = forgeArgs(forge);
 if (!(await Bun.file(dir + "/" + args).exists())) {
   const url =
     "https://maven.minecraftforge.net/net/minecraftforge/forge/" +

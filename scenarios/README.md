@@ -8,4 +8,5 @@
 
 ## 可复用场景
 
+- [纯 Forge 空服](idle/README.md) 自动恢复快照并交替测量两组产物。
 - [多人探索](exploration/README.md) 适用于调查区块生成与加载对其他玩家的影响。

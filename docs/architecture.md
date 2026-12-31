@@ -50,6 +50,10 @@ Mixin 的注解处理器和 ASM 取自目标的 Forge 编译依赖。处理器�
 
 [启动探针](../targets/1.20.1/forge/src/gameTest/java/io/github/tatsukimeng/tickstride/gametest/mixin/ServerStartupMixin.java)仅验证注入链路。正式功能需要注入时，配置和 refmap 由目标主源码集独立声明，按领域组织注入，另用游戏行为验证效果。
 
+### 自动化性能实验
+
+[实验工具](../tools/benchmark.ts)管理快照、产物和进程。目标的测试模组负责[读取游戏时序](research/forge-1.20.1-tick.md)，只在实验启动参数指定窗口时注册监听器。两个 long 数组按测量 Tick 数预分配，采样结束后才写文件。[离线统计](../tools/ticks.ts)计算分位数和组间波动。JFR 分析和逐 Tick 测量使用不同的数据源，二者独立运行。
+
 ## 基础设施的目录规划
 
 下表用于决定功能出现时放在哪里。路径是候选位置，只有满足引入条件的工作才创建对应文件。目录不承担版本表的职责。
@@ -57,5 +61,5 @@ Mixin 的注解处理器和 ASM 取自目标的 Forge 编译依赖。处理器�
 | 触发需求 | 建议位置 | 职责与验收 |
 | --- | --- | --- |
 | 已确认游戏公开事件无法覆盖所需位置 | 目标的 Loader 包内 `mixin/<领域>/`，配置放目标 `src/main/resources/` | 注入只接入游戏行为。核对目标签名、执行线程、映射和正式 JAR 下的注入效果。测试专用探针不随发布包加载。 |
-| 手工实验无法稳定重现 | `scenarios/<场景>/` 和 [采样工具](../tools/profile.ts) | 场景定义输入和观测指标，工具执行对照，结果放 `.local/reports/`。共享执行逻辑只保留一份。 |
+| 手工实验无法稳定重现 | `scenarios/<场景>/` 和 [实验工具](../tools/benchmark.ts) | 场景定义输入和观测指标，工具执行对照，结果放 `.local/reports/`。共享执行逻辑只保留一份。 |
 | 第二个 MC 或 Loader 目标有实际使用需求 | `targets/<MC 版本>/<Loader>/` | 通过目标内的 `target.properties` 提供路径和运行参数。CLI、热替换与 CI 使用同一选择结果，分别验证两个目标的编译、运行与产物。 |
