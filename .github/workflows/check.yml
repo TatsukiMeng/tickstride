@@ -1,0 +1,26 @@
+name: Tickstride
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-java@v6.3.0
+        with:
+          distribution: temurin
+          java-version: |
+            25
+            17
+      - uses: gradle/actions/setup-gradle@v6.5.0
+      - uses: oven-sh/setup-bun@v2.2.0
+        with:
+          bun-version-file: package.json
+      - run: bun install --frozen-lockfile
+      - run: ./dev check
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: tickstride-mc1.20.1-forge
+          path: targets/1.20.1/forge/build/libs/tickstride-*.jar
+          if-no-files-found: error

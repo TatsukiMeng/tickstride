@@ -1,0 +1,91 @@
+plugins {
+    id 'java'
+    id 'net.minecraftforge.renamer' version '1.2.0'
+    id 'com.diffplug.spotless' version '8.12.0'
+    id 'net.minecraftforge.gradle' version '7.0.42'
+}
+
+evaluationDependsOn(':core')
+group = 'io.github.tatsukimeng'
+version = '0.1.0-SNAPSHOT'
+base.archivesName = 'tickstride'
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+apply from: file('../../../tools/quality.gradle')
+
+minecraft {
+    mappings channel: 'official', version: '1.20.1'
+    runs {
+        register('server') {
+            workingDir = layout.projectDirectory.dir('run')
+            args '--nogui'
+        }
+    }
+}
+repositories {
+    minecraft.mavenizer(it)
+    maven fg.forgeMaven
+    maven fg.minecraftLibsMaven
+    mavenCentral()
+}
+def forgeModule = 'net.minecraftforge:forge:1.20.1-47.4.32'
+configurations { mappedSourceArchive { transitive = false } }
+dependencies {
+    implementation project(':core')
+    implementation minecraft.dependency(forgeModule)
+    mappedSourceArchive "$forgeModule:sources@jar"
+}
+tasks.named('jar') {
+    from project(':core').sourceSets.main.output
+    from('../../../LICENSE') { into 'META-INF' }
+    archiveClassifier = 'unobfuscated'
+    destinationDirectory = layout.buildDirectory.dir('intermediates')
+}
+renamer.mappings.from minecraft.dependency.toSrgFile
+renamer.classes(tasks.named('jar', Jar)) {
+    archiveClassifier = 'mc1.20.1-forge'
+    output = layout.buildDirectory.file("libs/tickstride-${project.version}-mc1.20.1-forge.jar")
+}
+tasks.named('assemble') {
+    dependsOn 'renameJar'
+}
+jar.manifest.attributes('Implementation-Version': project.version)
+
+tasks.register('mappedSources', Sync) {
+    def archive = configurations.mappedSourceArchive
+    from({ zipTree(archive.singleFile) }) { include '**/*.java' }
+    into '../../../.local/sources/1.20.1/forge'
+}
+
+tasks.withType(JavaExec).configureEach {
+    if (name == 'runServer') {
+        standardInput = System.in
+        debugOptions {
+            host = '127.0.0.1'
+            suspend = false
+        }
+    }
+}
+
+tasks.register('verifyArtifact') {
+    dependsOn 'renameJar'
+    def artifact = tasks.named('renameJar').flatMap { it.output }
+    inputs.file(artifact)
+    doLast {
+        new java.util.jar.JarFile(artifact.get().asFile).withCloseable { jar ->
+            def base = 'io/github/tatsukimeng/tickstride'
+            ['META-INF/mods.toml', "$base/forge/Tickstride.class", "$base/metrics/Percentiles.class"].each {
+                if (!jar.getEntry(it)) throw new GradleException("Missing entry: $it")
+            }
+            if (jar.manifest.mainAttributes.getValue('Implementation-Version') != project.version.toString()) {
+                throw new GradleException('Unexpected artifact version')
+            }
+        }
+    }
+}
+
+processResources {
+    inputs.property 'modVersion', project.version
+    filesMatching('META-INF/mods.toml') {
+        expand modVersion: project.version
+    }
+}

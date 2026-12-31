@@ -1,0 +1,20 @@
+# Tickstride 维护文档
+
+第一次构建从[贡献指南](../CONTRIBUTING.md)开始。排查具体问题时，直接进入相关页面。
+
+| 要回答的问题 | 维护位置 | 核对依据 |
+| --- | --- | --- |
+| 服务器管理员能做什么？ | [项目说明](../README.md) | [命令注册与权限](../targets/1.20.1/forge/src/main/java/io/github/tatsukimeng/tickstride/forge/Tickstride.java) |
+| 什么时候值得加检查、目录或依赖？ | [工程规范](engineering.md) | 真实调用路径、缺失的保证和执行成本 |
+| 某项改动应该放在哪里？ | [架构与依赖](architecture.md) | [核心构建](../core/build.gradle)和[目标构建](../targets/1.20.1/forge/build.gradle) |
+| 如何运行、调试或热替换？ | [开发指南](development.md) | [CLI](../dev) 和 [热替换工具](../tools/reload.ts) |
+| 什么算一个已确认的行为变化？ | [Lorelum Spec](spec.md) | 具体需求、对应测试和运行结果 |
+| 构建目标和联机实测有什么区别？ | [兼容性](compatibility.md) | [加载声明](../targets/1.20.1/forge/src/main/resources/META-INF/mods.toml)和同一产物的实测记录 |
+| 怎样验证性能变化？ | [测试场景](../scenarios/README.md) | 可重复的工作负载和对照结果 |
+| 如何解释服务端 Tick 事件？ | [Forge 采样研究](research/forge-1.20.1-tick.md) | 指定版本的事件调用点和测量边界 |
+
+## 更新文档时
+
+每条操作流程只在所属页面写一次，其他页面链接过去。变更命令、运行条件或默认值时，更新相应页面和示例。增加独立主题时，在上表补一个读者会提出的问题。
+
+长期说明写适用条件与稳定行为。待验证的假设放在 `research/`，写清版本、符号和反例。一次测试的结果写在验证记录或 PR 中，注明环境和样本。不要从研究假设推导兼容性或性能承诺。

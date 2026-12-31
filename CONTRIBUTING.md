@@ -1,0 +1,25 @@
+# 参与 Tickstride 开发
+
+## 从干净检出开始
+
+安装 JDK 17 和 [package.json](package.json) 的 `packageManager` 指定的 Bun。首次运行需要联网下载依赖。根目录的 `dev` 调用目标自带的 Gradle Wrapper，游戏和 core 使用 Java 17，ForgeGradle 的 Mavenizer 另需 JDK 25，Gradle 可通过 Foojay 获取。macOS 未设置 JAVA_HOME 时先找项目下的 `.local/jdks/17/Contents/Home`，再找系统 JDK 17。
+
+```sh
+bun install --frozen-lockfile
+./dev help
+./dev check
+```
+
+构建产物位于 `targets/1.20.1/forge/build/libs/`。只改纯 Java 逻辑时，用 `./dev core` 快速验证，无需加载游戏。需要进入游戏进程时，按[开发指南](docs/development.md)启动独立服务端。
+
+## 写代码前
+
+按[工程规范](docs/engineering.md)确定行为归属。禁止非必要的防御性代码。提出校验、重试或同步措施时，说明现有实现遗漏的具体风险和新增开销；没有净收益依据就省略。
+
+## 一次改动怎么交付
+
+1. 先描述能复现的问题。涉及命令或默认行为变化时，按 [Lorelum Spec](docs/spec.md) 给出一组输入和预期结果。已有说明可直接引用。
+2. 根据[模块边界](docs/architecture.md)定位实现。修复回归时，尽量先让测试在旧实现上失败；涉及存档或线程生命周期时，保留触发条件和恢复步骤。
+3. 代码改动用 `./dev check` 检查。它不会启动服务器。运行时行为需要另走真实路径，性能改动附[可比的场景数据](scenarios/README.md)。纯文档变更核对涉及的链接、命令和事实即可。
+
+提交说明写清玩家或开发者能观察到的差异、验证环境和未覆盖的部分。报告兼容问题时附精确版本和最小复现步骤。不要上传完整世界、第三方模组包或未经清理的日志。
