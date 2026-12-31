@@ -105,3 +105,11 @@ tasks.register('stageSmoke', Copy) {
         file('../../../.local/servers/smoke/version.txt').text = project.version.toString()
     }
 }
+
+// 单独暂存正式产物，安装整合包时不改动冒烟实例。
+tasks.register('packArtifact', Copy) {
+    dependsOn 'verifyArtifact'
+    from(tasks.named('renameJar').flatMap { it.output })
+    into layout.buildDirectory.dir('pack')
+    rename { 'tickstride.jar' }
+}

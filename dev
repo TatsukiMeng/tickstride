@@ -4,7 +4,7 @@ cd "$(dirname "$0")"
 target=targets/1.20.1/forge
 case "${1:-help}" in
     help|-h|--help)
-        echo '用法：./dev {spec <领域> <主题> <标题>|check|build|test|core|format|format:check|lint|sources|server [start|stop|restart|status|logs|exec]|smoke|profile start|stop|threads|heap|reload CLASS|gradle TASK...} [Gradle 选项]'
+        echo '用法：./dev {spec <领域> <主题> <标题>|check|build|test|core|format|format:check|lint|sources|server [start|stop|restart|status|logs|exec]|smoke|pack <实例> <操作>|profile start|stop|report|hotspots|compare|benchmark run|compare|threads|heap|reload CLASS|gradle TASK...} [Gradle 选项]'
         exit 0 ;;
 esac
 if [ "$(uname)" = Darwin ] && [ -z "${JAVA_HOME:-}" ]; then
@@ -39,8 +39,14 @@ case "$cmd" in
             ""|-*) gradle runServer "$@" ;;
             *) bun tools/server.ts "$@" ;;
         esac ;;
+    pack)
+        if [ "${2:-}" = install ]; then
+            gradle packArtifact
+            set -- "$@" "$target/build/pack/tickstride.jar"
+        fi
+        bun tools/pack.ts "$@" ;;
     smoke) gradle stageSmoke "$@"; bun tools/smoke.ts ;;
-    profile|heap|threads) bun tools/server.ts "$cmd" "$@" ;;
+    profile|benchmark|heap|threads) bun tools/profile.ts "$cmd" "$@" ;;
     reload)
         class=${1:?请提供完整类名}
         shift

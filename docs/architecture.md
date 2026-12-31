@@ -40,7 +40,7 @@ Tickstride 在构建时选择 Minecraft 版本和 Loader。每个目标产出一
 
 ## 开发和验证工具
 
-[开发服控制](../tools/server.ts)通过 Wrapper 启动开发服，使用游戏写出的 PID 调用 jcmd。[独立验证](../tools/smoke.ts)从 stageSmoke 读取目标和预期版本，用独立安装的 Forge 加载重映射 JAR。两者共享[控制台操作](../tools/console.ts)，各自拥有实例目录、命名管道和输出日志。只有命令等待结果时读取新增日志，控制工具退出后不留管理进程。操作见[开发指南](development.md)。
+[开发服控制](../tools/server.ts)通过 Wrapper 启动纯 Forge 开发服。[采样工具](../tools/profile.ts)默认使用该服的 PID，也可显式选择外部 JVM。[离线分析](../tools/RecordingSummary.java)逐条读取 JFR，只向[报告工具](../tools/recording.ts)传递聚合值，不进入模组 JAR。[独立验证](../tools/smoke.ts)从 stageSmoke 读取目标和预期版本，用独立安装的 Forge 加载重映射 JAR。[整合包工具](../tools/pack.ts)从 packArtifact 获取独立暂存的正式 JAR，Forge 启动参数由 forgeArguments 解析。三种实例共享[控制台操作](../tools/console.ts)，各自拥有实例目录、命名管道和输出日志。只有命令等待结果时读取新增日志，控制工具退出后不留管理进程。操作见[开发指南](development.md)。
 
 ## 基础设施的目录规划
 
@@ -49,5 +49,5 @@ Tickstride 在构建时选择 Minecraft 版本和 Loader。每个目标产出一
 | 触发需求 | 建议位置 | 职责与验收 |
 | --- | --- | --- |
 | 已确认游戏公开事件无法覆盖所需位置 | 目标的 Loader 包内 `mixin/<领域>/`，配置放目标 `src/main/resources/` | 注入只接入游戏行为。核对目标签名、执行线程、映射和正式 JAR 下的注入效果。测试专用探针不随发布包加载。 |
-| 手工实验无法稳定重现 | `scenarios/<场景>/` 和 `tools/benchmark.ts` | 场景定义输入和观测指标，工具执行对照，结果放 `.local/reports/`。共享执行逻辑只保留一份。 |
+| 手工实验无法稳定重现 | `scenarios/<场景>/` 和 [采样工具](../tools/profile.ts) | 场景定义输入和观测指标，工具执行对照，结果放 `.local/reports/`。共享执行逻辑只保留一份。 |
 | 第二个 MC 或 Loader 目标有实际使用需求 | `targets/<MC 版本>/<Loader>/` | 按真实差异调整目标选择。CLI、热替换与 CI 使用同一选择结果，分别验证两个目标的编译、运行与产物。 |

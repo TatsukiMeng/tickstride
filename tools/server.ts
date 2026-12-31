@@ -5,14 +5,6 @@ const [command, ...args] = Bun.argv.slice(2);
 const root = resolve(".local/dev-server");
 const server = new Console(root);
 const target = process.env.TICKSTRIDE_TARGET!;
-const jdk = process.env.JAVA_HOME;
-const tool = (name: string) => (jdk ? resolve(jdk, "bin", name) : name);
-async function diagnose(...options: string[]) {
-  if (!server.active()) throw Error("服务端未运行");
-  const pid = (await Bun.file(target + "/run/tickstride.pid").text()).trim();
-  const proc = Bun.spawn([tool("jcmd"), pid, ...options], { stdout: "inherit", stderr: "inherit" });
-  process.exitCode = await proc.exited;
-}
 async function main() {
   switch (command) {
     case "restart":
@@ -50,23 +42,6 @@ async function main() {
     case "exec":
       console.log((await server.exec(args.join(" "))).trim());
       break;
-    case "threads":
-      await diagnose("Thread.print");
-      break;
-    case "heap":
-      await diagnose("GC.heap_info");
-      break;
-    case "profile": {
-      if (args[0] === "start") await diagnose("JFR.start", "name=Tickstride", "settings=profile");
-      else if (args[0] === "stop")
-        await diagnose(
-          "JFR.stop",
-          "name=Tickstride",
-          "filename=" + resolve(root, "profile-" + Date.now() + ".jfr"),
-        );
-      else throw Error("用法：./dev profile start|stop");
-      break;
-    }
     default:
       throw Error("用法：./dev server start|restart|status|stop|logs|exec");
   }

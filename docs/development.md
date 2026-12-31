@@ -55,3 +55,48 @@ exec 发送一行控制台输入，显示随后收到的服务器线程日志。
 从根目录执行 `./dev smoke`，Gradle 将重映射产物复制为 `.local/servers/smoke/mods/tickstride.jar`。首次运行按构建目标下载并安装 Forge。阅读 [Minecraft EULA](https://aka.ms/MinecraftEULA) 并同意后，在该实例的 eula.txt 设置 `eula=true`，再执行同一命令。
 
 独立实例使用 25586 端口，新建配置绑定 127.0.0.1。保留该目录专供测试。命令等待就绪、核对版本回显、发送 stop 并等待退出。重跑会加载同一世界。启动错误见实例内 console.log。这里不覆盖客户端联机或第三方整合包。
+
+## 采样和对照
+
+日常开发用纯 Forge。先用 `./dev server start` 启动后台开发服，等工作负载稳定后再采样。下面两条 run 命令各输出一个目录，比较时把占位符换成实际目录。
+
+```sh
+./dev benchmark run idle --seconds 30 --label "纯 Forge 基线"
+./dev benchmark run idle --seconds 30 --label "纯 Forge 复测"
+./dev benchmark compare <基线目录> <复测目录>
+```
+
+默认录制 30 秒。场景名只标记负载，玩家操作或自动化负载由实验者按[场景](../scenarios/README.md)安排。每轮在 `.local/reports/` 下保留 environment.json、recording.jfr、metrics.json 和 report.md。Git 信息描述采样工具所在工作区。用标签记录实际运行的包版本、模组组合、世界和预热条件，外部 JVM 可能运行另一份产物。
+
+`profile start` 和 `profile stop` 控制名为 Tickstride 的手动录制。重复启动时先保存上次录制。定时实验独立命名，采样中按 Ctrl-C 会尝试保存部分 JFR。并行录制可能改变 JVM 的采样开销，正式对照时分开运行。
+
+```sh
+./dev profile report <文件.jfr>
+./dev profile hotspots <文件.jfr>
+./dev profile compare <基线.jfr> <候选.jfr>
+```
+
+离线分析只需 JDK 和 Bun。速率按首次 JVM 信息事件到最后事件结束的跨度估算，缺少起点时不计算速率。执行样本计数反映采样时的栈顶分布，Tick 事件记录平滑值。事件数为零可能由录制设置造成。原始 JFR 和线程栈可能包含敏感信息，留在本机。
+
+## 按需使用整合包
+
+大型整合包只用于专项研究、适配和 Benchmark。日常开发服、热替换、检查和冒烟测试均不启动整合包。已有本机服务端可直接给 `benchmark run`、`profile start|stop`、`threads` 和 `heap` 追加 `--pid <游戏 JVM 的 PID>`，需要本机用户有权连接目标 JVM。手动录制指定 PID 后保存到 `.local/profiles/`。
+
+需要管理标准 Forge 实例时，把独立副本放在 `.local/servers/<实例>/`，使用独立世界和空闲端口，在 server.properties 写入 `server-ip=127.0.0.1`。按该实例的 EULA 提示操作。工具从 run.sh 提取 Forge 的 unix_args.txt 路径，配合 user_jvm_args.txt 启动，不执行脚本中的其他命令。需要自定义启动逻辑的包请沿用原启动方式并指定 PID。
+
+以本地副本 `closing-song` 为例，先测原包，停服后再装正式 JAR。每次启动都使用本次返回的 PID。
+
+```sh
+./dev pack closing-song start
+./dev pack closing-song status
+./dev benchmark run idle --pid <原包PID> --label "原包"
+./dev pack closing-song stop
+./dev pack closing-song install
+./dev pack closing-song start
+./dev pack closing-song exec "tickstride version"
+./dev benchmark run idle --pid <新PID> --label "加入 Tickstride"
+./dev pack closing-song stop
+./dev pack closing-song remove
+```
+
+安装只写副本的 mods/tickstride.jar 和安装标记，遇到同名文件会失败。撤下前不要手动替换该文件。重启会延续世界状态，正式比较前按场景还原初始条件。
