@@ -2,7 +2,7 @@
 
 实体多时，慢在每只实体的逻辑，还是每次查询扫过太多候选？
 
-`EntitySectionStorage.forEachAccessibleNonEmptySection` 先按查询范围定位区段，跳过空或不可访问区段，消费者还可以提前终止。统计时分别计入区段数、候选数、实际命中数和提前终止位置。单看实体总数无法推断查询代价。
+`EntitySectionStorage.forEachAccessibleNonEmptySection` 先按查询范围定位区段，跳过空或不可访问区段，消费者还可以提前终止。统计时分别计入区段数、候选数、实际命中数和提前终止位置。
 
 固定实体种类与总数，改变分布密度，再固定分布改变查询半径。同步记录每 Tick 查询次数和实体自身执行时间。若候选数随密度增长但命中很少，先看 [Lithium 系实现](../ecosystem/server.md#基地自动化与内存)的类型筛选能否覆盖该调用者。若只是同一传感器重复发起查询，交给[感知模块](ai.md)。追踪玩家时的全表扫描另见[网络](network.md)。
 

@@ -1,10 +1,8 @@
 # 换整合包时怎么选性能模组
 
-适用于 **Minecraft 1.20.1 的独立服务器与客户端**。先按 Loader 选起点，再按实际症状补一项。表中的链接锁定本次核对的发布文件。依据是上游声明、发布依赖和[机制调查](research/ecosystem/README.md)，没有整套联调或性能排名。原包已有同类功能时保留作者配置，优先补缺。
-
 ## 新包快速搭配
 
-下表适合几乎没有性能模组的包。按列分发，具体文件和前置依赖见后文。每一列都按顺序试装，出现问题时可以定位到最后加的一项。
+以下是 Minecraft 1.20.1 的试装组合，按[模组机制与发布依赖](research/ecosystem/README.md)选取。按安装端逐项添加，已有同类优化时保留原包配置。
 
 | 场景 | 服务端 | 玩家客户端 | 下一项取舍 |
 | --- | --- | --- | --- |
@@ -42,11 +40,11 @@
 | 仅结构密集区域慢，Jigsaw 部件相交占主导 | 服务端试 Structure Layout Optimizer（[Forge](https://modrinth.com/mod/structure-layout-optimizer/version/h6AhmnSU) / [Fabric](https://modrinth.com/mod/structure-layout-optimizer/version/HFbfsv2C)），带 Resourceful Config（[Forge](https://modrinth.com/mod/resourceful-config/version/DERs8u7v) / [Fabric](https://modrinth.com/mod/resourceful-config/version/2gStMKhM)） | 同种子对比结构布局。若慢在特征放置，停止叠加结构优化 |
 | Forge 工业包的机器持续做大量配方匹配 | 能统一更新双端才试 [FastSuite](https://modrinth.com/mod/fastsuite/version/nhk4VpGm) 和 [Placebo](https://modrinth.com/mod/placebo/version/6SkuAGoz) | 先核对冲突配方的选择、产物和模组回调。满箱空转优先查[物品接口](research/modules/blockentity.md) |
 | Fabric 多人分散时追踪和发包成本上升 | 服务端隔离测试 [VMP](https://modrinth.com/mod/vmp-fabric/version/sV8lIBhJ)。若热点明确在编码和刷新，改为单试 [Krypton](https://modrinth.com/mod/krypton/version/jiDwS0W1) | 先分清[追踪、编码和收包](research/modules/network.md)。核对传送、重连及实体可见性 |
-| 客户端帧时间平稳，服务器跑图时多个玩家一起卡 | 保持渲染组合不变，按[多人探索](../scenarios/exploration/README.md)比较冷加载和首次生成 | 慢在主线程等待时查[任务调度](research/modules/scheduling.md)。不要盲目叠加并行引擎 |
+| 客户端帧时间平稳，服务器跑图时多个玩家一起卡 | 保持渲染组合不变，按[多人探索](../scenarios/exploration/README.md)比较冷加载和首次生成 | 慢在主线程等待时查[任务调度](research/modules/scheduling.md) |
 
 ## 哪些项目单独做实验
 
-- **区块并行和光照替换**涉及存档、线程和其他模组回调。C2ME、C2MEF、ChunkOpt、QuantumChunks、Starlight 各自单开副本验证。核对[区块调度与写回](research/ecosystem/server.md)，不能靠增加并行模组数量推断速度。
+- **区块并行和光照替换**涉及存档、线程和其他模组回调。C2ME、C2MEF、ChunkOpt、QuantumChunks、Starlight 各自单开副本验证。核对[区块调度与写回](research/ecosystem/server.md)。
 - **可能改变玩法的策略**包括动态模拟距离、实体降频、关闭 AI、经验球合并和替换红石传播。即使能提高 TPS，也不进入上述保真优先组合。需要服主和玩家接受具体差异。
 - **改传输协议或缓存视距**前先确定带宽、延迟或远景需求。BandwidthOptimizer 要求双端，避开 Krypton Reno、NEB 和 NEB Legacy。Distant Horizons 和 Bobby 解决的显示需求不同，详见[双端调查](research/ecosystem/client.md)。
 
@@ -57,4 +55,4 @@
 3. 检查进入世界、多人加入、跨维度、机器与物品、正常停服再进。收益落在波动内、另一项明显退化或出现行为差异时撤回该项。写入过世界的实验恢复整份快照。
 4. 对最后组合逐项移除复测，保留仍有增量价值的项。记录包版本、Loader、两端文件版本、非默认配置、硬件、场景和每轮结果。换包时复用选型思路，重新验证组合。
 
-**例子**　[《落幕曲》1.6.8](research/ecosystem/server.md#落幕曲168-的实际覆盖)已有 FerriteCore、ModernFix 和 Noise Boost。保留其原版本。若只有首次探索慢，先测同路线预生成前后，再按采样决定是否单试结构优化。不要把推荐版本当成覆盖原包的升级清单。
+**例子**　[《落幕曲》1.6.8](research/ecosystem/server.md#落幕曲168-的实际覆盖)已有 FerriteCore、ModernFix 和 Noise Boost。保留其原版本。若只有首次探索慢，先测同路线预生成前后，再按采样决定是否单试结构优化。

@@ -6,7 +6,7 @@
 | 加载声明 | Minecraft 严格匹配 1.20.1，Forge 从 47.3.22 起且小于 48 |
 | 部署目标 | 独立服务端，期望匹配整合包的客户端无需额外安装 Tickstride |
 
-[构建脚本](../targets/1.20.1/forge/build.gradle)选择编译依赖，[模组元数据](../targets/1.20.1/forge/src/main/resources/META-INF/mods.toml)声明加载条件。两者都不能证明某个整合包可以联机。
+[构建脚本](../targets/1.20.1/forge/build.gradle)选择编译依赖，[模组元数据](../targets/1.20.1/forge/src/main/resources/META-INF/mods.toml)声明加载条件。
 
 第三方功能能否共同生效、谁替换谁及具体冲突，按[模块兼容记录](research/modules/README.md#怎样记录兼容性)维护。示例见[世界生成组件](research/modules/worldgen/compatibility.md)。
 
