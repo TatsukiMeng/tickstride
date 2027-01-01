@@ -5,6 +5,8 @@
 | 要回答的问题 | 维护位置 | 核对依据 |
 | --- | --- | --- |
 | 服务器管理员能做什么？ | [项目说明](../README.md) | [命令注册与权限](../targets/1.20.1/forge/src/main/java/io/github/tatsukimeng/tickstride/forge/Tickstride.java) |
+| 换整合包怎么搭配优化模组？ | [推荐清单](mod-guide.md) | 按 Loader、安装端、症状和互斥条件筛选 |
+| 如何为一个模块选择方案？ | [模块研究](research/modules/README.md) | 真实调用点、分组实验和排除条件 |
 | 先调查哪个性能问题？ | [优化路线图](roadmap.md) | 模块边界、优先级与改序条件 |
 | 哪些优化可以默认开启？ | [游戏行为与模组共存](engineering.md#游戏行为与模组共存) | 等价性、可选项边界与回退 |
 | 其他模组解决了什么，如何避免冲突？ | [性能模组生态](research/ecosystem/README.md) | 发布文件、源码、实例配置与组合对照 |

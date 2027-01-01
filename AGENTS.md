@@ -29,6 +29,7 @@ Tickstride 是 Minecraft 服务端性能优化项目。先确定改动影响谁�
 | 加载、元数据、重映射、打包 | [Forge 构建](targets/1.20.1/forge/build.gradle) 与 [模组描述](targets/1.20.1/forge/src/main/resources/META-INF/mods.toml) | `./dev check` 后检查最终 JAR，加载问题还需用该 JAR 复现 |
 | Rust、JNI、原生库 | [跨平台联调](native/README.md) | `./dev native check`，游戏接入还需 `./dev native gametest`，记录实测平台 |
 | CLI、开发工具、热替换 | [dev](dev)、[reload.ts](tools/reload.ts)、[开发指南](docs/development.md) | 从根目录走实际命令，检查成功结果和失败退出码 |
+| 单项优化研究 | [按模块查调用链](docs/research/modules/README.md) | 将版本证据、候选方案和可排除该方案的对照放在对应模块，第三方组合见[推荐清单](docs/mod-guide.md) |
 | 优化选题与优先级 | [优化路线图](docs/roadmap.md) | 对照复现条件、收益上限与行为风险，区分调查顺序和实现范围 |
 | 性能分析与优化 | [性能测试](scenarios/README.md) | 用能复现问题的负载对照基线，检查收益、开销与行为变化 |
 | 文档、行为约定 | [文档索引](docs/README.md) | 核对来源、相关链接及受影响的命令示例 |
