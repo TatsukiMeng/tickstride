@@ -17,8 +17,8 @@ const { values, positionals } = parseArgs({
     seed: { type: "string", default: "20261231" },
   },
 });
-if (!["forge", "surface", "direct", "both"].includes(values.mode))
-  throw Error("调度模式可选 forge、surface、direct、both");
+if (!["forge", "surface", "layers", "direct", "both"].includes(values.mode))
+  throw Error("调度模式可选 forge、surface、layers、direct、both");
 if (!/^-?\d+$/.test(values.seed)) throw Error("实验种子使用整数");
 const env = process.env;
 const installation = resolve(env.SMOKE_DIR!);

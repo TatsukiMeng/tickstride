@@ -9,11 +9,12 @@
 # 把第一次输出的实验目录填入 REF
 REF=.local/reports/worldgen-xxxxxx
 ./dev benchmark suite worldgen --reference "$REF" --mode surface
+./dev benchmark suite worldgen --reference "$REF" --mode layers
 ./dev benchmark suite worldgen --reference "$REF" --mode direct
 ./dev benchmark suite worldgen --reference "$REF" --mode both
 ```
 
-`forge` 保留原调度，`surface` 并行处理地表，`direct` 在填充完成线程执行释放回调，`both` 叠加两项。模式只在测试 JAR 的测量窗口生效。用 `--seed` 指定相同的整数种子，默认为 20261231。
+`forge` 保留原调度，`surface` 并行处理地表，`layers` 在地表并行上增加[主世界规则短路](../../../docs/research/modules/worldgen/surface/README.md)，`direct` 在填充完成线程执行释放回调，`both` 叠加 `surface` 与 `direct`。模式只在测试 JAR 的测量窗口生效。用 `--seed` 指定相同的整数种子，默认为 20261231。
 
 ## 对照其他模组
 

@@ -2,11 +2,14 @@ package io.github.tatsukimeng.tickstride.gametest;
 
 import io.github.tatsukimeng.tickstride.bridge.BatchCounter;
 import io.github.tatsukimeng.tickstride.gametest.worldgen.scheduler.WorldgenRun;
+import io.github.tatsukimeng.tickstride.gametest.worldgen.surface.OverworldLayers;
 import net.minecraft.core.BlockPos;
+import net.minecraft.data.worldgen.SurfaceRuleData;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.RedstoneLampBlock;
+import net.minecraft.world.level.levelgen.SurfaceRules;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.gametest.GameTestHolder;
@@ -39,6 +42,15 @@ public final class ServerTests {
         long[] samples = {0, 50_000_000, 50_000_001, Long.MAX_VALUE};
         helper.assertTrue(counter.countAbove(samples, 50_000_000) == 2, "慢 Tick 计数不符");
         if (dir != null) org.slf4j.LoggerFactory.getLogger("tickstride_tests").info("Tickstride JNI 批量调用通过");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void surfaceRuleSelection(GameTestHelper helper) {
+        var overworld = SurfaceRuleData.overworld();
+        var custom = SurfaceRules.sequence(SurfaceRules.state(Blocks.CLAY.defaultBlockState()), overworld);
+        helper.assertTrue(OverworldLayers.select(overworld, -64) != overworld, "没有选中默认主世界规则");
+        helper.assertTrue(OverworldLayers.select(custom, -64) == custom, "改写了自定义的规则顺序");
         helper.succeed();
     }
 

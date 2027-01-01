@@ -31,7 +31,17 @@ public final class WorldgenRun {
     private static volatile boolean dispatched;
     private static final String MODE = System.getProperty("tickstride.scheduler", "forge");
     private static final boolean DIRECT = MODE.equals("direct") || MODE.equals("both");
-    private static final boolean SURFACE = MODE.equals("surface") || MODE.equals("both");
+    private static final boolean LAYERS = MODE.equals("layers");
+    private static volatile boolean usedLayers;
+    private static final boolean SURFACE = LAYERS || MODE.equals("surface") || MODE.equals("both");
+
+    public static boolean layers() {
+        return LAYERS && measuring;
+    }
+
+    public static void usedLayers() {
+        if (!usedLayers) usedLayers = true;
+    }
 
     public static Executor surfaceExecutor(Executor mailbox) {
         if (!measuring || !SURFACE) return mailbox;
@@ -126,6 +136,7 @@ public final class WorldgenRun {
     }
 
     private void finish(ServerLevel level) throws IOException {
+        if (LAYERS && !usedLayers) throw new IllegalStateException("未命中主世界地表规则");
         if (SURFACE && !dispatched) throw new IllegalStateException("SURFACE 调度注入未生效");
         var mods = new TreeMap<String, String>();
         ModList.get()
