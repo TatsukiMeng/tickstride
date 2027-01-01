@@ -106,6 +106,7 @@ class WorldgenSummary {
         });
         if (!fills.isEmpty()) reportStage("后台填充", fills);
         reportStage("地表", stages.get("minecraft:surface"));
+        reportStage("特征", stages.get("minecraft:features"));
         reportStage("雕刻", stages.get("minecraft:carvers"));
         if (waits.isEmpty()) {
             System.out.println("\n释放回调探针未命中");

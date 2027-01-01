@@ -13,6 +13,8 @@
 
 Forge 1.20.1 探索新区域时，建议保留 ModernFix 的地表补丁。[独立服实测](../scenarios/worldgen/surface/README.md)中，固定地表并行调度，保持其他补丁不变，开启 5.29.2 的 `optimize_surface_rules`，144 个目标区块可 Tick 的耗时降低 18.8%。
 
+原包带 Noise Boost 1.2.2 时可以保留。它在 [Forge 1.20.1 的独立服对照](../scenarios/worldgen/aquifer/README.md)中与 ModernFix 5.29.2、Tickstride 测试版的地表并行和含水层短路共同生效。已启用含水层短路时，加上 Noise Boost 后后台填充 P50 从 13.004 ms 降至 11.606 ms。
+
 ## 版本与安装顺序
 
 | 安装位置与顺序 | Forge 1.20.1 | Fabric 1.20.1 | 选择理由 |

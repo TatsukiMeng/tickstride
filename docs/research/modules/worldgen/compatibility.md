@@ -11,6 +11,12 @@ Forge 1.20.1 的组件对照计划。版本与注入点见[服务端调查](../.
 | INITIALIZE_LIGHT 与 LIGHT | Starlight 1.1.2 改变传播和序列化路径 | 单独验证生成、边界传播及重启后读回。若只有排队变短，不宣称传播算法更快 |
 | 预生成负载 | Chunky 1.3.146 的发布 API 有进度和完成事件 | 可作为附属观测入口。只比较同一种任务的吞吐，另测对在线玩家的影响 |
 
+## 含水层实测
+
+[六组对照](../../../../scenarios/worldgen/aquifer/README.md)中，Tickstride 在材料列表里跳过确定为空气的位置。纯 Forge、ModernFix 5.29.2 加地表并行、再加 Noise Boost 1.2.2 三种组合的地表和雕刻快照均与纯 Forge 一致。
+
+Noise Boost 接管区块填充后仍经过材料列表。保留它的候选距离缓存，Tickstride 只减少进入该缓存的查询。两者叠加时，目标区可 Tick 中位耗时为 4.025 s，分别仅用 Noise Boost 或仅用高空短路时为 4.358 s、4.164 s。三组都启用 ModernFix 和地表并行。
+
 ## 调度组件实测
 
 [独立服对照](../../../../scenarios/worldgen/scheduler/results.md)使用同一测试探针，逐组验证启动、生成、内容快照和正常保存。ModernFix 的组合实验另测地表并行和规则短路。
