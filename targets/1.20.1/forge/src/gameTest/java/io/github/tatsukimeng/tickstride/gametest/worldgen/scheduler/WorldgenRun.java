@@ -1,6 +1,7 @@
 package io.github.tatsukimeng.tickstride.gametest.worldgen.scheduler;
 
 import com.google.gson.Gson;
+import io.github.tatsukimeng.tickstride.gametest.worldgen.features.OreTrace;
 import io.github.tatsukimeng.tickstride.gametest.worldgen.features.TagAudit;
 import io.github.tatsukimeng.tickstride.gametest.worldgen.noise.NoiseAudit;
 import java.io.IOException;
@@ -245,6 +246,10 @@ public final class WorldgenRun {
         if (Boolean.getBoolean("tickstride.edges")) {
             experiments.add("edges");
             if (NoiseAudit.ENABLED) experiments.add(NoiseAudit.edges());
+        }
+        if (Boolean.getBoolean("tickstride.veins")) {
+            experiments.add("veins");
+            if (Boolean.getBoolean("tickstride.audit")) experiments.add(OreTrace.result());
         }
         record Result(
                 String mode,

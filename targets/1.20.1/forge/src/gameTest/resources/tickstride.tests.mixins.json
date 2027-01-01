@@ -18,7 +18,9 @@
     "worldgen.lazy.LazyReadMixin",
     "worldgen.lazy.LazyUpdatesMixin",
     "worldgen.edges.EdgeOwnerMixin",
-    "worldgen.edges.EdgeSliceMixin"
+    "worldgen.edges.EdgeSliceMixin",
+    "worldgen.veins.OreAuditMixin",
+    "worldgen.veins.OrePlacementMixin"
   ],
   "injectors": {
     "defaultRequire": 1
