@@ -20,6 +20,8 @@ const { values, positionals } = parseArgs({
     placement: { type: "boolean" },
     gradient: { type: "boolean" },
     sky: { type: "boolean" },
+    reach: { type: "boolean" },
+    decoration: { type: "string" },
     tags: { type: "boolean" },
     audit: { type: "boolean" },
     detail: { type: "boolean" },
@@ -36,6 +38,8 @@ if (values.sky) {
   values.cells = true;
   if (values.aquifer === "vanilla") values.aquifer = values.audit ? "check" : "air";
 }
+if (values.decoration && !["serial", "local"].includes(values.decoration))
+  throw Error("装饰调度可选 serial、local");
 const modes = [
   "forge",
   "surface",
@@ -92,6 +96,7 @@ if (verifyCarvers) args.push("-Dtickstride.verifyCarvers=true");
 if (verifySurface) args.push("-Dtickstride.verifySurface=true");
 for (const option of [
   "detail",
+  "reach",
   "sky",
   "gradient",
   "placement",
@@ -105,6 +110,7 @@ for (const option of [
   if (values[option]) args.push("-Dtickstride." + option + "=true");
 }
 if (values.aquifer !== "vanilla") args.push("-Dtickstride.aquifer=" + values.aquifer);
+if (values.decoration) args.push("-Dtickstride.decoration=" + values.decoration);
 if (values.mode !== "forge") args.push("-Dtickstride.scheduler=" + values.mode);
 if (values.reference) args.push("-Dtickstride.reference=" + resolve(values.reference));
 await Bun.write(

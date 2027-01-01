@@ -1,6 +1,7 @@
 package io.github.tatsukimeng.tickstride.gametest.worldgen.scheduler;
 
 import com.google.gson.Gson;
+import io.github.tatsukimeng.tickstride.gametest.worldgen.features.FeatureReach;
 import io.github.tatsukimeng.tickstride.gametest.worldgen.features.OreTrace;
 import io.github.tatsukimeng.tickstride.gametest.worldgen.features.PlacementTrace;
 import io.github.tatsukimeng.tickstride.gametest.worldgen.features.TagAudit;
@@ -271,6 +272,12 @@ public final class WorldgenRun {
             experiments.add("sky");
             experiments.add(SkyLimit.result());
         }
+        if (Boolean.getBoolean("tickstride.reach")) {
+            experiments.add("reach");
+            experiments.add(FeatureReach.result());
+        }
+        if (System.getProperty("tickstride.decoration") != null)
+            experiments.add("装饰调度 " + System.getProperty("tickstride.decoration"));
         record Result(
                 String mode,
                 List<String> experiments,

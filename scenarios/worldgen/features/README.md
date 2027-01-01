@@ -23,3 +23,15 @@
 先用 `--veins --audit` 核对原版访问、替换和返回值，再用 `--veins --verify-noise --reference "$REF"` 运行实际写入。REF 的建立见[噪声对照](../noise/README.md)。统计包含出生点和预热。计时轮只保留 `--veins`。
 
 `--placement --audit` 在同一 JVM 中把每次候选的随机位重放给原版四步放置链。核对次数包含出生区与预热。对照原版时按注册名检查 `--detail` 统计的调用和随机抽取，位置相同但写入不同的情况再用矿脉重放定位。
+
+## 相邻区块的依赖
+
+先用 `--reach` 统计 WorldGenRegion 成功取得的区块，报告按请求状态与切比雪夫距离分组，控制台记录首次越过邻圈的 EMPTY 请求。见[整合包反例](../../../docs/research/modules/worldgen/features/scheduling.md#整合包反例)。
+
+在独立 Forge 主世界运行。基线不带 `--decoration`，`serial` 把装饰移出邮箱并保持串行，`local` 允许互不相交的装饰并行。两者都保留与光照的依赖。核对时各自追加 `--verify-noise --reference "$REF" --detail --reach`，计时关闭这些开关。
+
+```sh
+./dev benchmark suite worldgen --mode surface --sky
+./dev benchmark suite worldgen --mode surface --sky --decoration serial
+./dev benchmark suite worldgen --mode surface --sky --decoration local
+```

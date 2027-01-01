@@ -37,7 +37,9 @@
     "worldgen.sky.ChunkNoiseAccess",
     "worldgen.sky.SkyFillMixin",
     "worldgen.sky.UnaryAccess",
-    "worldgen.sky.NoiseBoostSkyMixin"
+    "worldgen.sky.NoiseBoostSkyMixin",
+    "worldgen.reach.FeatureReachMixin",
+    "worldgen.decoration.FeatureScheduleMixin"
   ],
   "injectors": {
     "defaultRequire": 1
