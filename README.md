@@ -10,6 +10,7 @@ Tickstride 是一个 Minecraft 服务端性能优化项目，面向多个 Minecr
 
 ## 参与开发
 
+- [优化路线图](docs/roadmap.md) 查看候选模块、调查顺序和取舍依据。
 - [贡献指南](CONTRIBUTING.md) 从首次构建到验证变更。
 - [维护文档](docs/README.md) 按任务查找架构、调试与行为约定。
 - [性能测试](scenarios/README.md) 选择与优化目标匹配的负载和指标。
