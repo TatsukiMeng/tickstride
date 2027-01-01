@@ -20,7 +20,10 @@
     "worldgen.edges.EdgeOwnerMixin",
     "worldgen.edges.EdgeSliceMixin",
     "worldgen.veins.OreAuditMixin",
-    "worldgen.veins.OrePlacementMixin"
+    "worldgen.veins.OrePlacementMixin",
+    "worldgen.cells.BeardAccess",
+    "worldgen.cells.CellDensityMixin",
+    "worldgen.cells.Corners"
   ],
   "injectors": {
     "defaultRequire": 1

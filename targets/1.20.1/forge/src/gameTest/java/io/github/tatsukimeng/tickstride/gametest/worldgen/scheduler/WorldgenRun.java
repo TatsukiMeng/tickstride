@@ -3,6 +3,7 @@ package io.github.tatsukimeng.tickstride.gametest.worldgen.scheduler;
 import com.google.gson.Gson;
 import io.github.tatsukimeng.tickstride.gametest.worldgen.features.OreTrace;
 import io.github.tatsukimeng.tickstride.gametest.worldgen.features.TagAudit;
+import io.github.tatsukimeng.tickstride.gametest.worldgen.noise.CellDensity;
 import io.github.tatsukimeng.tickstride.gametest.worldgen.noise.NoiseAudit;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -250,6 +251,10 @@ public final class WorldgenRun {
         if (Boolean.getBoolean("tickstride.veins")) {
             experiments.add("veins");
             if (Boolean.getBoolean("tickstride.audit")) experiments.add(OreTrace.result());
+        }
+        if (Boolean.getBoolean("tickstride.cells")) {
+            experiments.add("cells");
+            if (NoiseAudit.ENABLED) experiments.add(CellDensity.result());
         }
         record Result(
                 String mode,

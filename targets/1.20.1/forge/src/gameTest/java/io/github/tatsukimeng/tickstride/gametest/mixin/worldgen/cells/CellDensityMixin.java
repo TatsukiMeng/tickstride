@@ -1,0 +1,62 @@
+package io.github.tatsukimeng.tickstride.gametest.mixin.worldgen.cells;
+
+import io.github.tatsukimeng.tickstride.gametest.worldgen.noise.CellDensity;
+import io.github.tatsukimeng.tickstride.gametest.worldgen.scheduler.WorldgenRun;
+import java.util.List;
+import net.minecraft.world.level.levelgen.DensityFunction;
+import net.minecraft.world.level.levelgen.DensityFunctions;
+import net.minecraft.world.level.levelgen.NoiseChunk;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.gen.Accessor;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.Redirect;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+@Mixin(NoiseChunk.class)
+abstract class CellDensityMixin {
+    @Accessor("interpolators")
+    abstract List<NoiseChunk.NoiseInterpolator> tickstride$samplers();
+
+    @Accessor("beardifier")
+    abstract DensityFunctions.BeardifierOrMarker tickstride$beard();
+
+    @Accessor("cellCaches")
+    abstract List<DensityFunctions.MarkerOrMarked> tickstride$cellCaches();
+
+    @Accessor("cellWidth")
+    abstract int tickstride$cellWidth();
+
+    @Accessor("cellHeight")
+    abstract int tickstride$cellHeight();
+
+    @Unique
+    private CellDensity tickstride$kernel;
+
+    @Inject(method = "forChunk", at = @At("RETURN"))
+    private static void tickstride$match(CallbackInfoReturnable<NoiseChunk> ci) {
+        CellDensityMixin chunk = (CellDensityMixin) (Object) ci.getReturnValue();
+        if (WorldgenRun.measuring()
+                && chunk.tickstride$cellWidth() == 4
+                && chunk.tickstride$cellHeight() == 8
+                && chunk.tickstride$samplers().size() >= 5
+                && chunk.tickstride$cellCaches().size() == 1)
+            chunk.tickstride$kernel = CellDensity.match(
+                    chunk.tickstride$samplers(),
+                    chunk.tickstride$beard(),
+                    chunk.tickstride$cellCaches().get(0).wrapped());
+    }
+
+    @Redirect(
+            method = "selectCellYZ",
+            at =
+                    @At(
+                            value = "INVOKE",
+                            target =
+                                    "Lnet/minecraft/world/level/levelgen/DensityFunction;fillArray([DLnet/minecraft/world/level/levelgen/DensityFunction$ContextProvider;)V"))
+    private void tickstride$fillCell(DensityFunction function, double[] out, DensityFunction.ContextProvider context) {
+        if (tickstride$kernel != null) tickstride$kernel.fill(out, (NoiseChunk) (Object) this);
+        else function.fillArray(out, context);
+    }
+}
