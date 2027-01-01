@@ -1,6 +1,6 @@
 # 世界生成调度对照
 
-[调度链与候选方案](../../../docs/research/modules/worldgen/scheduler/README.md)
+[调度链与候选方案](../../../docs/research/modules/worldgen/scheduler/README.md) · [实测结果](results.md)
 
 在仓库根目录执行。首次使用先按[开发指南](../../../docs/development.md)运行 `./dev smoke` 准备独立 Forge 安装。每次命令创建独立世界，复用该安装的依赖和 EULA，绑定本机随机端口。
 
