@@ -66,6 +66,7 @@ class WorldgenSummary {
     public static void main(String[] args) throws Exception {
         Map<String, List<Long>> samples = new TreeMap<>();
         Map<String, List<Interval>> stages = new TreeMap<>();
+        List<Interval> fills = new ArrayList<>();
         List<Interval> waits = new ArrayList<>();
         try (var recording = new RecordingFile(Path.of(args[0]))) {
             while (recording.hasMoreEvents()) {
@@ -84,6 +85,7 @@ class WorldgenSummary {
                         samples.computeIfAbsent(label + "排队", k -> new ArrayList<>()).add(queue);
                         samples.computeIfAbsent(label + "执行", k -> new ArrayList<>()).add(duration - queue);
                         if (release) waits.add(new Interval(start, start + queue));
+                        else fills.add(new Interval(start + queue, start + duration));
                     }
                     case "minecraft.ChunkGeneration" -> {
                         // 第一批中心从 10000 开始，相邻批次间隔 80，半径小于 40。
@@ -102,6 +104,7 @@ class WorldgenSummary {
             System.out.printf(Locale.ROOT, "| %s | %d | %.4f | %.4f | %.4f |%n", label, times.size(),
                     percentile(times, 50) / 1e6, percentile(times, 95) / 1e6, times.get(times.size() - 1) / 1e6);
         });
+        if (!fills.isEmpty()) reportStage("后台填充", fills);
         reportStage("地表", stages.get("minecraft:surface"));
         reportStage("雕刻", stages.get("minecraft:carvers"));
         if (waits.isEmpty()) {

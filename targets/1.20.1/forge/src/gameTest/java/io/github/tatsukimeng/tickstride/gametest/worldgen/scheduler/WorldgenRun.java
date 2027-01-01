@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.concurrent.Executor;
+import java.util.concurrent.atomic.LongAdder;
 import jdk.jfr.Event;
 import jdk.jfr.Name;
 import jdk.jfr.Recording;
@@ -19,6 +20,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.thread.ProcessorMailbox;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
+import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -31,6 +34,11 @@ public final class WorldgenRun {
     private static volatile boolean measuring;
     private static volatile boolean dispatched;
     private static final String MODE = System.getProperty("tickstride.scheduler", "forge");
+    private static final String AQUIFER = System.getProperty("tickstride.aquifer", "vanilla");
+    public static final boolean CHECK_AIR = AQUIFER.equals("check");
+    public static final boolean AIR = CHECK_AIR || AQUIFER.equals("air");
+    private static final LongAdder checkedAirCount = new LongAdder();
+
     private static final boolean DIRECT = MODE.equals("direct") || MODE.equals("both");
     private static final boolean LAYERS = MODE.equals("layers");
     private static volatile boolean usedLayers;
@@ -55,6 +63,14 @@ public final class WorldgenRun {
             queues.get(next).tell(task);
             next = (next + 1) % LANES;
         }
+    }
+
+    public static boolean air() {
+        return AIR && measuring;
+    }
+
+    public static void checkedAir(int count) {
+        checkedAirCount.add(count);
     }
 
     public static boolean layers() {
@@ -192,6 +208,7 @@ public final class WorldgenRun {
     }
 
     private void finish(ServerLevel level) throws IOException {
+        if (CHECK_AIR && checkedAirCount.sum() == 0) throw new IllegalStateException("未核对含水层空气判定");
         if (LAYERS && !usedLayers) throw new IllegalStateException("未命中主世界地表规则");
         if (SURFACE && !dispatched) throw new IllegalStateException("SURFACE 调度注入未生效");
         var mods = new TreeMap<String, String>();
@@ -207,14 +224,29 @@ public final class WorldgenRun {
         }
         record Result(
                 String mode,
+                String aquifer,
+                long checkedAir,
                 String seed,
+                boolean amplified,
                 List<Long> batchNs,
                 List<Long> readyNs,
                 Map<String, String> mods,
                 Map<String, Integer> differences) {}
+        boolean amplified = level.getChunkSource().getGenerator() instanceof NoiseBasedChunkGenerator generator
+                && generator.stable(NoiseGeneratorSettings.AMPLIFIED);
         Files.writeString(
                 Path.of("worldgen.json"),
-                new Gson().toJson(new Result(MODE, Long.toString(level.getSeed()), elapsed, ready, mods, differences)));
+                new Gson()
+                        .toJson(new Result(
+                                MODE,
+                                AQUIFER,
+                                checkedAirCount.sum(),
+                                Long.toString(level.getSeed()),
+                                amplified,
+                                elapsed,
+                                ready,
+                                mods,
+                                differences)));
         LoggerFactory.getLogger("tickstride_tests").info("Tickstride 世界生成采样完成");
     }
 }

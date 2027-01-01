@@ -1,5 +1,8 @@
 export type WorldgenResult = {
   mode?: string;
+  aquifer?: string;
+  checkedAir?: number;
+  amplified?: boolean;
   seed: number | string;
   readyNs: number[];
   batchNs: number[];
@@ -18,7 +21,7 @@ export function worldgenReport(
   const rows = [
     "# 世界生成调度实验",
     "",
-    `调度模式 ${run.mode ?? "forge"}，种子 ${run.seed}。目标区可 Tick 合计 ${total(run.readyNs)} s，含外围 FULL 合计 ${total(run.batchNs)} s。`,
+    `调度模式 ${run.mode ?? "forge"}，${run.amplified ? "放大世界，" : ""}种子 ${run.seed}。目标区可 Tick 合计 ${total(run.readyNs)} s，含外围 FULL 合计 ${total(run.batchNs)} s。`,
     "",
     "| 批次 | 目标区可 Tick (s) | 含外围 FULL (s) |",
     "| --- | ---: | ---: |",
@@ -26,6 +29,8 @@ export function worldgenReport(
       (n, i) => `| ${i + 1} | ${(run.readyNs[i] / 1e9).toFixed(3)} | ${(n / 1e9).toFixed(3)} |`,
     ),
   ];
+  if (run.aquifer === "check") rows.push("", `已逐点核对含水层空气判定 ${run.checkedAir} 次。`);
+  if (run.aquifer === "air") rows.push("", "已启用含水层高空短路。");
   if (compare) {
     const states = Object.entries(run.differences).filter(([k]) => k.startsWith("block:"));
     const changes = states.reduce((sum, [, n]) => sum + n, 0);

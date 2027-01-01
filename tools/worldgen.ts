@@ -12,6 +12,8 @@ const { values, positionals } = parseArgs({
   options: {
     "verify-carvers": { type: "boolean" },
     "verify-surface": { type: "boolean" },
+    amplified: { type: "boolean", default: false },
+    aquifer: { type: "string", default: "vanilla" },
     mode: { type: "string", default: "forge" },
     config: { type: "string" },
     reference: { type: "string" },
@@ -29,6 +31,8 @@ const modes = [
   "direct",
   "both",
 ];
+if (!["vanilla", "air", "check"].includes(values.aquifer))
+  throw Error("含水层模式可选 vanilla、air、check");
 if (!modes.includes(values.mode)) throw Error("调度模式可选 " + modes.join("、"));
 if (!/^-?\d+$/.test(values.seed)) throw Error("实验种子使用整数");
 const env = process.env;
@@ -40,6 +44,8 @@ if (
   throw Error("请先用 ./dev smoke 准备 Forge 实例");
 if (values.reference) {
   const baseline: WorldgenResult = await Bun.file(join(values.reference, "worldgen.json")).json();
+  if ((baseline.amplified ?? false) !== values.amplified)
+    throw Error("对照组世界类型不同，请核对 --amplified");
   if (String(baseline.seed) !== values.seed)
     throw Error("对照组种子不同，请指定 --seed " + baseline.seed);
 }
@@ -60,12 +66,13 @@ await Bun.write(
   join(dir, "server.properties"),
   "server-ip=127.0.0.1\nserver-port=0\nview-distance=4\nsimulation-distance=4\nlevel-seed=" +
     values.seed +
-    "\n",
+    (values.amplified ? "\nlevel-type=minecraft:amplified\n" : "\n"),
 );
 const args = [java, "-Xms1G", "-Xmx4G", "-Dtickstride.worldgen=true"];
 const verifySurface = values["verify-surface"] || values["verify-carvers"] || false;
 if (values["verify-carvers"]) args.push("-Dtickstride.verifyCarvers=true");
 if (verifySurface) args.push("-Dtickstride.verifySurface=true");
+if (values.aquifer !== "vanilla") args.push("-Dtickstride.aquifer=" + values.aquifer);
 if (values.mode !== "forge") args.push("-Dtickstride.scheduler=" + values.mode);
 if (values.reference) args.push("-Dtickstride.reference=" + resolve(values.reference));
 await Bun.write(

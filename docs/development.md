@@ -86,7 +86,7 @@ javap -p -c targets/1.20.1/forge/build/gametest/run/.mixin.out/class/net/minecra
 
 要自动对照两份构建，运行 `./dev benchmark suite idle`。它独立启动纯 Forge，恢复世界、预热并测量逐 Tick 分布。参数、产物选择和复测步骤见[空服场景](../scenarios/idle/README.md)。
 
-运行 `./dev benchmark suite worldgen` 测量生成任务排队、执行与区块就绪时间。地表并发与规则、雕刻调度（`split`、`pipeline`）、第三方 JAR 和阶段快照（`--verify-carvers`）见[调度实验](../scenarios/worldgen/scheduler/README.md)。
+运行 `./dev benchmark suite worldgen` 测量生成任务排队、执行与区块就绪时间。地表并发与规则、雕刻调度（`split`、`pipeline`）、第三方 JAR 和阶段快照（`--verify-carvers`）见[调度实验](../scenarios/worldgen/scheduler/README.md)。用 `--aquifer check` 逐点核对原判定，`--aquifer air` 测[高空短路](../scenarios/worldgen/aquifer/README.md)。加 `--amplified` 在放大世界验证高山地形。
 
 要分析运行中的 JVM，使用 JFR。先用 `./dev server start` 启动后台开发服，等工作负载稳定后再采样。下面两条 run 命令各输出一个目录，比较时把占位符换成实际目录。
 

@@ -2,7 +2,7 @@
 
 用[生成流程](../../docs/research/modules/worldgen/README.md)定位耗时，再按[组件](../../docs/research/modules/worldgen/compatibility.md)比较单次耗时、调用次数和交付吞吐。[首次采样](probe.md)给出目标区与外围区的分组示例。
 
-[调度实验](scheduler/README.md)自动提交固定区域，统计 NOISE 回调排队并生成方块快照。
+[调度实验](scheduler/README.md)自动提交固定区域，统计 NOISE 回调排队并生成方块快照。分组件查看[含水层](aquifer/README.md)、[地表规则](surface/README.md)与[洞穴雕刻](carvers/README.md)的对照。
 
 ## 建立可比负载
 

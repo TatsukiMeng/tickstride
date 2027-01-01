@@ -31,3 +31,20 @@ test("将雕刻差异与地表、最终区块分开报告", () => {
   expect(report).toContain("- surface 0\n- carvers 3\n- blocks 1");
   expect(worldgenReport(run, "阶段表", true, true)).not.toContain("- carvers");
 });
+
+test("区分逐点核对、实际短路和原版含水层", () => {
+  const check = worldgenReport({ ...run, aquifer: "check", checkedAir: 123 }, "", false, false);
+  expect(check).toContain("逐点核对含水层空气判定 123 次");
+  expect(check).not.toContain("已启用含水层高空短路");
+  const air = worldgenReport({ ...run, aquifer: "air" }, "", false, false);
+  expect(air).toContain("已启用含水层高空短路");
+  expect(air).not.toContain("逐点核对");
+  expect(worldgenReport(run, "", false, false)).not.toContain("含水层");
+});
+
+test("放大世界按服务端实际加载的生成器标记", () => {
+  expect(worldgenReport({ ...run, amplified: true }, "", false, false)).toContain(
+    "放大世界，种子 42",
+  );
+  expect(worldgenReport(run, "", false, false)).not.toContain("放大世界");
+});
