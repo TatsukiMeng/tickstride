@@ -4,6 +4,32 @@
 
 先说清准备根据结果做什么决定。改公式时用同一份输入核对。准备保留候选时，才按相同的种子与实际模组组合做整批对照。涉及第三方时按[组件归属](../../docs/research/modules/README.md#怎样测出一个组件的价值)选择需要比较的两组。
 
+## 地形插值的局部迭代
+
+第一次接电后启动独立 Forge 组件服，采集同一种子下四个坐标的插值器角点和游戏原版输出。每次采集在本次实例目录写入 cells.bin。用 status 查看进程与输入路径。
+
+```sh
+./dev benchmark cells start
+./dev benchmark cells capture
+./dev benchmark cells compare
+# 修改 CellInterpolation.fill 的方法体
+./dev benchmark cells reload
+./dev benchmark cells compare
+./dev benchmark cells stop
+```
+
+compare 在同一进程用相同输入运行原版 Mth.lerp3 和批量实现。每边预热三次，随后交替顺序记录三对整组纳秒值。结果逐位核对放在计时外，日志写到本次组件服的 console.log。reload 使用组件服专用的本机调试端口 5006，只重定义 [CellInterpolation](../../core/src/bench/java/io/github/tatsukimeng/tickstride/bench/CellInterpolation.java)。第一次 compare 会加载这个类。改类结构、采集注入或游戏路径后重启组件服。
+
+```sh
+./dev benchmark cells replay
+./dev benchmark cells list
+./dev benchmark cells micro
+```
+
+replay 和 micro 可追加指定的 cells.bin 路径，默认使用本目标组件服的输入。replay 检查每个单元的 128 个 double，差异按从零开始的样本号和位置报告。list 只列出 JMH 方法。micro 单独启动 JMH，标量和批量各一个独立 JVM，每个进程先在计时外读文件并核对，预热三次、测量五次，每次 300 ms，单位为微秒每整组。环境和 jmh.json 放在 `.local/reports/micro-cells-*/`。
+
+改计算方法先 replay，通过后按需 micro。涉及游戏调用时用 compare，确定有价值后再测整批。输入格式见[插值回放约定](../../docs/specs/worldgen/0007-cell-replay.md)。Mac 使用电池时可回放、查看状态和停服。
+
 ## 单轮计时与诊断
 
 ```sh

@@ -24,6 +24,7 @@
     "worldgen.cells.BeardAccess",
     "worldgen.cells.CellDensityMixin",
     "worldgen.cells.Corners",
+    "worldgen.capture.CellCaptureMixin",
     "worldgen.placement.CountAccess",
     "worldgen.placement.FilterAccess",
     "worldgen.placement.HeightAccess",

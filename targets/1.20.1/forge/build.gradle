@@ -80,6 +80,7 @@ tasks.register('verifyArtifact') {
                 if (!jar.getEntry(it)) throw new GradleException("JAR 缺少条目：$it")
             }
             if (jar.getEntry("$base/gametest/") || jar.getEntry("$base/bridge/BatchCounter.class")
+                    || jar.getEntry("$base/bench/") || jar.getEntry('org/openjdk/jmh/')
                     || jar.getEntry('tickstride.tests.mixins.json')
                     || jar.getEntry('tickstride.tests.refmap.json') || jar.getEntry('gameteststructures/')) {
                 throw new GradleException('正式 JAR 包含游戏测试代码或资源')

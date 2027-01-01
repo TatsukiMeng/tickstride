@@ -1,6 +1,7 @@
 package io.github.tatsukimeng.tickstride.gametest;
 
 import io.github.tatsukimeng.tickstride.bridge.BatchCounter;
+import io.github.tatsukimeng.tickstride.gametest.worldgen.noise.CellSession;
 import io.github.tatsukimeng.tickstride.gametest.worldgen.scheduler.WorldgenRun;
 import io.github.tatsukimeng.tickstride.gametest.worldgen.surface.OverworldLayers;
 import net.minecraft.core.BlockPos;
@@ -22,6 +23,8 @@ public final class ServerTests {
     public static boolean started;
 
     public ServerTests() {
+        if (Boolean.getBoolean("tickstride.cellSession"))
+            MinecraftForge.EVENT_BUS.addListener(new CellSession()::register);
         if (Boolean.getBoolean("tickstride.worldgen")) MinecraftForge.EVENT_BUS.register(new WorldgenRun());
         int ticks = Integer.getInteger("tickstride.ticks", 0);
         if (ticks > 0) {

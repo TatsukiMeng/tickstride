@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
+import { redefine } from "./redefine";
 
 const name = Bun.argv[2];
 if (!name || !/^io\.github\.tatsukimeng\.tickstride\.(\w+\.)*\w+$/.test(name)) {
@@ -17,23 +18,5 @@ if (!file) {
   console.error("找不到编译后的类文件：" + relative);
   process.exit(1);
 }
-const jdb = process.env.JAVA_HOME ? join(process.env.JAVA_HOME, "bin/jdb") : "jdb";
-const proc = Bun.spawn([jdb, "-attach", "127.0.0.1:5005"], {
-  stdin: new Blob([`redefine ${name} ${file}\nexit\n`]),
-  stderr: "pipe",
-  stdout: "pipe",
-});
-const [out, err, status] = await Promise.all([
-  new Response(proc.stdout).text(),
-  new Response(proc.stderr).text(),
-  proc.exited,
-]);
-console.log(out + err);
-if (
-  status ||
-  err ||
-  /error|exception|failed|not found|no such|unable|invalid|not a valid|must specify/i.test(out)
-) {
-  process.exit(1);
-}
+await redefine(name, file, 5005);
 console.log("请在服务端控制台再次触发修改过的逻辑，确认热替换生效。");

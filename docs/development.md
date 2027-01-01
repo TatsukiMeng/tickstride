@@ -12,6 +12,7 @@
 | `./dev check` | 执行 TS 检查、Bun 测试、Java 检查与单测、测试模组编译、打包和 JAR 检查，与 CI 共用入口 |
 | `./dev gametest` | 启动独立的纯 Forge GameTestServer，执行游戏内测试并退出 |
 | `./dev smoke --mixin` | 在独立 Forge 实例验证重映射后的测试注入和正式 JAR 版本 |
+| `./dev benchmark cells` | [采集插值输入、回放和热替换](../scenarios/worldgen/bench.md#地形插值的局部迭代) |
 | `./dev gradle tasks --all` | 查看底层 Gradle 任务 |
 | `./dev sources` | 同步 ForgeGradle 生成的映射源码包到本地研究目录 |
 

@@ -1,6 +1,7 @@
 sourceSets {
     gameTest {
         java.srcDir '../../../native/java'
+        java.srcDir '../../../core/src/bench/java'
         compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
     }
 }

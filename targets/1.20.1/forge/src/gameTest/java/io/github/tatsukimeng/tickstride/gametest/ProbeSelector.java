@@ -10,6 +10,9 @@ import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 public final class ProbeSelector implements IMixinConfigPlugin {
     @Override
     public boolean shouldApplyMixin(String target, String mixin) {
+        if (Boolean.getBoolean("tickstride.cellSession") && mixin.contains(".worldgen."))
+            return mixin.endsWith(".cells.Corners") || mixin.contains(".worldgen.capture.");
+        if (mixin.contains(".worldgen.capture.")) return false;
         if (mixin.contains(".worldgen.tags.")) return Boolean.getBoolean("tickstride.tags");
         if (mixin.contains(".worldgen.lazy.")) return Boolean.getBoolean("tickstride.lazy");
         if (mixin.contains(".worldgen.edges.")) return Boolean.getBoolean("tickstride.edges");

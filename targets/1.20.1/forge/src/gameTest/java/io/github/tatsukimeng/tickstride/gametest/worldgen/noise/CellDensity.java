@@ -2,6 +2,7 @@ package io.github.tatsukimeng.tickstride.gametest.worldgen.noise;
 
 import static net.minecraft.world.level.levelgen.DensityFunctions.*;
 
+import io.github.tatsukimeng.tickstride.bench.CellInterpolation;
 import io.github.tatsukimeng.tickstride.gametest.mixin.worldgen.cells.BeardAccess;
 import io.github.tatsukimeng.tickstride.gametest.mixin.worldgen.cells.Corners;
 import java.util.List;
@@ -67,23 +68,17 @@ public final class CellDensity {
         ridgeB = (Corners) samplers.get(4);
     }
 
-    // 与 Mth.lerp3 保持相同的 X、Y、Z 运算顺序。相邻 Z 共用两端，八层共用四条竖边。
     private static void interpolate(Corners n, double[] out) {
-        for (int x = 0; x < 4; x++) {
-            double dx = x * 0.25;
-            double low0 = Mth.lerp(dx, n.tickstride$n000(), n.tickstride$n100());
-            double high0 = Mth.lerp(dx, n.tickstride$n010(), n.tickstride$n110());
-            double low1 = Mth.lerp(dx, n.tickstride$n001(), n.tickstride$n101());
-            double high1 = Mth.lerp(dx, n.tickstride$n011(), n.tickstride$n111());
-            for (int y = 7, pos = x * 4; y >= 0; y--, pos += 16) {
-                double left = Mth.lerp(y * 0.125, low0, high0);
-                double right = Mth.lerp(y * 0.125, low1, high1);
-                out[pos] = Mth.lerp(0.0, left, right);
-                out[pos + 1] = Mth.lerp(0.25, left, right);
-                out[pos + 2] = Mth.lerp(0.5, left, right);
-                out[pos + 3] = Mth.lerp(0.75, left, right);
-            }
-        }
+        CellInterpolation.fill(
+                n.tickstride$n000(),
+                n.tickstride$n100(),
+                n.tickstride$n010(),
+                n.tickstride$n110(),
+                n.tickstride$n001(),
+                n.tickstride$n101(),
+                n.tickstride$n011(),
+                n.tickstride$n111(),
+                out);
     }
 
     public int structureTop() {

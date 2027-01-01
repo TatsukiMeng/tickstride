@@ -56,6 +56,10 @@ Mixin 的注解处理器和 ASM 取自目标的 Forge 编译依赖。处理器�
 
 [实验工具](../tools/benchmark.ts)管理快照、产物和进程。目标的测试模组负责[读取游戏时序](research/forge-1.20.1-tick.md)，只在实验启动参数指定窗口时注册监听器。两个 long 数组按测量 Tick 数预分配，采样结束后才写文件。[离线统计](../tools/ticks.ts)计算分位数和组间波动。JFR 分析和逐 Tick 测量使用不同的数据源，二者独立运行。
 
+[世界生成实验](../scenarios/worldgen/bench.md)由 [CLI](../tools/worldgen.ts) 选择单轮或配对。[参数解析](../tools/worldgen/options.ts)展开开关依赖，[队列](../tools/worldgen/queue.ts)冻结输入，[单轮执行器](../tools/worldgen/run.ts)拥有一个临时实例。Forge 的 WorldgenRun 在首批请求前启用候选，预热后才启动诊断录制。只取整批时间时跳过录制和区块快照。
+
+[插值计算](../core/src/bench/java/io/github/tatsukimeng/tickstride/bench/CellInterpolation.java)由 core 的 bench 源码集和 Forge 的 gameTest 源码集共同编译。[采集命令](../targets/1.20.1/forge/src/gameTest/java/io/github/tatsukimeng/tickstride/gametest/worldgen/noise/CellSession.java)持有游戏对象与原版参考结果。离线入口只读取数值。[JMH](../core/src/jmh/java/io/github/tatsukimeng/tickstride/bench/CellBenchmark.java)独立使用 jmh 源码集，开发工具和游戏运行时无需加载它。
+
 ## 基础设施的目录规划
 
 下表用于决定功能出现时放在哪里。路径是候选位置，只有满足引入条件的工作才创建对应文件。目录不承担版本表的职责。
