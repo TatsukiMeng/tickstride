@@ -19,9 +19,12 @@ const { values, positionals } = parseArgs({
     cells: { type: "boolean" },
     placement: { type: "boolean" },
     gradient: { type: "boolean" },
+    bands: { type: "boolean" },
     sky: { type: "boolean" },
     reach: { type: "boolean" },
     decoration: { type: "string" },
+    columns: { type: "boolean" },
+    heights: { type: "boolean" },
     tags: { type: "boolean" },
     audit: { type: "boolean" },
     detail: { type: "boolean" },
@@ -33,6 +36,11 @@ const { values, positionals } = parseArgs({
     seed: { type: "string", default: "20261231" },
   },
 });
+if (values.bands) values.cells = true;
+if (values.columns) {
+  values.cells = true;
+  values.edges = true;
+}
 if (values.sky) {
   values.edges = true;
   values.cells = true;
@@ -96,8 +104,11 @@ if (verifyCarvers) args.push("-Dtickstride.verifyCarvers=true");
 if (verifySurface) args.push("-Dtickstride.verifySurface=true");
 for (const option of [
   "detail",
+  "heights",
+  "columns",
   "reach",
   "sky",
+  "bands",
   "gradient",
   "placement",
   "cells",

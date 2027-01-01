@@ -13,6 +13,9 @@ import net.minecraft.world.level.levelgen.NoiseChunk;
 
 public final class CellDensity {
     private static final LongAdder cells = new LongAdder(), structures = new LongAdder(), caves = new LongAdder();
+    private static final boolean BANDS = Boolean.getBoolean("tickstride.bands");
+    private static final LongAdder bypassed = new LongAdder();
+    private final StructureBand band;
     private final Corners terrain, toggle, width, ridgeA, ridgeB;
     private final DensityFunction original, beard;
     private final double minCave;
@@ -22,14 +25,20 @@ public final class CellDensity {
             b = new double[128];
     private final double[] expected = NoiseAudit.ENABLED ? new double[128] : null;
 
-    public static CellDensity match(
+    public static DensityFunction matchCaves(
             List<NoiseChunk.NoiseInterpolator> samplers, DensityFunction beard, DensityFunction actual) {
         var base = mul(samplers.get(0), constant(0.64)).squeeze();
         var ridge =
                 mul(constant(1.5), max(samplers.get(3).abs(), samplers.get(4).abs()));
         var noodle = rangeChoice(samplers.get(1), -1000000, 0, constant(64), add(samplers.get(2), ridge));
         var function = add(min(base, noodle), beard);
-        if (!function.equals(actual)) return null;
+        return function.equals(actual) ? noodle : null;
+    }
+
+    public static CellDensity match(
+            List<NoiseChunk.NoiseInterpolator> samplers, DensityFunction beard, DensityFunction actual) {
+        var noodle = matchCaves(samplers, beard, actual);
+        if (noodle == null) return null;
         if (beard.getClass() == Beardifier.class) {
             var pieces = (BeardAccess) beard;
             if (!pieces.tickstride$pieces().hasNext()
@@ -45,6 +54,11 @@ public final class CellDensity {
             double minCave) {
         this.original = original;
         this.beard = beard;
+        band = beard == null
+                ? StructureBand.EMPTY
+                : BANDS && beard.getClass() == Beardifier.class
+                        ? StructureBand.collect((BeardAccess) beard)
+                        : StructureBand.ALL;
         this.minCave = minCave;
         terrain = (Corners) samplers.get(0);
         toggle = (Corners) samplers.get(1);
@@ -72,8 +86,8 @@ public final class CellDensity {
         }
     }
 
-    public boolean hasStructures() {
-        return beard != null;
+    public int structureTop() {
+        return band.top();
     }
 
     public void fill(double[] out, NoiseChunk chunk) {
@@ -94,7 +108,8 @@ public final class CellDensity {
             }
             out[i] = density;
         }
-        if (beard != null) {
+        boolean applies = beard != null && band.intersects(chunk.blockY());
+        if (applies) {
             beard.fillArray(gate, chunk);
             for (int i = 0; i < 128; i++) out[i] += gate[i];
         } else {
@@ -109,8 +124,13 @@ public final class CellDensity {
             }
             cells.increment();
             if (loaded) caves.increment();
-            if (beard != null) structures.increment();
+            if (applies) structures.increment();
+            else if (beard != null) bypassed.increment();
         }
+    }
+
+    public static String bands() {
+        return "省去结构修正 " + bypassed.sum() + " 个单元";
     }
 
     public static String result() {

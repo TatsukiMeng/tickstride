@@ -25,6 +25,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(NoiseChunk.class)
 abstract class EdgeSliceMixin {
     @Unique
+    private boolean tickstride$single;
+
+    @Unique
     private EdgeColumns tickstride$columns;
 
     @Unique
@@ -54,8 +57,9 @@ abstract class EdgeSliceMixin {
             Aquifer.FluidPicker picker,
             Blender blender,
             CallbackInfo ci) {
+        tickstride$single = cells == 1 && Boolean.getBoolean("tickstride.columns");
         if (WorldgenRun.measuring()
-                && cells == 4
+                && (cells == 4 || tickstride$single)
                 && noise.getCellWidth() == 4
                 && noise.getCellHeight() == 8
                 && noise.minY() == -64
@@ -89,7 +93,7 @@ abstract class EdgeSliceMixin {
             double[] values,
             DensityFunction.ContextProvider context) {
         int x = chunk.blockX(), z = chunk.blockZ();
-        if (tickstride$columns == null || (x & 15) != 0 && (z & 15) != 0) {
+        if (tickstride$columns == null || !tickstride$single && (x & 15) != 0 && (z & 15) != 0) {
             sampler.fillArray(values, context);
             return;
         }

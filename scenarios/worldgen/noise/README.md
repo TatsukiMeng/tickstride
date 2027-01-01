@@ -28,3 +28,10 @@ REF 使用同种子、同注册表且带有噪声快照的基准。诊断轮在�
 ./dev benchmark suite worldgen --edges --cells --aquifer air
 ./dev benchmark suite worldgen --sky
 ```
+
+`--bands` 启用最终密度计算和结构高度筛选。对照加上 `--sky` 后能够缩短切片的区块数。单列实验用 `--columns`，一起启用边界列与密度批处理。`--heights` 单独缓存选址高度。核对轮保留原计算，真实命中省下的列数从去掉 `--audit` 后的独立轮次判断。
+
+```sh
+./dev benchmark suite worldgen --sky --bands --columns --heights --audit --verify-noise --reference "$REF"
+./dev benchmark suite worldgen --sky --bands --columns --heights --verify-noise --reference "$REF"
+```

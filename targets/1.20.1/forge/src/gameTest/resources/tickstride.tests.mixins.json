@@ -39,7 +39,9 @@
     "worldgen.sky.UnaryAccess",
     "worldgen.sky.NoiseBoostSkyMixin",
     "worldgen.reach.FeatureReachMixin",
-    "worldgen.decoration.FeatureScheduleMixin"
+    "worldgen.decoration.FeatureScheduleMixin",
+    "worldgen.columns.ColumnMixin",
+    "worldgen.heights.BaseHeightMixin"
   ],
   "injectors": {
     "defaultRequire": 1

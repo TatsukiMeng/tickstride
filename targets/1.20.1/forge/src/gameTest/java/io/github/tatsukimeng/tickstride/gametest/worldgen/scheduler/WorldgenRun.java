@@ -5,7 +5,9 @@ import io.github.tatsukimeng.tickstride.gametest.worldgen.features.FeatureReach;
 import io.github.tatsukimeng.tickstride.gametest.worldgen.features.OreTrace;
 import io.github.tatsukimeng.tickstride.gametest.worldgen.features.PlacementTrace;
 import io.github.tatsukimeng.tickstride.gametest.worldgen.features.TagAudit;
+import io.github.tatsukimeng.tickstride.gametest.worldgen.noise.BaseHeights;
 import io.github.tatsukimeng.tickstride.gametest.worldgen.noise.CellDensity;
+import io.github.tatsukimeng.tickstride.gametest.worldgen.noise.ColumnDensity;
 import io.github.tatsukimeng.tickstride.gametest.worldgen.noise.GradientTable;
 import io.github.tatsukimeng.tickstride.gametest.worldgen.noise.NoiseAudit;
 import io.github.tatsukimeng.tickstride.gametest.worldgen.noise.SkyLimit;
@@ -278,6 +280,18 @@ public final class WorldgenRun {
         }
         if (System.getProperty("tickstride.decoration") != null)
             experiments.add("装饰调度 " + System.getProperty("tickstride.decoration"));
+        if (Boolean.getBoolean("tickstride.bands")) {
+            experiments.add("bands");
+            if (NoiseAudit.ENABLED) experiments.add(CellDensity.bands());
+        }
+        if (Boolean.getBoolean("tickstride.heights")) {
+            experiments.add("heights");
+            if (NoiseAudit.ENABLED) experiments.add(BaseHeights.result());
+        }
+        if (Boolean.getBoolean("tickstride.columns")) {
+            experiments.add("columns");
+            if (NoiseAudit.ENABLED) experiments.add(ColumnDensity.result());
+        }
         record Result(
                 String mode,
                 List<String> experiments,

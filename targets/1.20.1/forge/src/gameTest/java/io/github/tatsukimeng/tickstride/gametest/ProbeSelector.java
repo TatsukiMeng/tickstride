@@ -22,6 +22,8 @@ public final class ProbeSelector implements IMixinConfigPlugin {
         if (mixin.contains(".worldgen.sky.")) return Boolean.getBoolean("tickstride.sky");
         if (mixin.contains(".worldgen.reach.")) return Boolean.getBoolean("tickstride.reach");
         if (mixin.contains(".worldgen.decoration.")) return System.getProperty("tickstride.decoration") != null;
+        if (mixin.contains(".worldgen.columns.")) return Boolean.getBoolean("tickstride.columns");
+        if (mixin.contains(".worldgen.heights.")) return Boolean.getBoolean("tickstride.heights");
         if (mixin.contains(".worldgen.detail.")) return Boolean.getBoolean("tickstride.detail");
         if (mixin.endsWith(".AquiferAirMixin")) return System.getProperty("tickstride.aquifer") != null;
         if (mixin.endsWith(".SurfaceRulesMixin")) return "layers".equals(System.getProperty("tickstride.scheduler"));
