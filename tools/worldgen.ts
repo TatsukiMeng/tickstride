@@ -10,8 +10,10 @@ const { values, positionals } = parseArgs({
   args: Bun.argv.slice(2),
   allowPositionals: true,
   options: {
+    "verify-noise": { type: "boolean" },
     "verify-carvers": { type: "boolean" },
     "verify-surface": { type: "boolean" },
+    detail: { type: "boolean" },
     amplified: { type: "boolean", default: false },
     aquifer: { type: "string", default: "vanilla" },
     mode: { type: "string", default: "forge" },
@@ -69,9 +71,12 @@ await Bun.write(
     (values.amplified ? "\nlevel-type=minecraft:amplified\n" : "\n"),
 );
 const args = [java, "-Xms1G", "-Xmx4G", "-Dtickstride.worldgen=true"];
-const verifySurface = values["verify-surface"] || values["verify-carvers"] || false;
-if (values["verify-carvers"]) args.push("-Dtickstride.verifyCarvers=true");
+const verifyCarvers = values["verify-carvers"] || values["verify-noise"] || false;
+const verifySurface = values["verify-surface"] || verifyCarvers;
+if (values["verify-noise"]) args.push("-Dtickstride.verifyNoise=true");
+if (verifyCarvers) args.push("-Dtickstride.verifyCarvers=true");
 if (verifySurface) args.push("-Dtickstride.verifySurface=true");
+if (values.detail) args.push("-Dtickstride.detail=true");
 if (values.aquifer !== "vanilla") args.push("-Dtickstride.aquifer=" + values.aquifer);
 if (values.mode !== "forge") args.push("-Dtickstride.scheduler=" + values.mode);
 if (values.reference) args.push("-Dtickstride.reference=" + resolve(values.reference));
@@ -107,8 +112,13 @@ const report = worldgenReport(
   run,
   metrics,
   values.reference !== undefined,
-  verifySurface,
-  values["verify-carvers"],
+  values["verify-noise"]
+    ? "noise"
+    : verifyCarvers
+      ? "carvers"
+      : verifySurface
+        ? "surface"
+        : undefined,
 );
 await Bun.write(join(dir, "report.md"), report + "\n");
 console.log(report);

@@ -65,6 +65,10 @@ public final class WorldgenRun {
         }
     }
 
+    public static boolean measuring() {
+        return measuring;
+    }
+
     public static boolean air() {
         return AIR && measuring;
     }
@@ -178,6 +182,11 @@ public final class WorldgenRun {
             recording.enable("minecraft.ChunkGeneration");
             recording.enable(NoiseTask.class);
             recording.enable(StageQueue.class);
+            if (Boolean.getBoolean("tickstride.detail")) {
+                recording.enable("tickstride.Decoration");
+                recording.enable("tickstride.Placement");
+                recording.enable("tickstride.Fill");
+            }
             recording.start();
         } else {
             for (var pos : current) if (!level.getChunkSource().isPositionTicking(pos.toLong())) return;

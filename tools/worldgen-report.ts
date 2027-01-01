@@ -14,8 +14,7 @@ export function worldgenReport(
   run: WorldgenResult,
   metrics: string,
   compare: boolean,
-  verify: boolean,
-  verifyCarvers = false,
+  verify?: "noise" | "surface" | "carvers",
 ) {
   const total = (values: number[]) => (values.reduce((a, b) => a + b, 0) / 1e9).toFixed(3);
   const rows = [
@@ -36,8 +35,9 @@ export function worldgenReport(
     const changes = states.reduce((sum, [, n]) => sum + n, 0);
     rows.push("", `最终方块状态有 ${changes} 处差异。各字段存在差异的区块数如下。`, "");
     for (const field of [
+      ...(verify === "noise" ? ["noise", "noiseHeights", "noisePost"] : []),
       ...(verify ? ["surface"] : []),
-      ...(verifyCarvers ? ["carvers"] : []),
+      ...(verify === "noise" || verify === "carvers" ? ["carvers"] : []),
       "blocks",
       "biomes",
       "Heightmaps",

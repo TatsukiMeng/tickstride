@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
+import jdk.jfr.consumer.RecordedEvent;
 import jdk.jfr.consumer.RecordingFile;
 
 // 在服务器退出后读取 JFR。按等待者累计重叠，同一等待内只计一次。
@@ -63,9 +64,38 @@ class WorldgenSummary {
                 label, result.sum / 1e6, result.covered / 1e6, result.peak);
     }
 
+    static final class Placement {
+        int calls, success;
+        long time, draws;
+        void add(RecordedEvent event, long duration) {
+            calls++;
+            time += duration;
+            if (event.getBoolean("success")) success++;
+            int n = event.getInt("draws");
+            if (n < 0) draws = -1;
+            else if (draws >= 0) draws += n;
+        }
+    }
+
+    private static void reportPlacements(String name, Map<String, Placement> groups, int limit) {
+        if (groups.isEmpty()) return;
+        System.out.printf("%n| %s | 调用 | 返回真 | 随机抽取 | 累计 ms |%n", name);
+        System.out.println("| --- | ---: | ---: | ---: | ---: |");
+        groups.entrySet().stream().sorted(Comparator.comparingLong(e -> -e.getValue().time))
+                .limit(limit).forEach(e -> {
+                    Placement p = e.getValue();
+                    System.out.printf(Locale.ROOT, "| %s | %d | %s | %s | %.3f |%n", e.getKey(), p.calls,
+                            e.getKey().startsWith("structure") ? "—" : p.success,
+                            p.draws < 0 ? "—" : p.draws, p.time / 1e6);
+                });
+    }
+
     public static void main(String[] args) throws Exception {
         Map<String, List<Long>> samples = new TreeMap<>();
         Map<String, List<Interval>> stages = new TreeMap<>();
+        Map<String, Placement> kinds = new TreeMap<>(), ids = new TreeMap<>();
+        List<Interval> decoration = new ArrayList<>();
+        long cells = 0;
         List<Interval> fills = new ArrayList<>();
         List<Interval> waits = new ArrayList<>();
         try (var recording = new RecordingFile(Path.of(args[0]))) {
@@ -74,6 +104,21 @@ class WorldgenSummary {
                 long start = Duration.between(Instant.EPOCH, event.getStartTime()).toNanos();
                 long duration = event.getDuration().toNanos();
                 switch (event.getEventType().getName()) {
+                    case "tickstride.Decoration" -> decoration.add(new Interval(start, start + duration));
+                    case "tickstride.Placement" -> {
+                        String kind = event.getString("kind");
+                        String id = event.getString("id");
+                        kinds.computeIfAbsent(kind, k -> new Placement()).add(event, duration);
+                        String label = kind.equals("structure") ? "structure/" + id : id;
+                        ids.computeIfAbsent(label, k -> new Placement()).add(event, duration);
+                    }
+                    case "tickstride.Fill" -> {
+                        long slices = event.getLong("slicesNs"), density = event.getLong("cellsNs");
+                        cells += event.getInt("cells");
+                        samples.computeIfAbsent("切片采样", k -> new ArrayList<>()).add(slices);
+                        samples.computeIfAbsent("单元缓存", k -> new ArrayList<>()).add(density);
+                        samples.computeIfAbsent("填充循环其余工作", k -> new ArrayList<>()).add(duration - slices - density);
+                    }
                     case "tickstride.StageQueue" -> {
                         String label = event.getBoolean("carving") ? "雕刻排队" : "地表排队";
                         samples.computeIfAbsent(label, k -> new ArrayList<>()).add(duration);
@@ -108,6 +153,12 @@ class WorldgenSummary {
         reportStage("地表", stages.get("minecraft:surface"));
         reportStage("特征", stages.get("minecraft:features"));
         reportStage("雕刻", stages.get("minecraft:carvers"));
+        if (!decoration.isEmpty()) {
+            reportStage("实际装饰", decoration);
+            System.out.printf("%n装饰区块 %d 个，选取噪声单元 %d 次。%n", decoration.size(), cells);
+            reportPlacements("顶层类型", kinds, kinds.size());
+            reportPlacements("累计耗时前 20 个注册名", ids, 20);
+        }
         if (waits.isEmpty()) {
             System.out.println("\n释放回调探针未命中");
             return;

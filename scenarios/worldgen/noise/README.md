@@ -1,0 +1,15 @@
+# 拆分噪声填充和核对写入
+
+[填充流程](../../../docs/research/modules/worldgen/noise/README.md) · [九点水位上界](../aquifer/README.md) · [固定区域](../scheduler/README.md)
+
+```sh
+./dev benchmark suite worldgen --detail
+./dev benchmark suite worldgen --verify-noise
+REF=.local/reports/worldgen-xxxxxx
+./dev benchmark suite worldgen --verify-noise --reference "$REF" --aquifer air
+./dev benchmark suite worldgen --reference "$REF" --aquifer air
+```
+
+REF 使用同种子、同注册表且带有噪声快照的基准。诊断轮在完整区块初始化插值到停止插值之间记录一次 `tickstride.Fill`。每个样本中累加所有 fillSlice 调用和 selectCellYZ 调用，余下时间包括逐点插值、材料判断和写入。原版主世界每区块 768 个单元，四批含外围 784 个区块共 602,112 次。上游接管循环后按实际命中数判读。
+
+核对轮在地表生成入口复制 144 个目标区块。压缩 NBT 中 `noise` 是按区块节、Y、Z、X 排列的方块状态 ID，`noiseHeights` 是两张生成高度图，`noisePost` 按区块节保存流体后处理偏移及顺序。同轮包含地表和雕刻快照。单独计时关闭两项开关。

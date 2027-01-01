@@ -12,12 +12,39 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.storage.ChunkSerializer;
+import net.minecraft.world.level.levelgen.Heightmap;
 
 public final class TerrainSnapshot {
+    private static final boolean NOISE = Boolean.getBoolean("tickstride.verifyNoise");
+    private static final Map<ChunkPos, CompoundTag> FILLS = new ConcurrentHashMap<>();
     private static final boolean VERIFY = Boolean.getBoolean("tickstride.verifySurface");
     private static final boolean CARVING = Boolean.getBoolean("tickstride.verifyCarvers");
     private static final Map<ChunkPos, int[]> CARVERS = new ConcurrentHashMap<>();
     private static final Map<ChunkPos, int[]> SURFACES = new ConcurrentHashMap<>();
+
+    public static void afterFill(ChunkAccess chunk) {
+        if (!NOISE || !WorldgenRun.isTarget(chunk.getPos())) return;
+        var fill = new CompoundTag();
+        fill.putIntArray("noise", blocks(chunk));
+        var heights = new CompoundTag();
+        for (var entry : chunk.getHeightmaps()) {
+            if (entry.getKey() == Heightmap.Types.WORLD_SURFACE_WG || entry.getKey() == Heightmap.Types.OCEAN_FLOOR_WG)
+                heights.putLongArray(
+                        entry.getKey().name(), entry.getValue().getRawData().clone());
+        }
+        fill.put("noiseHeights", heights);
+        var positions = new CompoundTag();
+        var sections = chunk.getPostProcessing();
+        for (int i = 0; i < sections.length; i++) {
+            var list = sections[i];
+            if (list == null || list.isEmpty()) continue;
+            int[] offsets = new int[list.size()];
+            for (int j = 0; j < offsets.length; j++) offsets[j] = list.getShort(j);
+            positions.putIntArray(Integer.toString(i), offsets);
+        }
+        fill.put("noisePost", positions);
+        FILLS.put(chunk.getPos(), fill);
+    }
 
     public static void afterSurface(ChunkAccess chunk) {
         if (VERIFY && WorldgenRun.isTarget(chunk.getPos())) SURFACES.put(chunk.getPos(), blocks(chunk));
@@ -43,7 +70,8 @@ public final class TerrainSnapshot {
     static void capture(ServerLevel level, ChunkPos pos, Map<String, Integer> differences) throws IOException {
         var chunk = level.getChunk(pos.x, pos.z);
         var saved = ChunkSerializer.write(level, chunk);
-        var snapshot = new CompoundTag();
+        var snapshot = NOISE ? FILLS.remove(pos) : new CompoundTag();
+        if (snapshot == null) throw new IllegalStateException("未采到噪声填充结果 " + pos);
         for (String field : List.of("Heightmaps", "structures", "block_entities"))
             snapshot.put(field, saved.get(field));
         if (VERIFY) {
@@ -75,6 +103,7 @@ public final class TerrainSnapshot {
         String reference = System.getProperty("tickstride.reference");
         if (reference == null) return;
         var expected = NbtIo.readCompressed(Path.of(reference, name).toFile());
+        if (NOISE && !expected.contains("noise")) throw new IllegalArgumentException("基准缺少 --verify-noise 结果");
         if (VERIFY && !expected.contains("surface")) throw new IllegalArgumentException("基准缺少 --verify-surface 结果");
         if (CARVING && !expected.contains("carvers")) throw new IllegalArgumentException("基准缺少 --verify-carvers 结果");
         int[] original = expected.getIntArray("blocks");
