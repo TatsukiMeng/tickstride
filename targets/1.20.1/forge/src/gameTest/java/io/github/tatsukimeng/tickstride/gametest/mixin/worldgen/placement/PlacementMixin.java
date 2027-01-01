@@ -1,5 +1,6 @@
 package io.github.tatsukimeng.tickstride.gametest.mixin.worldgen.placement;
 
+import io.github.tatsukimeng.tickstride.gametest.worldgen.features.BranchPlacement;
 import io.github.tatsukimeng.tickstride.gametest.worldgen.features.PlacementLoop;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
@@ -17,7 +18,10 @@ abstract class PlacementMixin {
     private void tickstride$place(
             PlacementContext context, RandomSource random, BlockPos origin, CallbackInfoReturnable<Boolean> ci) {
         var feature = (PlacedFeature) (Object) this;
-        if (random instanceof WorldgenRandom source && PlacementLoop.supports(feature.placement()))
+        if (!(random instanceof WorldgenRandom source)) return;
+        if (PlacementLoop.supports(feature.placement()))
             ci.setReturnValue(PlacementLoop.place(feature, context, source, origin));
+        else if (BranchPlacement.ENABLED && BranchPlacement.supports(feature.placement()))
+            ci.setReturnValue(BranchPlacement.place(feature, context, source, origin));
     }
 }

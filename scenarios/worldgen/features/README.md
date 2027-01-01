@@ -35,3 +35,13 @@
 ./dev benchmark suite worldgen --mode surface --sky --decoration serial
 ./dev benchmark suite worldgen --mode surface --sky --decoration local
 ```
+
+## 嵌套放置
+
+`--flora` 包含 `--placement`。单测嵌套路径的增量时，以只开 `--placement` 的相同组合为对照。核对轮在每次重复、过滤、偏移和高度选择后重放该步，记录空链次数和实际核对步数。高斯随机数的处理见[植被与嵌套放置](../../../docs/research/modules/worldgen/features/vegetation.md)。
+
+```sh
+./dev benchmark suite worldgen --flora --audit --verify-noise --reference "$REF"
+./dev benchmark suite worldgen --placement --reference "$REF"
+./dev benchmark suite worldgen --flora --reference "$REF"
+```

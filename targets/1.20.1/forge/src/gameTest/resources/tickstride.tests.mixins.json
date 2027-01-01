@@ -41,7 +41,8 @@
     "worldgen.reach.FeatureReachMixin",
     "worldgen.decoration.FeatureScheduleMixin",
     "worldgen.columns.ColumnMixin",
-    "worldgen.heights.BaseHeightMixin"
+    "worldgen.heights.BaseHeightMixin",
+    "worldgen.flora.OffsetAccess"
   ],
   "injectors": {
     "defaultRequire": 1

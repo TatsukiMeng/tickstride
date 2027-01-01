@@ -15,6 +15,7 @@ public final class PlacementTrace extends LegacyRandomSource {
     private final WorldgenRandom source;
     private final IntArrayList tape = new IntArrayList(12);
     private int read = -1;
+    private int start;
 
     PlacementTrace(WorldgenRandom source) {
         super(0);
@@ -27,9 +28,27 @@ public final class PlacementTrace extends LegacyRandomSource {
             if (tape.getInt(read++) != bits) throw new IllegalStateException("放置请求的随机位数不同");
             return tape.getInt(read++);
         }
+        if (tape.isEmpty()) start = source.getCount();
         int value = source.next(bits);
         tape.add(bits);
         tape.add(value);
+        return value;
+    }
+
+    // WorldgenRandom 会跨调用保留一份高斯样本。只让真实随机源更新这份状态。
+    @Override
+    public double nextGaussian() {
+        if (read >= 0) {
+            if (tape.getInt(read++) != 0) throw new IllegalStateException("放置请求的随机分布不同");
+            long raw = ((long) tape.getInt(read++) << 32) | Integer.toUnsignedLong(tape.getInt(read++));
+            return Double.longBitsToDouble(raw);
+        }
+        if (tape.isEmpty()) start = source.getCount();
+        double value = source.nextGaussian();
+        long raw = Double.doubleToRawLongBits(value);
+        tape.add(0);
+        tape.add((int) (raw >>> 32));
+        tape.add((int) raw);
         return value;
     }
 
@@ -54,9 +73,20 @@ public final class PlacementTrace extends LegacyRandomSource {
         positions.increment();
     }
 
+    void step(PlacementModifier step, PlacementContext context, BlockPos in, BlockPos out, int count) {
+        read = 0;
+        var actual = step.getPositions(context, this, in).iterator();
+        for (int i = 0; i < count; i++) {
+            if (!actual.hasNext() || !out.equals(actual.next()))
+                throw new IllegalStateException("分支不同 " + step + " @ " + in);
+        }
+        if (actual.hasNext()) throw new IllegalStateException("缺少分支 " + step + " @ " + in);
+        finish();
+    }
+
     private void finish() {
         if (read != tape.size()) throw new IllegalStateException("放置抽取次数不同");
-        draws.add(read / 2);
+        if (!tape.isEmpty()) draws.add(source.getCount() - start);
         tape.clear();
         read = -1;
     }

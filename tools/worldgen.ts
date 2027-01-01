@@ -25,6 +25,7 @@ const { values, positionals } = parseArgs({
     decoration: { type: "string" },
     columns: { type: "boolean" },
     heights: { type: "boolean" },
+    flora: { type: "boolean" },
     tags: { type: "boolean" },
     audit: { type: "boolean" },
     detail: { type: "boolean" },
@@ -36,6 +37,7 @@ const { values, positionals } = parseArgs({
     seed: { type: "string", default: "20261231" },
   },
 });
+if (values.flora) values.placement = true;
 if (values.bands) values.cells = true;
 if (values.columns) {
   values.cells = true;
@@ -104,6 +106,7 @@ if (verifyCarvers) args.push("-Dtickstride.verifyCarvers=true");
 if (verifySurface) args.push("-Dtickstride.verifySurface=true");
 for (const option of [
   "detail",
+  "flora",
   "heights",
   "columns",
   "reach",

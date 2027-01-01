@@ -1,6 +1,7 @@
 package io.github.tatsukimeng.tickstride.gametest.worldgen.scheduler;
 
 import com.google.gson.Gson;
+import io.github.tatsukimeng.tickstride.gametest.worldgen.features.BranchPlacement;
 import io.github.tatsukimeng.tickstride.gametest.worldgen.features.FeatureReach;
 import io.github.tatsukimeng.tickstride.gametest.worldgen.features.OreTrace;
 import io.github.tatsukimeng.tickstride.gametest.worldgen.features.PlacementTrace;
@@ -291,6 +292,10 @@ public final class WorldgenRun {
         if (Boolean.getBoolean("tickstride.columns")) {
             experiments.add("columns");
             if (NoiseAudit.ENABLED) experiments.add(ColumnDensity.result());
+        }
+        if (Boolean.getBoolean("tickstride.flora")) {
+            experiments.add("flora");
+            if (NoiseAudit.ENABLED) experiments.add(BranchPlacement.result());
         }
         record Result(
                 String mode,
