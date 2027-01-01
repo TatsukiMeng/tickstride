@@ -28,6 +28,30 @@ class WorldgenSummary {
         return sum;
     }
 
+    record Concurrency(long sum, long covered, int peak) {}
+
+    static Concurrency concurrency(List<Interval> jobs) {
+        // 合并同时发生的起止事件，相邻任务在交接时刻只计一份并发。
+        var changes = new TreeMap<Long, Integer>();
+        for (var job : jobs) {
+            changes.merge(job.start, 1, Integer::sum);
+            changes.merge(job.end, -1, Integer::sum);
+        }
+        int active = 0, peak = 0;
+        long last = 0, covered = 0, sum = 0;
+        for (var change : changes.entrySet()) {
+            long now = change.getKey();
+            if (active > 0) {
+                covered += now - last;
+                sum += (now - last) * active;
+            }
+            active += change.getValue();
+            peak = Math.max(peak, active);
+            last = now;
+        }
+        return new Concurrency(sum, covered, peak);
+    }
+
     static long percentile(List<Long> sorted, int rank) {
         return sorted.get((sorted.size() * rank + 99) / 100 - 1);
     }
@@ -67,6 +91,12 @@ class WorldgenSummary {
             System.out.printf(Locale.ROOT, "| %s | %d | %.4f | %.4f | %.4f |%n", label, times.size(),
                     percentile(times, 50) / 1e6, percentile(times, 95) / 1e6, times.get(times.size() - 1) / 1e6);
         });
+        var surface = stages.get("minecraft:surface");
+        if (surface != null) {
+            var result = concurrency(surface);
+            System.out.printf(Locale.ROOT, "%n地表事件累计 %.3f ms，覆盖 %.3f ms，峰值并发 %d。%n",
+                    result.sum / 1e6, result.covered / 1e6, result.peak);
+        }
         if (waits.isEmpty()) {
             System.out.println("\n释放回调探针未命中");
             return;

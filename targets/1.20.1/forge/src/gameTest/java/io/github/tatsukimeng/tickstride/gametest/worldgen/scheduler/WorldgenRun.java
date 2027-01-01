@@ -16,6 +16,7 @@ import jdk.jfr.Recording;
 import jdk.jfr.StackTrace;
 import net.minecraft.Util;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.thread.ProcessorMailbox;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameRules;
 import net.minecraftforge.common.MinecraftForge;
@@ -33,7 +34,25 @@ public final class WorldgenRun {
     private static final boolean DIRECT = MODE.equals("direct") || MODE.equals("both");
     private static final boolean LAYERS = MODE.equals("layers");
     private static volatile boolean usedLayers;
-    private static final boolean SURFACE = LAYERS || MODE.equals("surface") || MODE.equals("both");
+    private static final int LANES = switch (MODE) {
+        case "surface2" -> 2;
+        case "surface4" -> 4;
+        default -> 0;
+    };
+    private static final boolean SURFACE = LANES > 0 || LAYERS || MODE.equals("surface") || MODE.equals("both");
+
+    private static final class SurfaceLanes {
+        private static final List<ProcessorMailbox<Runnable>> queues = java.util.stream.IntStream.range(0, LANES)
+                .mapToObj(i -> ProcessorMailbox.create(Util.backgroundExecutor(), "tickstride-surface-" + i))
+                .toList();
+        private static int next;
+
+        // 原版 worldgen 邮箱串行派发，轮转只在这里发生。
+        static void submit(Runnable task) {
+            queues.get(next).tell(task);
+            next = (next + 1) % LANES;
+        }
+    }
 
     public static boolean layers() {
         return LAYERS && measuring;
@@ -46,6 +65,7 @@ public final class WorldgenRun {
     public static Executor surfaceExecutor(Executor mailbox) {
         if (!measuring || !SURFACE) return mailbox;
         if (!dispatched) dispatched = true;
+        if (LANES > 0) return task -> mailbox.execute(() -> SurfaceLanes.submit(task));
         return task -> mailbox.execute(() -> Util.backgroundExecutor().execute(task));
     }
 
