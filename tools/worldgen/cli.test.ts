@@ -29,6 +29,7 @@ async function fixture() {
     `case "$*" in
   *renameGameTestJar*) printf x >> builds; echo probe > targets/test/forge/probe.jar ;;
   *replayCells*) echo "$*" ;;
+  *compileBenchJava*) exit 0 ;;
   *) exit 2 ;;
 esac`,
   );
@@ -106,8 +107,8 @@ echo 'All dimensions are saved'`,
   }
 }, 15000);
 
-test("组件服切换和采集失败后，默认回放继续读取上次成功的文件", async () => {
-  const { file, cli, remove } = await fixture();
+test("组件服未加载计算类时拒绝热替换，切换实例和采集失败后保留上次输入", async () => {
+  const { file, command, cli, remove } = await fixture();
   const base = file(".local/reports/cells-test-forge");
   const instance = file("first");
   const server = new Console(instance);
@@ -127,6 +128,11 @@ done`,
       instance,
     );
     expect(cli("cells", "capture")).toContain("插值完成");
+    await command(
+      "bin/jdb",
+      `echo "> No class named 'io.github.tatsukimeng.tickstride.bench.CellInterpolation'"`,
+    );
+    expect(() => cli("cells", "reload")).toThrow("目标 JVM 尚未加载");
     expect(() => cli("cells", "capture")).toThrow("采集错误");
     await server.stop();
     await Bun.write(base + ".txt", file("second"));

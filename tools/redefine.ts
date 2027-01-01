@@ -13,6 +13,8 @@ export async function redefine(name: string, file: string, port: number) {
     proc.exited,
   ]);
   console.log(out + err);
+  if (out.includes("No class named"))
+    throw Error(`目标 JVM 尚未加载 ${name}，请先触发该类的方法再热替换`);
   if (
     status ||
     err ||
