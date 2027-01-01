@@ -24,3 +24,10 @@ test("分开统计方块位置、区块与可选的地表快照", () => {
   expect(report).toContain("- surface 0");
   expect(worldgenReport(run, "阶段表", true, false)).not.toContain("- surface 0");
 });
+
+test("将雕刻差异与地表、最终区块分开报告", () => {
+  const carved = { ...run, mode: "split", differences: { carvers: 3, blocks: 1 } };
+  const report = worldgenReport(carved, "阶段表", true, true, true);
+  expect(report).toContain("- surface 0\n- carvers 3\n- blocks 1");
+  expect(worldgenReport(run, "阶段表", true, true)).not.toContain("- carvers");
+});

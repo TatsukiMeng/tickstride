@@ -10,6 +10,7 @@ const { values, positionals } = parseArgs({
   args: Bun.argv.slice(2),
   allowPositionals: true,
   options: {
+    "verify-carvers": { type: "boolean" },
     "verify-surface": { type: "boolean" },
     mode: { type: "string", default: "forge" },
     config: { type: "string" },
@@ -17,8 +18,18 @@ const { values, positionals } = parseArgs({
     seed: { type: "string", default: "20261231" },
   },
 });
-if (!["forge", "surface", "surface2", "surface4", "layers", "direct", "both"].includes(values.mode))
-  throw Error("调度模式可选 forge、surface、surface2、surface4、layers、direct、both");
+const modes = [
+  "forge",
+  "surface",
+  "surface2",
+  "surface4",
+  "split",
+  "pipeline",
+  "layers",
+  "direct",
+  "both",
+];
+if (!modes.includes(values.mode)) throw Error("调度模式可选 " + modes.join("、"));
 if (!/^-?\d+$/.test(values.seed)) throw Error("实验种子使用整数");
 const env = process.env;
 const installation = resolve(env.SMOKE_DIR!);
@@ -52,7 +63,9 @@ await Bun.write(
     "\n",
 );
 const args = [java, "-Xms1G", "-Xmx4G", "-Dtickstride.worldgen=true"];
-if (values["verify-surface"]) args.push("-Dtickstride.verifySurface=true");
+const verifySurface = values["verify-surface"] || values["verify-carvers"] || false;
+if (values["verify-carvers"]) args.push("-Dtickstride.verifyCarvers=true");
+if (verifySurface) args.push("-Dtickstride.verifySurface=true");
 if (values.mode !== "forge") args.push("-Dtickstride.scheduler=" + values.mode);
 if (values.reference) args.push("-Dtickstride.reference=" + resolve(values.reference));
 await Bun.write(
@@ -87,7 +100,8 @@ const report = worldgenReport(
   run,
   metrics,
   values.reference !== undefined,
-  values["verify-surface"] ?? false,
+  verifySurface,
+  values["verify-carvers"],
 );
 await Bun.write(join(dir, "report.md"), report + "\n");
 console.log(report);

@@ -16,6 +16,17 @@ REF=.local/reports/worldgen-xxxxxx
 
 `forge` 保留原调度，`surface` 将地表任务直接交给后台池，`surface2` 与 `surface4` 在同一池中分别限制为两路与四路。`layers` 在地表并行上增加[主世界规则短路](../../../docs/research/modules/worldgen/surface/README.md)，`direct` 在填充完成线程执行释放回调，`both` 叠加 `surface` 与 `direct`。模式只在测试 JAR 的测量窗口生效。用 `--seed` 指定相同的整数种子，默认为 20261231。
 
+## 单独派发洞穴雕刻
+
+在 `surface` 基础上，`split` 先按原优先级出队再转交独立串行邮箱，`pipeline` 等依赖就绪后直接提交到独立串行邮箱。用 `--verify-carvers` 同时保存地表和雕刻两个边界，计时轮去掉该参数。见[三组对照结果](../carvers/README.md)。
+
+```sh
+./dev benchmark suite worldgen --verify-carvers
+REF=.local/reports/worldgen-xxxxxx
+./dev benchmark suite worldgen --verify-carvers --reference "$REF" --mode split .local/ecosystem/modernfix.jar
+./dev benchmark suite worldgen --verify-carvers --reference "$REF" --mode pipeline .local/ecosystem/modernfix.jar
+```
+
 ## 对照其他模组
 
 位置参数为本机 JAR，连同依赖一起传入。用 `--config` 复制指定配置到实验目录的 config 下。例子使用本机研究目录里的文件名。
@@ -39,7 +50,8 @@ C2MEF 0.2.0+alpha.12 先跑默认配置。复制这轮生成的 config/c2me.toml
 | 含外围 FULL | 从相同起点到中心就绪且外扩两圈的 100 个区块全部可通过 getChunkNow 取得 |
 | 填充及释放排队 | 包装 `supplyAsync` 与 `whenCompleteAsync` 的执行器，测量提交到 Runnable 开始 |
 | 执行历时 | 探针事件历时减去排队。包含 Runnable 内同步触发的续体 |
-| 地表并发 | 累计为所有 SURFACE 事件历时之和，覆盖为时间区间并集长度，峰值为同时活跃的最大事件数。任务开始前的排队计入整批历时 |
+| 地表与雕刻排队 | 从依赖就绪后提交到任务开始，含转交后在后台池的等待 |
+| 地表与雕刻并发 | 按阶段统计，累计为该阶段所有事件历时之和，覆盖为时间区间并集长度，峰值为同时活跃的最大事件数。任务开始前的排队计入整批历时 |
 | 重叠时间 | 每次释放等待与指定状态所有区间的并集求交，再按等待者累加。多个等待者可同时等待 |
 | 阶段 P50、P95 | 全部测量区域含外围依赖，按事件历时的最近秩计算。预热区按 X 坐标排除 |
 

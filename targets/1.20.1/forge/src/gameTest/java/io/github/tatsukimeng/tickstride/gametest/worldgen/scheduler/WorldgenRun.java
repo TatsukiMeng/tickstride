@@ -39,7 +39,10 @@ public final class WorldgenRun {
         case "surface4" -> 4;
         default -> 0;
     };
-    private static final boolean SURFACE = LANES > 0 || LAYERS || MODE.equals("surface") || MODE.equals("both");
+    private static final boolean PIPELINE = MODE.equals("pipeline");
+    private static final boolean SPLIT = PIPELINE || MODE.equals("split");
+    private static final boolean SURFACE =
+            SPLIT || LANES > 0 || LAYERS || MODE.equals("surface") || MODE.equals("both");
 
     private static final class SurfaceLanes {
         private static final List<ProcessorMailbox<Runnable>> queues = java.util.stream.IntStream.range(0, LANES)
@@ -62,8 +65,40 @@ public final class WorldgenRun {
         if (!usedLayers) usedLayers = true;
     }
 
-    public static Executor surfaceExecutor(Executor mailbox) {
-        if (!measuring || !SURFACE) return mailbox;
+    @Name("tickstride.StageQueue")
+    @StackTrace(false)
+    public static final class StageQueue extends Event {
+        public boolean carving;
+    }
+
+    private static final class Carvers {
+        // 相邻中心共享起点的 carverBiome 缓存，雕刻之间仍串行。
+        static final ProcessorMailbox<Runnable> queue =
+                ProcessorMailbox.create(Util.backgroundExecutor(), "tickstride-carvers");
+    }
+
+    public static Executor stageExecutor(Executor mailbox, boolean carving) {
+        if (!measuring) return mailbox;
+        Executor dispatch = carving ? carvingExecutor(mailbox) : surfaceExecutor(mailbox);
+        return task -> {
+            StageQueue sample = new StageQueue();
+            sample.carving = carving;
+            sample.begin();
+            dispatch.execute(() -> {
+                sample.commit();
+                task.run();
+            });
+        };
+    }
+
+    private static Executor carvingExecutor(Executor mailbox) {
+        if (!SPLIT) return mailbox;
+        if (PIPELINE) return Carvers.queue::tell;
+        return task -> mailbox.execute(() -> Carvers.queue.tell(task));
+    }
+
+    private static Executor surfaceExecutor(Executor mailbox) {
+        if (!SURFACE) return mailbox;
         if (!dispatched) dispatched = true;
         if (LANES > 0) return task -> mailbox.execute(() -> SurfaceLanes.submit(task));
         return task -> mailbox.execute(() -> Util.backgroundExecutor().execute(task));
@@ -126,6 +161,7 @@ public final class WorldgenRun {
             level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, server);
             recording.enable("minecraft.ChunkGeneration");
             recording.enable(NoiseTask.class);
+            recording.enable(StageQueue.class);
             recording.start();
         } else {
             for (var pos : current) if (!level.getChunkSource().isPositionTicking(pos.toLong())) return;

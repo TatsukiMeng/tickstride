@@ -5,7 +5,9 @@ import io.github.tatsukimeng.tickstride.gametest.worldgen.scheduler.WorldgenRun;
 import java.util.concurrent.Executor;
 import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.world.level.StructureManager;
+import net.minecraft.world.level.biome.BiomeManager;
 import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.levelgen.GenerationStep;
 import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
 import net.minecraft.world.level.levelgen.RandomState;
 import org.spongepowered.asm.mixin.Mixin;
@@ -23,6 +25,19 @@ abstract class NoiseTimingMixin {
     private void tickstride$surfaceResult(
             WorldGenRegion region, StructureManager structures, RandomState state, ChunkAccess chunk, CallbackInfo ci) {
         TerrainSnapshot.afterSurface(chunk);
+    }
+
+    @Inject(method = "applyCarvers", at = @At("RETURN"))
+    private void tickstride$carvingResult(
+            WorldGenRegion region,
+            long seed,
+            RandomState state,
+            BiomeManager biomes,
+            StructureManager structures,
+            ChunkAccess chunk,
+            GenerationStep.Carving step,
+            CallbackInfo ci) {
+        TerrainSnapshot.afterCarvers(chunk);
     }
 
     // 上游可能替换整个异步调用。按实际事件数报告探针覆盖率。

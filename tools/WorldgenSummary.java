@@ -56,6 +56,13 @@ class WorldgenSummary {
         return sorted.get((sorted.size() * rank + 99) / 100 - 1);
     }
 
+    private static void reportStage(String label, List<Interval> jobs) {
+        if (jobs == null) return;
+        var result = concurrency(jobs);
+        System.out.printf(Locale.ROOT, "%n%s事件累计 %.3f ms，覆盖 %.3f ms，峰值并发 %d。%n",
+                label, result.sum / 1e6, result.covered / 1e6, result.peak);
+    }
+
     public static void main(String[] args) throws Exception {
         Map<String, List<Long>> samples = new TreeMap<>();
         Map<String, List<Interval>> stages = new TreeMap<>();
@@ -66,6 +73,10 @@ class WorldgenSummary {
                 long start = Duration.between(Instant.EPOCH, event.getStartTime()).toNanos();
                 long duration = event.getDuration().toNanos();
                 switch (event.getEventType().getName()) {
+                    case "tickstride.StageQueue" -> {
+                        String label = event.getBoolean("carving") ? "雕刻排队" : "地表排队";
+                        samples.computeIfAbsent(label, k -> new ArrayList<>()).add(duration);
+                    }
                     case "tickstride.NoiseTask" -> {
                         boolean release = event.getBoolean("release");
                         long queue = event.getLong("queueNs");
@@ -91,12 +102,8 @@ class WorldgenSummary {
             System.out.printf(Locale.ROOT, "| %s | %d | %.4f | %.4f | %.4f |%n", label, times.size(),
                     percentile(times, 50) / 1e6, percentile(times, 95) / 1e6, times.get(times.size() - 1) / 1e6);
         });
-        var surface = stages.get("minecraft:surface");
-        if (surface != null) {
-            var result = concurrency(surface);
-            System.out.printf(Locale.ROOT, "%n地表事件累计 %.3f ms，覆盖 %.3f ms，峰值并发 %d。%n",
-                    result.sum / 1e6, result.covered / 1e6, result.peak);
-        }
+        reportStage("地表", stages.get("minecraft:surface"));
+        reportStage("雕刻", stages.get("minecraft:carvers"));
         if (waits.isEmpty()) {
             System.out.println("\n释放回调探针未命中");
             return;

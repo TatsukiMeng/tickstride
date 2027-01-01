@@ -25,4 +25,4 @@ Minecraft 1.20.1 Forge 47.4.32。沿[区块生成流程](../README.md)进入 SUR
 
 ## 与 ModernFix 分工
 
-核对 [ModernFix 5.29.2](https://modrinth.com/mod/modernfix/version/GFNpglP1) Forge JAR。默认启用的 `worldgen_allocation` 在 Context 内复用 PositionalBiomeGetter，并优化规则序列遍历。`optimize_surface_rules` 收集邻区可能出现的群系，缓存查询并预读方块列。[单独关闭地表补丁的对照](../../../../../scenarios/worldgen/surface/README.md)支持保留地表优化。Tickstride 的[高度短路实验](../../../../specs/worldgen/0002-surface-rules.md)没有缩短整批就绪时间。
+核对 [ModernFix 5.29.2](https://modrinth.com/mod/modernfix/version/GFNpglP1) Forge JAR。默认启用的 `worldgen_allocation` 在 Context 内复用 PositionalBiomeGetter，并优化规则序列遍历。`optimize_surface_rules` 收集邻区可能出现的群系，缓存查询并预读方块列。`BiomeConditionSourceMixin` 在候选群系全部命中或全部不命中时直接返回常量条件，只有部分命中才逐点判断。[单独关闭地表补丁的对照](../../../../../scenarios/worldgen/surface/README.md)支持保留地表优化。Tickstride 的[高度短路实验](../../../../specs/worldgen/0002-surface-rules.md)没有缩短整批就绪时间。

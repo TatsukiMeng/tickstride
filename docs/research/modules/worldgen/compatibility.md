@@ -21,6 +21,7 @@ Forge 1.20.1 的组件对照计划。版本与注入点见[服务端调查](../.
 | C2MEF 0.2.0+alpha.12 | 默认组和显式开启并行生成组均完成。并行开关改变了阶段执行方式 | 已开启 threading-worldgen 时保留其调度，避免重复派发 SURFACE |
 | ChunkOpt 1.2 + Architectury 9.2.14 | 能完成全部批次，改写地表等阶段的派发 | 原实现已处理 SURFACE，后续先核对变换后调用点 |
 | Noisium 2.3.0 | 完成 NOISE，保留回调探针。三轮群系快照各有 4 个区块差异 | 先复核群系数据，再测写入和调度是否互补 |
+| [ModernFix 与雕刻派发](../../../../scenarios/worldgen/carvers/README.md) | split、pipeline 的地表和雕刻快照都与 Forge 一致。pipeline 将雕刻排队 P95 降低 69% | 整批收益落在基线波动范围内，保留原雕刻队列 |
 | Tickstride surface、direct、both | 分别比较释放回调与地表并行。最终方块存在差异 | 仅随测试 JAR 提供，正式 JAR 维持原行为 |
 
 ## 若要替换其中一个组件

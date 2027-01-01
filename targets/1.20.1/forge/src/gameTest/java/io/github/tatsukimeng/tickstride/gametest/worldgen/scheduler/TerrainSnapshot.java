@@ -15,10 +15,16 @@ import net.minecraft.world.level.chunk.storage.ChunkSerializer;
 
 public final class TerrainSnapshot {
     private static final boolean VERIFY = Boolean.getBoolean("tickstride.verifySurface");
+    private static final boolean CARVING = Boolean.getBoolean("tickstride.verifyCarvers");
+    private static final Map<ChunkPos, int[]> CARVERS = new ConcurrentHashMap<>();
     private static final Map<ChunkPos, int[]> SURFACES = new ConcurrentHashMap<>();
 
     public static void afterSurface(ChunkAccess chunk) {
         if (VERIFY && WorldgenRun.isTarget(chunk.getPos())) SURFACES.put(chunk.getPos(), blocks(chunk));
+    }
+
+    public static void afterCarvers(ChunkAccess chunk) {
+        if (CARVING && WorldgenRun.isTarget(chunk.getPos())) CARVERS.put(chunk.getPos(), blocks(chunk));
     }
 
     private static int[] blocks(ChunkAccess chunk) {
@@ -45,6 +51,11 @@ public final class TerrainSnapshot {
             if (surface == null) throw new IllegalStateException("未采到地表生成结果 " + pos);
             snapshot.putIntArray("surface", surface);
         }
+        if (CARVING) {
+            int[] carved = CARVERS.remove(pos);
+            if (carved == null) throw new IllegalStateException("未采到雕刻结果 " + pos);
+            snapshot.putIntArray("carvers", carved);
+        }
         int[] blocks = blocks(chunk);
         StringBuilder biomes = new StringBuilder();
         for (var section : chunk.getSections()) {
@@ -65,6 +76,7 @@ public final class TerrainSnapshot {
         if (reference == null) return;
         var expected = NbtIo.readCompressed(Path.of(reference, name).toFile());
         if (VERIFY && !expected.contains("surface")) throw new IllegalArgumentException("基准缺少 --verify-surface 结果");
+        if (CARVING && !expected.contains("carvers")) throw new IllegalArgumentException("基准缺少 --verify-carvers 结果");
         int[] original = expected.getIntArray("blocks");
         for (int i = 0; i < blocks.length; i++) {
             if (blocks[i] != original[i]) {
