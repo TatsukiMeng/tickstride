@@ -35,3 +35,30 @@ REF 使用同种子、同注册表且带有噪声快照的基准。诊断轮在�
 ./dev benchmark suite worldgen --sky --bands --columns --heights --audit --verify-noise --reference "$REF"
 ./dev benchmark suite worldgen --sky --bands --columns --heights --verify-noise --reference "$REF"
 ```
+
+## 边界列与插值对照 · 2027-01-01
+
+Apple M4、Java 17.0.21.1、Forge 1.20.1-47.4.32、堆 1–4 GiB、种子 20261231。基础组合为 ModernFix 5.29.2、`--mode surface --aquifer air`。每轮预热后生成四批 6×6 目标区块，含外围共 784 次填充。表中取三次独立进程的中位数。原始记录位于 `.local/reports/worldgen-<后缀>/`，批次见 worldgen.json，阶段见 report.md。
+
+| 基础组合上的改动 | 目标可 Tick 合计 s | 含外围 FULL 合计 s | 填充 P50 ms | 目录后缀 |
+| --- | ---: | ---: | ---: | --- |
+| 无 | 4.210 | 5.342 | 13.461 | O4RgqA cw6JQ5 fDXV9e |
+| edges | 3.949 | 4.939 | 11.227 | gLiN8g MYFOu6 tzYf6b |
+| lazy | 4.702 | 5.932 | 12.986 | BDtoaX lGZte1 dlT7Fn |
+| lazy、edges | 4.058 | 5.185 | 10.701 | PE3aUd zUdNbh 9gII3h |
+| Noise Boost 1.2.2 | 3.765 | 4.743 | 11.237 | YVLov3 A1giBt vmQADt |
+| Noise Boost 1.2.2、edges | 3.891 | 4.950 | 9.986 | PmO02g qw3tH7 bNJEXA |
+
+单独复用边界列让基础组合的 FULL 用时减少 7.5%。加入 Noise Boost 后，填充 P50 降低 11.1%，FULL 用时却增加 4.4%。优先给原版填充路径复用边界列，按需插值保留为实验项。
+
+## 高空与结构选址核对
+
+每轮对照 77,070,336 个最终密度值。下表三轮的密度逐位一致，144 个目标区块的原始地形、两张生成高度图、流体后处理顺序、地表、雕刻、群系和结构均一致。高空列出核对模式判定可以省去的方块数。
+
+| 组合 | 高空方块 | 需要结构修正的单元 | 单列查询 | 高度命中 / 查询 | 基准与核对后缀 |
+| --- | ---: | ---: | ---: | ---: | --- |
+| 纯 Forge | 37,056,512 | 384 | 278 | 17 / 246 | youCDA、ZL9h78 |
+| 基础组合加 Noise Boost，放大世界种子 42 | 20,596,736 | 0 | 236 | 12 / 168 | Z8MiIP、ldsD46 |
+| [落幕曲 1.6.8](../features/README.md#落幕曲整合包核对) | 37,056,512 | 10,688 | 2,467 | 533 / 1,877 | WgXtJA、TE5Q25 |
+
+《落幕曲》里按结构高度跳过 112,192 个单元的修正，占 122,880 个候选单元的 91.3%。同轮对照了 710,952 个选址列密度值和 49,956,247 次含水层空气判定。

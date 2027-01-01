@@ -45,3 +45,34 @@
 ./dev benchmark suite worldgen --placement --reference "$REF"
 ./dev benchmark suite worldgen --flora --reference "$REF"
 ```
+
+## 矿脉对照 · 2027-01-01
+
+沿用[噪声实验的机器、种子和四批区域](../noise/README.md#边界列与插值对照--2027-01-01)。每组取三次独立进程的中位数。FEATURES 覆盖取所有阶段事件的时间并集。原始报告在 `.local/reports/worldgen-<后缀>/`。
+
+| 组合 | 目标可 Tick 合计 s | 含外围 FULL 合计 s | FEATURES 覆盖 s | 目录后缀 |
+| --- | ---: | ---: | ---: | --- |
+| 纯 Forge | 8.110 | 10.387 | 1.675 | 2Tsmys oN42uw 1jf37A |
+| 加 veins | 7.865 | 10.142 | 1.434 | m6iGZH SaXy5V 66tT5d |
+| ModernFix 5.29.2、Noise Boost 1.2.2、surface、air | 4.123 | 5.203 | 1.657 | yEXs5y TaV311 2kDCFg |
+| 加 veins | 4.163 | 5.447 | 1.587 | eUhCV7 TvXyO0 GqnCcN |
+| C2ME Forge 0.2.0-forge.9.9.6 | 4.457 | 4.714 | 2.431 | 4nEu8G qGAFmy S9aQRo |
+| 加 veins | 4.428 | 4.598 | 2.396 | WYMjuu xoOAzR BsUSFW |
+
+纯 Forge 的 FEATURES 覆盖缩短 14.4%，FULL 缩短 2.4%。Noise Boost 组合的 FULL 增加 4.7%。矿脉优化保留为独立实验项。
+
+C2ME 关闭 allowThreadedFeatures 后实际装饰峰值为 1，仍有 33,309 个方块状态与纯 Forge 不同（rbxF8I）。分别关闭 optimizeAquifer 或 cellProofs 时峰值均为 5（LuO9ps、pACOM4）。三轮在地表、雕刻和更早的噪声边界均与纯 Forge 一致。
+
+## 落幕曲整合包核对
+
+1.6.8 独立副本使用 Forge 47.4.0、ModernFix 5.21.0、Noise Boost 1.2.2，堆 1–9 GiB。沿用包内模组、配置、脚本和数据包，加入重映射的测试 JAR，在新世界执行相同四批区域。保留原装饰调度，原因见[跨区访问](../../../docs/research/modules/worldgen/features/scheduling.md#整合包反例)。
+
+基准 WgXtJA 的 576 次装饰合计 3,135 ms。其中随机选择器 1,078 ms，矿脉 691 ms，结构 599 ms。核对轮 TE5Q25 开启 surface、sky、bands、columns、heights、gradient、veins、flora，叠加 audit、detail 和 verify-noise。对照原修饰器逐步重放，计数包含出生区与预热。
+
+| 核对环境 | 空链调用 | 四步以外的非空链 | 逐步核对 | 后缀 |
+| --- | ---: | ---: | ---: | --- |
+| 纯 Forge，veins、flora | 2,926 | 175,959 | 1,464,428 | SSVXfV |
+| ModernFix 和 Noise Boost 组合 | 3,097 | 175,975 | 1,464,376 | geFEZV |
+| 落幕曲 | 44,999 | 1,470,532 | 6,349,591 | TE5Q25 |
+
+三轮均通过分支、候选位置与随机输入核对。落幕曲同轮还重放了 102,213 条矿脉、9,152,523 个候选位置。[地形与结构快照](../noise/README.md#高空与结构选址核对)一致。装饰后，第二份基准 AcJpkR 有 16,859 处方块状态差异、33 个区块的方块实体不同，组合轮有 19,743 处、31 个区块。差异最多的是滴水石、石头和树叶。区分组合引入的变化需按[同坐标复核](../scheduler/variation.md)比较多轮结果。
