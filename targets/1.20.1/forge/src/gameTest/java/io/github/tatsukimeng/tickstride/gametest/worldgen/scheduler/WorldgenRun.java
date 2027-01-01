@@ -2,6 +2,7 @@ package io.github.tatsukimeng.tickstride.gametest.worldgen.scheduler;
 
 import com.google.gson.Gson;
 import io.github.tatsukimeng.tickstride.gametest.worldgen.features.TagAudit;
+import io.github.tatsukimeng.tickstride.gametest.worldgen.noise.NoiseAudit;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
@@ -236,6 +237,14 @@ public final class WorldgenRun {
         if (Boolean.getBoolean("tickstride.tags")) {
             experiments.add("tags");
             if (TagAudit.ENABLED) experiments.add(TagAudit.result());
+        }
+        if (Boolean.getBoolean("tickstride.lazy")) {
+            experiments.add("lazy");
+            if (NoiseAudit.ENABLED) experiments.add(NoiseAudit.reads());
+        }
+        if (Boolean.getBoolean("tickstride.edges")) {
+            experiments.add("edges");
+            if (NoiseAudit.ENABLED) experiments.add(NoiseAudit.edges());
         }
         record Result(
                 String mode,

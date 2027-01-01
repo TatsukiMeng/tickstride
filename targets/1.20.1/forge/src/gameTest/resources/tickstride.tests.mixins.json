@@ -13,7 +13,12 @@
     "worldgen.detail.DecorationTimingMixin",
     "worldgen.detail.FillTimingMixin",
     "worldgen.tags.HolderTagsAccessor",
-    "worldgen.tags.TagMatchMixin"
+    "worldgen.tags.TagMatchMixin",
+    "worldgen.lazy.InterpolationAccess",
+    "worldgen.lazy.LazyReadMixin",
+    "worldgen.lazy.LazyUpdatesMixin",
+    "worldgen.edges.EdgeOwnerMixin",
+    "worldgen.edges.EdgeSliceMixin"
   ],
   "injectors": {
     "defaultRequire": 1
