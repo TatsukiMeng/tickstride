@@ -1,0 +1,164 @@
+import { basename } from "node:path";
+import { scenario, type Scenario } from "./options";
+import type { runWorldgen } from "./run";
+
+export type Group = "A" | "B";
+export type Pair = Record<Group, Awaited<ReturnType<typeof runWorldgen>>>;
+export type Comparison = Record<Group, Scenario>;
+export type Progress = {
+  goal: number;
+  complete: Pair[];
+  current?: Group | "spawn";
+  started?: string;
+  failure?: string;
+};
+
+export function order(index: number): [Group, Group] {
+  return index % 2 === 0 ? ["A", "B"] : ["B", "A"];
+}
+
+export function requestedCount(value: string) {
+  const count = Number(value);
+  if (!Number.isSafeInteger(count) || count < 1) throw Error("--pairs 需要正整数");
+  return count;
+}
+
+export function comparison(args: string[]) {
+  const at = args.indexOf("--vs");
+  if (at < 0 || at !== args.lastIndexOf("--vs")) throw Error("用 --vs 分隔两组完整的实验参数");
+  const left: string[] = [];
+  let plan = false,
+    reuse = false,
+    goal = 1;
+  for (let i = 0; i < at; i++) {
+    const arg = args[i];
+    if (arg === "--plan") plan = true;
+    else if (arg === "--reuse") reuse = true;
+    else if (arg === "--pairs" || arg.startsWith("--pairs=")) {
+      const value = arg === "--pairs" ? args[++i] : arg.slice(8);
+      goal = requestedCount(value);
+    } else left.push(arg);
+  }
+  const A = scenario(left, true),
+    B = scenario(args.slice(at + 1), true);
+  if (A.seed !== B.seed || A.amplified !== B.amplified || A.pack !== B.pack)
+    throw Error("两组须使用同一种子、世界类型与整合包");
+  const sameInputs =
+    A.config === B.config &&
+    JSON.stringify(A.mods.toSorted()) === JSON.stringify(B.mods.toSorted());
+  if (sameInputs && JSON.stringify(A.flags) === JSON.stringify(B.flags))
+    throw Error("两组展开依赖后相同，无需启动");
+  if (reuse && !sameInputs) throw Error("复用出生区需要相同的模组和配置");
+  return { groups: { A, B }, goal, plan, reuse };
+}
+
+export function describe(groups: Comparison, goal: number, spawn: boolean, already = 0) {
+  const labels = (["A", "B"] as const).map((g) => {
+    const side = groups[g];
+    const settings = side.flags
+      .filter((f) => !f.includes(".timing="))
+      .map((f) => f.replace("-Dtickstride.", "").replace("=true", ""));
+    return (
+      g +
+      "  " +
+      ([...settings, ...side.mods, side.config].filter(Boolean).join(" ") || "原版调度，无额外优化")
+    );
+  });
+  const remaining = goal - already;
+  const sequence = Array.from({ length: Math.min(remaining, 6) }, (_, i) =>
+    order(already + i).join(""),
+  ).join("、");
+  return [
+    `种子 ${groups.A.seed}，${groups.A.amplified ? "放大" : "默认"}世界，${groups.A.pack ?? "独立 Forge"}`,
+    ...labels,
+    `已完成 ${already}/${goal} 对，需启动 ${remaining * 2 + Number(spawn)} 次${spawn ? "（含准备出生区）" : ""}${remaining ? "，顺序 " + sequence + (remaining > 6 ? "…" : "") : ""}`,
+  ].join("\n");
+}
+
+const median = (xs: number[]) => {
+  const sorted = xs.toSorted((a, b) => a - b);
+  const i = Math.floor(xs.length / 2);
+  return (sorted[i] + sorted[sorted.length - 1 - i]) / 2;
+};
+const change = (a: number, b: number) => 100 * (b / a - 1);
+const pct = (n: number) => n.toFixed(2) + "%";
+export function summary(pairs: Pair[]) {
+  const lines = [
+    "# 世界生成独立进程对照",
+    "",
+    "每项取四批合计秒数。变化为 B 相对 A 的用时变化，负值表示更快。",
+    "",
+    "| 对次 | 顺序 | A 就绪 | B 就绪 | 就绪变化 | A FULL | B FULL | FULL 变化 | 原始目录 A、B |",
+    "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |",
+  ];
+  for (const [i, { A, B }] of pairs.entries())
+    lines.push(
+      `| ${i + 1} | ${order(i).join("")} | ${A.ready.toFixed(3)} | ${B.ready.toFixed(3)} | ${pct(change(A.ready, B.ready))} | ${A.full.toFixed(3)} | ${B.full.toFixed(3)} | ${pct(change(A.full, B.full))} | ${basename(A.dir)}、${basename(B.dir)} |`,
+    );
+  if (!pairs.length) return "没有完整对照";
+  for (const k of ["ready", "full"] as const) {
+    const diffs = pairs.map(({ A, B }) => change(A[k], B[k]));
+    const range = (g: Group) => {
+      const xs = pairs.map((pair) => pair[g][k]);
+      return `${median(xs).toFixed(3)} s（${Math.min(...xs).toFixed(3)}–${Math.max(...xs).toFixed(3)}）`;
+    };
+    const low = Math.min(...diffs),
+      high = Math.max(...diffs);
+    lines.push(
+      "",
+      `${k === "ready" ? "就绪" : "FULL"}中位数与范围，A ${range("A")}，B ${range("B")}。逐对变化 ${pct(low)} 至 ${pct(high)}。${low < 0 && high > 0 ? "各对收益方向不一致。" : ""}`,
+    );
+  }
+  if (pairs.length < 3) lines.push("", "初筛结果。正式对照至少三对。");
+  return lines.join("\n");
+}
+
+export function status(p: Progress) {
+  const { complete, current, goal } = p;
+  const seconds = complete.reduce((n, pair) => n + pair.A.seconds + pair.B.seconds, 0);
+  const next = complete.length < goal ? order(complete.length)[0] : undefined;
+  const active = current
+    ? "，正在执行 " + current + "，开始于 " + p.started
+    : next
+      ? "，下次从 " + next + " 开始"
+      : "";
+  const eta =
+    seconds && next
+      ? "，按完整对估算剩余 " +
+        Math.round((seconds / complete.length) * (goal - complete.length)) +
+        " 秒"
+      : "";
+  return `已完成 ${complete.length}/${goal} 对，用时 ${seconds.toFixed(1)} 秒${active}${eta}${p.failure ? "\n上次停止原因 " + p.failure : ""}`;
+}
+
+// 只发布完整对。中断时保留各自原始目录，下次重新执行被打断的这一对。
+export async function measurePairs(
+  p: Progress,
+  run: (group: Group) => Promise<Pair[Group]>,
+  save: () => Promise<void>,
+) {
+  try {
+    while (p.complete.length < p.goal) {
+      const [first, second] = order(p.complete.length);
+      const one = async (g: Group) => {
+        p.current = g;
+        p.started = new Date().toISOString();
+        delete p.failure;
+        await save();
+        return run(g);
+      };
+      const x = await one(first);
+      const y = await one(second);
+      p.complete.push(first === "A" ? { A: x, B: y } : { A: y, B: x });
+      delete p.current;
+      delete p.started;
+      await save();
+    }
+  } catch (error) {
+    delete p.current;
+    delete p.started;
+    p.failure = (error as Error).message;
+    await save();
+    throw error;
+  }
+}

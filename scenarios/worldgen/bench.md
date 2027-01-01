@@ -32,3 +32,25 @@
 ```
 
 显式选择 [本机测试副本](../../docs/specs/testing/0001-modpack-instance.md)。从 run.sh 取得 Forge 参数文件，复用已安装的依赖和 EULA。新实验只复制 mods、config、defaultconfigs、kubejs、tacz、tlm_custom_pack、local 中存在的目录，使用独立世界及端口，堆 1–9 GiB，困难难度，允许飞行。涉及额外资源目录的包先核对来源。[远距装饰访问](../../docs/research/modules/worldgen/features/scheduling.md#整合包反例)可能让邻区的写入改变结果，包内保留原装饰调度。
+
+## 预览、初筛和补测
+
+先明确想保留的最小改善和主指标。下面只改变高空截断，左右两侧都显式保留结构高度裁剪、空气短路、单元计算与边界复用。先查看隐含依赖与启动总数，再做一对。预览、状态、完成后的恢复都无需 Java、Gradle 或服务器。
+
+```sh
+./dev benchmark suite worldgen pair --plan \
+  --mode surface --aquifer air --edges --bands --vs --mode surface --sky --bands
+./dev benchmark suite worldgen pair \
+  --mode surface --aquifer air --edges --bands --vs --mode surface --sky --bands
+# RUN 取第一次实际执行时打印的 worldgen-pair 目录
+./dev benchmark suite worldgen status "$RUN"
+./dev benchmark suite worldgen resume "$RUN" --pairs 3 --plan
+./dev benchmark suite worldgen resume "$RUN" --pairs 3
+```
+
+`--vs` 左侧为 A，右侧为 B，种子、放大世界、整合包和共用开关在两侧分别指定。pair 的 `--plan`、`--pairs N`、`--reuse` 放在分隔符左侧。配对只用纯计时。测试 JAR 构建一次，和两侧的模组、配置副本一起留在 inputs 下。修改代码后需要新的 pair。
+
+- 默认先跑 AB。若未命中或收益方向与热点分析不符，单独做诊断。值得继续时用 resume 补至至少三对，按 AB、BA、AB 交替顺序执行。每组一个独立进程，报告按对列出两项耗时和变化范围。
+- 默认每轮从空世界开始。模组与配置完全相同、反复生成出生区占用明显时加 `--reuse`。首次额外启动一次独立服，保存只含出生区的世界。每轮复制这份快照，避免使用已经生成目标区域的存档。
+- 同一工作区的世界生成实验串行执行。切到电池时让当前进程保存并退出，下一次启动前停止。Ctrl+C、区块任务报错或未确认保存也会停止队列。queue.json 记录进度，report.md 只统计完整对，原始目录按轮保留。恢复时重做被打断的一对。
+- 只要一个候选影响同一项工作，就比较加入前后。组合定型后从完整组合中移除一个组件，测它还能贡献多少。开关展开后等效的两组直接拒绝。
