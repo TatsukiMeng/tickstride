@@ -7,6 +7,7 @@ import io.github.tatsukimeng.tickstride.gametest.worldgen.features.TagAudit;
 import io.github.tatsukimeng.tickstride.gametest.worldgen.noise.CellDensity;
 import io.github.tatsukimeng.tickstride.gametest.worldgen.noise.GradientTable;
 import io.github.tatsukimeng.tickstride.gametest.worldgen.noise.NoiseAudit;
+import io.github.tatsukimeng.tickstride.gametest.worldgen.noise.SkyLimit;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
@@ -265,6 +266,10 @@ public final class WorldgenRun {
         if (Boolean.getBoolean("tickstride.gradient")) {
             experiments.add("gradient");
             if (NoiseAudit.ENABLED) experiments.add(GradientTable.result());
+        }
+        if (Boolean.getBoolean("tickstride.sky")) {
+            experiments.add("sky");
+            experiments.add(SkyLimit.result());
         }
         record Result(
                 String mode,

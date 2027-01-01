@@ -2,6 +2,7 @@ package io.github.tatsukimeng.tickstride.gametest.mixin.worldgen.edges;
 
 import io.github.tatsukimeng.tickstride.gametest.worldgen.noise.EdgeColumns;
 import io.github.tatsukimeng.tickstride.gametest.worldgen.noise.NoiseAudit;
+import io.github.tatsukimeng.tickstride.gametest.worldgen.noise.SkyLimit;
 import io.github.tatsukimeng.tickstride.gametest.worldgen.scheduler.WorldgenRun;
 import java.util.List;
 import net.minecraft.world.level.ChunkPos;
@@ -74,6 +75,19 @@ abstract class EdgeSliceMixin {
     private void tickstride$fill(
             NoiseChunk.NoiseInterpolator sampler, double[] values, DensityFunction.ContextProvider context) {
         NoiseChunk chunk = (NoiseChunk) (Object) this;
+        if (chunk instanceof SkyLimit.Owner owner && !NoiseAudit.ENABLED && owner.tickstride$sky() != null) {
+            SkyLimit cut = owner.tickstride$sky();
+            tickstride$sample(chunk, sampler, cut.column, cut.context(context));
+            System.arraycopy(cut.column, 0, values, 0, cut.column.length);
+        } else tickstride$sample(chunk, sampler, values, context);
+    }
+
+    @Unique
+    private void tickstride$sample(
+            NoiseChunk chunk,
+            NoiseChunk.NoiseInterpolator sampler,
+            double[] values,
+            DensityFunction.ContextProvider context) {
         int x = chunk.blockX(), z = chunk.blockZ();
         if (tickstride$columns == null || (x & 15) != 0 && (z & 15) != 0) {
             sampler.fillArray(values, context);
@@ -83,11 +97,11 @@ abstract class EdgeSliceMixin {
         if (tickstride$index == 0) {
             tickstride$key = ChunkPos.asLong(x, z);
             tickstride$row = tickstride$columns.find(tickstride$key);
-            tickstride$hit = tickstride$row != null;
+            tickstride$hit = tickstride$row != null && tickstride$row.length >= 8 * values.length;
             if (!tickstride$hit) tickstride$row = new double[8 * values.length];
             if (NoiseAudit.ENABLED) NoiseAudit.edge(tickstride$hit);
         }
-        int offset = tickstride$index * values.length;
+        int offset = tickstride$index * (tickstride$row.length / 8);
         if (tickstride$hit) {
             if (NoiseAudit.ENABLED) {
                 sampler.fillArray(values, context);

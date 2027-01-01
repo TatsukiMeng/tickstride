@@ -19,6 +19,7 @@ const { values, positionals } = parseArgs({
     cells: { type: "boolean" },
     placement: { type: "boolean" },
     gradient: { type: "boolean" },
+    sky: { type: "boolean" },
     tags: { type: "boolean" },
     audit: { type: "boolean" },
     detail: { type: "boolean" },
@@ -30,6 +31,11 @@ const { values, positionals } = parseArgs({
     seed: { type: "string", default: "20261231" },
   },
 });
+if (values.sky) {
+  values.edges = true;
+  values.cells = true;
+  if (values.aquifer === "vanilla") values.aquifer = values.audit ? "check" : "air";
+}
 const modes = [
   "forge",
   "surface",
@@ -86,6 +92,7 @@ if (verifyCarvers) args.push("-Dtickstride.verifyCarvers=true");
 if (verifySurface) args.push("-Dtickstride.verifySurface=true");
 for (const option of [
   "detail",
+  "sky",
   "gradient",
   "placement",
   "cells",

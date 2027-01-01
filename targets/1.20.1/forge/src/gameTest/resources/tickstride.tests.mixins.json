@@ -30,7 +30,14 @@
     "worldgen.placement.HeightmapAccess",
     "worldgen.placement.PlacementMixin",
     "worldgen.gradient.GradientMixin",
-    "worldgen.gradient.SimplexAccess"
+    "worldgen.gradient.SimplexAccess",
+    "worldgen.sky.BinaryAccess",
+    "worldgen.sky.BlendAccess",
+    "worldgen.sky.ChoiceAccess",
+    "worldgen.sky.ChunkNoiseAccess",
+    "worldgen.sky.SkyFillMixin",
+    "worldgen.sky.UnaryAccess",
+    "worldgen.sky.NoiseBoostSkyMixin"
   ],
   "injectors": {
     "defaultRequire": 1

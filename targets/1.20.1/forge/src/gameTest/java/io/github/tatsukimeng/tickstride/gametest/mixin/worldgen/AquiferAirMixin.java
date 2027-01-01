@@ -1,5 +1,6 @@
 package io.github.tatsukimeng.tickstride.gametest.mixin.worldgen;
 
+import io.github.tatsukimeng.tickstride.gametest.worldgen.noise.SkyLimit;
 import io.github.tatsukimeng.tickstride.gametest.worldgen.scheduler.WorldgenRun;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -19,7 +20,12 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(NoiseChunk.class)
-abstract class AquiferAirMixin {
+abstract class AquiferAirMixin implements SkyLimit.Water {
+    @Override
+    public int tickstride$airY() {
+        return tickstride$airY;
+    }
+
     @Unique
     private int tickstride$airY = Integer.MAX_VALUE;
 

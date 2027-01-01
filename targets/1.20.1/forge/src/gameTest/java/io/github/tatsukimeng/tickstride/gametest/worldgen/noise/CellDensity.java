@@ -72,6 +72,10 @@ public final class CellDensity {
         }
     }
 
+    public boolean hasStructures() {
+        return beard != null;
+    }
+
     public void fill(double[] out, NoiseChunk chunk) {
         interpolate(terrain, out);
         interpolate(toggle, gate);

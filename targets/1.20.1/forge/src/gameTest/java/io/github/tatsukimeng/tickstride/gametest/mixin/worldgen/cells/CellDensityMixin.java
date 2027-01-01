@@ -1,8 +1,11 @@
 package io.github.tatsukimeng.tickstride.gametest.mixin.worldgen.cells;
 
 import io.github.tatsukimeng.tickstride.gametest.worldgen.noise.CellDensity;
+import io.github.tatsukimeng.tickstride.gametest.worldgen.noise.NoiseAudit;
+import io.github.tatsukimeng.tickstride.gametest.worldgen.noise.SkyLimit;
 import io.github.tatsukimeng.tickstride.gametest.worldgen.scheduler.WorldgenRun;
 import java.util.List;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.levelgen.DensityFunction;
 import net.minecraft.world.level.levelgen.DensityFunctions;
 import net.minecraft.world.level.levelgen.NoiseChunk;
@@ -15,7 +18,27 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(NoiseChunk.class)
-abstract class CellDensityMixin {
+abstract class CellDensityMixin implements SkyLimit.Owner {
+    @Unique
+    private SkyLimit tickstride$sky;
+
+    @Override
+    public SkyLimit tickstride$sky() {
+        return tickstride$sky;
+    }
+
+    @Override
+    public int tickstride$limit(ChunkPos pos, int height) {
+        if (tickstride$kernel == null
+                || tickstride$kernel.hasStructures()
+                || tickstride$samplers().size() != 8) return height;
+        tickstride$sky = SkyLimit.compute(
+                pos,
+                ((SkyLimit.Water) this).tickstride$airY(),
+                tickstride$samplers().get(0).wrapped());
+        return tickstride$sky == null || NoiseAudit.ENABLED ? height : tickstride$sky.height();
+    }
+
     @Accessor("interpolators")
     abstract List<NoiseChunk.NoiseInterpolator> tickstride$samplers();
 
@@ -56,7 +79,10 @@ abstract class CellDensityMixin {
                             target =
                                     "Lnet/minecraft/world/level/levelgen/DensityFunction;fillArray([DLnet/minecraft/world/level/levelgen/DensityFunction$ContextProvider;)V"))
     private void tickstride$fillCell(DensityFunction function, double[] out, DensityFunction.ContextProvider context) {
-        if (tickstride$kernel != null) tickstride$kernel.fill(out, (NoiseChunk) (Object) this);
-        else function.fillArray(out, context);
+        if (tickstride$kernel != null) {
+            NoiseChunk noise = (NoiseChunk) (Object) this;
+            tickstride$kernel.fill(out, noise);
+            if (NoiseAudit.ENABLED && tickstride$sky != null) tickstride$sky.check(noise.blockY(), out);
+        } else function.fillArray(out, context);
     }
 }

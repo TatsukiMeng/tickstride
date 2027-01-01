@@ -19,3 +19,12 @@ REF 使用同种子、同注册表且带有噪声快照的基准。诊断轮在�
 `--cells` 批量填充匹配的最终密度。加 `--audit` 逐位核对，统计执行细洞计算和带结构修正的单元。以 784 个 4×8×4 主世界区块为例，完整覆盖对应 77,070,336 个密度值。
 
 `--gradient --audit` 核对这个进程创建的全部梯度表与采样，包含出生区和预热。表数乘以 6 KiB 是新增 double 数组的有效载荷总量。实际驻留量取决于对应噪声对象的生命周期。
+
+`--sky` 同时启用边界列、最终密度批处理和含水层空气判定。与同样开启这三项的组合对照。原版和 Noise Boost 各从自己的填充入口读取截断层数。计量时用 `--detail` 中实际选取的单元数核对跳过方块数，原版每减少一个单元应少访问 128 个方块。
+
+```sh
+./dev benchmark suite worldgen --sky --audit --verify-noise --reference "$REF"
+./dev benchmark suite worldgen --sky --verify-noise --reference "$REF"
+./dev benchmark suite worldgen --edges --cells --aquifer air
+./dev benchmark suite worldgen --sky
+```
