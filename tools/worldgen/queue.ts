@@ -63,7 +63,7 @@ async function execute(root: string, job: Job, signal: AbortSignal) {
     await persist(root, job);
     console.log(status(progress));
     if (!progress.current && progress.complete.length) {
-      await Bun.write(join(root, "report.md"), summary(progress.complete) + "\n");
+      await Bun.write(join(root, "report.md"), summary(progress.complete, groups) + "\n");
     }
   };
   if (job.reuse && !runtime.snapshot) {
@@ -93,7 +93,7 @@ async function execute(root: string, job: Job, signal: AbortSignal) {
     },
     save,
   );
-  console.log(summary(progress.complete));
+  console.log(summary(progress.complete, groups));
 }
 
 export async function pair(args: string[], signal: AbortSignal) {
@@ -135,7 +135,7 @@ export async function resume(args: string[], signal: AbortSignal, readonly: bool
   const view = await read();
   if (readonly) {
     console.log(status(view.progress));
-    console.log(summary(view.progress.complete));
+    console.log(summary(view.progress.complete, view.groups));
     return;
   }
   const goal = values.pairs === undefined ? view.progress.goal : requestedCount(values.pairs);

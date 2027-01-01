@@ -1,6 +1,7 @@
 package io.github.tatsukimeng.tickstride.gametest.worldgen.scheduler;
 
 import com.google.gson.Gson;
+import io.github.tatsukimeng.tickstride.gametest.worldgen.GenerationPath;
 import io.github.tatsukimeng.tickstride.gametest.worldgen.features.BranchPlacement;
 import io.github.tatsukimeng.tickstride.gametest.worldgen.features.FeatureReach;
 import io.github.tatsukimeng.tickstride.gametest.worldgen.features.OreTrace;
@@ -51,7 +52,6 @@ public final class WorldgenRun {
 
     private static volatile Phase phase = Phase.IDLE;
     private static final boolean TIMING = Boolean.getBoolean("tickstride.timing");
-    private static volatile boolean dispatched;
     private static final String MODE = System.getProperty("tickstride.scheduler", "forge");
     private static final String AQUIFER = System.getProperty("tickstride.aquifer", "vanilla");
     public static final boolean CHECK_AIR = AQUIFER.equals("check");
@@ -60,7 +60,6 @@ public final class WorldgenRun {
 
     private static final boolean DIRECT = MODE.equals("direct") || MODE.equals("both");
     private static final boolean LAYERS = MODE.equals("layers");
-    private static volatile boolean usedLayers;
     private static final int LANES = switch (MODE) {
         case "surface2" -> 2;
         case "surface4" -> 4;
@@ -104,10 +103,6 @@ public final class WorldgenRun {
         return LAYERS && active();
     }
 
-    public static void usedLayers() {
-        if (!usedLayers) usedLayers = true;
-    }
-
     @Name("tickstride.StageQueue")
     @StackTrace(false)
     public static final class StageQueue extends Event {
@@ -137,13 +132,14 @@ public final class WorldgenRun {
 
     private static Executor carvingExecutor(Executor mailbox) {
         if (!SPLIT) return mailbox;
+        GenerationPath.CARVERS.mark();
         if (PIPELINE) return Carvers.queue::tell;
         return task -> mailbox.execute(() -> Carvers.queue.tell(task));
     }
 
     private static Executor surfaceExecutor(Executor mailbox) {
         if (!SURFACE) return mailbox;
-        if (!dispatched) dispatched = true;
+        GenerationPath.SURFACE.mark();
         if (LANES > 0) return task -> mailbox.execute(() -> SurfaceLanes.submit(task));
         return task -> mailbox.execute(() -> Util.backgroundExecutor().execute(task));
     }
@@ -165,7 +161,9 @@ public final class WorldgenRun {
 
     public static Executor observe(Executor executor, boolean release) {
         if (!active()) return executor;
-        Executor dispatch = release && DIRECT ? Runnable::run : executor;
+        boolean direct = release && DIRECT;
+        if (direct) GenerationPath.DIRECT.mark();
+        Executor dispatch = direct ? Runnable::run : executor;
         if (TIMING || !measuring()) return dispatch;
         return task -> {
             NoiseTask sample = new NoiseTask();
@@ -241,9 +239,8 @@ public final class WorldgenRun {
 
     private void beginMeasurement() {
         warmupNs = System.nanoTime() - start;
-        warmupSurface = dispatched;
-        dispatched = false;
-        usedLayers = false;
+        warmupSurface = GenerationPath.SURFACE.seen();
+        GenerationPath.reset();
         checkedAirCount.reset();
         // 预热区域已达 FULL。清掉预热计数，保留缓存。
         if (Boolean.getBoolean("tickstride.sky")) SkyLimit.reset();
@@ -268,9 +265,6 @@ public final class WorldgenRun {
     }
 
     private void finish(ServerLevel level) throws IOException {
-        if (CHECK_AIR && checkedAirCount.sum() == 0) throw new IllegalStateException("未核对含水层空气判定");
-        if (LAYERS && !usedLayers) throw new IllegalStateException("未命中主世界地表规则");
-        if (SURFACE && !dispatched) throw new IllegalStateException("SURFACE 调度注入未生效");
         var mods = new TreeMap<String, String>();
         ModList.get()
                 .getMods()
@@ -282,59 +276,80 @@ public final class WorldgenRun {
                 level.getChunkSource().updateChunkForced(pos, false);
             }
         }
+        var evidence = new TreeMap<String, String>();
+        if (DIRECT) evidence.put("direct", GenerationPath.DIRECT.result());
+        if (SURFACE) evidence.put("surface", GenerationPath.SURFACE.result());
+        if (SPLIT) evidence.put("carvers", GenerationPath.CARVERS.result());
+        if (LAYERS) evidence.put("layers", GenerationPath.LAYERS.result());
+        if (CHECK_AIR) evidence.put("air", checkedAirCount.sum() > 0 ? "hit" : "miss");
+        else if (AIR) evidence.put("air", "untracked");
         var experiments = new ArrayList<String>();
         if (Boolean.getBoolean("tickstride.tags")) {
             experiments.add("tags");
+            evidence.put("tags", "untracked");
             if (TagAudit.ENABLED) experiments.add(TagAudit.result());
         }
         if (Boolean.getBoolean("tickstride.lazy")) {
             experiments.add("lazy");
+            evidence.put("lazy", GenerationPath.LAZY.result());
             if (NoiseAudit.ENABLED) experiments.add(NoiseAudit.reads());
         }
         if (Boolean.getBoolean("tickstride.edges")) {
             experiments.add("edges");
+            evidence.put("edges", GenerationPath.EDGES.result());
             if (NoiseAudit.ENABLED) experiments.add(NoiseAudit.edges());
         }
         if (Boolean.getBoolean("tickstride.veins")) {
             experiments.add("veins");
+            evidence.put("veins", GenerationPath.VEINS.result());
             if (Boolean.getBoolean("tickstride.audit")) experiments.add(OreTrace.result());
         }
         if (Boolean.getBoolean("tickstride.cells")) {
             experiments.add("cells");
+            evidence.put("cells", GenerationPath.CELLS.result());
             if (NoiseAudit.ENABLED) experiments.add(CellDensity.result());
         }
         if (Boolean.getBoolean("tickstride.placement")) {
             experiments.add("placement");
+            evidence.put("placement", GenerationPath.PLACEMENT.result());
             if (NoiseAudit.ENABLED) experiments.add(PlacementTrace.result());
         }
         if (Boolean.getBoolean("tickstride.gradient")) {
             experiments.add("gradient");
+            evidence.put("gradient", "untracked");
             if (NoiseAudit.ENABLED) experiments.add(GradientTable.result());
         }
         if (Boolean.getBoolean("tickstride.sky")) {
             experiments.add("sky");
+            evidence.put("sky", SkyLimit.used() ? "hit" : "miss");
             experiments.add(SkyLimit.result());
         }
         if (Boolean.getBoolean("tickstride.reach")) {
             experiments.add("reach");
             experiments.add(FeatureReach.result());
         }
-        if (System.getProperty("tickstride.decoration") != null)
+        if (System.getProperty("tickstride.decoration") != null) {
             experiments.add("装饰调度 " + System.getProperty("tickstride.decoration"));
+            evidence.put("decoration", GenerationPath.DECORATION.result());
+        }
         if (Boolean.getBoolean("tickstride.bands")) {
             experiments.add("bands");
+            evidence.put("bands", GenerationPath.BANDS.result());
             if (NoiseAudit.ENABLED) experiments.add(CellDensity.bands());
         }
         if (Boolean.getBoolean("tickstride.heights")) {
             experiments.add("heights");
+            evidence.put("heights", GenerationPath.HEIGHTS.result());
             if (NoiseAudit.ENABLED) experiments.add(BaseHeights.result());
         }
         if (Boolean.getBoolean("tickstride.columns")) {
             experiments.add("columns");
+            evidence.put("columns", GenerationPath.COLUMNS.result());
             if (NoiseAudit.ENABLED) experiments.add(ColumnDensity.result());
         }
         if (Boolean.getBoolean("tickstride.flora")) {
             experiments.add("flora");
+            evidence.put("flora", GenerationPath.FLORA.result());
             if (NoiseAudit.ENABLED) experiments.add(BranchPlacement.result());
         }
         record Result(
@@ -344,6 +359,7 @@ public final class WorldgenRun {
                 boolean measuredSurface,
                 String mode,
                 List<String> experiments,
+                Map<String, String> evidence,
                 String aquifer,
                 long checkedAir,
                 String seed,
@@ -361,9 +377,10 @@ public final class WorldgenRun {
                                 TIMING,
                                 warmupNs,
                                 warmupSurface,
-                                dispatched,
+                                GenerationPath.SURFACE.seen(),
                                 MODE,
                                 experiments,
+                                evidence,
                                 AQUIFER,
                                 checkedAirCount.sum(),
                                 Long.toString(level.getSeed()),

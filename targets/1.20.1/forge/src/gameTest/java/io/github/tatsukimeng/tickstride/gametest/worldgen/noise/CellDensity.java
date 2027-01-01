@@ -5,6 +5,7 @@ import static net.minecraft.world.level.levelgen.DensityFunctions.*;
 import io.github.tatsukimeng.tickstride.bench.CellInterpolation;
 import io.github.tatsukimeng.tickstride.gametest.mixin.worldgen.cells.BeardAccess;
 import io.github.tatsukimeng.tickstride.gametest.mixin.worldgen.cells.Corners;
+import io.github.tatsukimeng.tickstride.gametest.worldgen.GenerationPath;
 import java.util.List;
 import java.util.concurrent.atomic.LongAdder;
 import net.minecraft.util.Mth;
@@ -86,6 +87,7 @@ public final class CellDensity {
     }
 
     public void fill(double[] out, NoiseChunk chunk) {
+        GenerationPath.CELLS.mark();
         interpolate(terrain, out);
         interpolate(toggle, gate);
         boolean loaded = false;
@@ -108,6 +110,7 @@ public final class CellDensity {
             beard.fillArray(gate, chunk);
             for (int i = 0; i < 128; i++) out[i] += gate[i];
         } else {
+            if (BANDS && beard != null) GenerationPath.BANDS.mark();
             for (int i = 0; i < 128; i++) out[i] += 0.0;
         }
         if (NoiseAudit.ENABLED) {

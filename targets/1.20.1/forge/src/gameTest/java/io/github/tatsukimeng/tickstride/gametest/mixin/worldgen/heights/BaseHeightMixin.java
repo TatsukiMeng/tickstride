@@ -1,5 +1,6 @@
 package io.github.tatsukimeng.tickstride.gametest.mixin.worldgen.heights;
 
+import io.github.tatsukimeng.tickstride.gametest.worldgen.GenerationPath;
 import io.github.tatsukimeng.tickstride.gametest.worldgen.noise.BaseHeights;
 import io.github.tatsukimeng.tickstride.gametest.worldgen.noise.NoiseAudit;
 import io.github.tatsukimeng.tickstride.gametest.worldgen.scheduler.WorldgenRun;
@@ -49,7 +50,10 @@ abstract class BaseHeightMixin {
         if (!WorldgenRun.active() || generator.getClass() != NoiseBasedChunkGenerator.class)
             return tickstride$original(bounds, random, x, z, output, stop);
         OptionalInt cached = tickstride$heights.find(x, z, bounds, random, stop);
-        if (cached != null && !NoiseAudit.ENABLED) return cached;
+        if (cached != null) {
+            GenerationPath.HEIGHTS.mark();
+            if (!NoiseAudit.ENABLED) return cached;
+        }
         var value = tickstride$original(bounds, random, x, z, output, stop);
         if (cached != null) BaseHeights.check(x, z, cached, value);
         else tickstride$heights.put(x, z, bounds, random, stop, value);

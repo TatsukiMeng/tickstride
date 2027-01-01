@@ -5,6 +5,7 @@ import io.github.tatsukimeng.tickstride.gametest.mixin.worldgen.placement.CountA
 import io.github.tatsukimeng.tickstride.gametest.mixin.worldgen.placement.FilterAccess;
 import io.github.tatsukimeng.tickstride.gametest.mixin.worldgen.placement.HeightAccess;
 import io.github.tatsukimeng.tickstride.gametest.mixin.worldgen.placement.HeightmapAccess;
+import io.github.tatsukimeng.tickstride.gametest.worldgen.GenerationPath;
 import java.util.List;
 import java.util.concurrent.atomic.LongAdder;
 import net.minecraft.core.BlockPos;
@@ -37,6 +38,7 @@ public final class BranchPlacement {
     }
 
     public static boolean place(PlacedFeature feature, PlacementContext ctx, WorldgenRandom source, BlockPos pos) {
+        GenerationPath.FLORA.mark();
         var configured = feature.feature().value();
         var steps = feature.placement();
         if (steps.isEmpty()) {

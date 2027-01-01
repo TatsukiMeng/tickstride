@@ -1,5 +1,6 @@
 package io.github.tatsukimeng.tickstride.gametest.mixin.worldgen;
 
+import io.github.tatsukimeng.tickstride.gametest.worldgen.GenerationPath;
 import io.github.tatsukimeng.tickstride.gametest.worldgen.scheduler.WorldgenRun;
 import io.github.tatsukimeng.tickstride.gametest.worldgen.surface.OverworldLayers;
 import net.minecraft.core.Registry;
@@ -30,7 +31,7 @@ abstract class SurfaceRulesMixin {
             RuleSource original) {
         if (!WorldgenRun.layers()) return source;
         var selected = OverworldLayers.select(source, heights.getMinGenY());
-        if (selected != source) WorldgenRun.usedLayers();
+        if (selected != source) GenerationPath.LAYERS.mark();
         return selected;
     }
 }

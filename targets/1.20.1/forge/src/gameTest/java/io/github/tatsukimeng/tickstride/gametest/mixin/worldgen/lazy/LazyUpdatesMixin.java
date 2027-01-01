@@ -1,5 +1,6 @@
 package io.github.tatsukimeng.tickstride.gametest.mixin.worldgen.lazy;
 
+import io.github.tatsukimeng.tickstride.gametest.worldgen.GenerationPath;
 import io.github.tatsukimeng.tickstride.gametest.worldgen.noise.LazyRead;
 import io.github.tatsukimeng.tickstride.gametest.worldgen.noise.NoiseAudit;
 import io.github.tatsukimeng.tickstride.gametest.worldgen.scheduler.WorldgenRun;
@@ -11,6 +12,7 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(NoiseChunk.class)
@@ -64,6 +66,11 @@ abstract class LazyUpdatesMixin implements LazyRead {
     private void tickstride$z(List<?> list, Consumer<Object> action, int z, double delta) {
         if (!tickstride$deferred || NoiseAudit.ENABLED) list.forEach(action);
         tickstride$z = delta;
+    }
+
+    @Inject(method = "stopInterpolation", at = @At("RETURN"))
+    private void tickstride$recordLazy(CallbackInfo ci) {
+        if (tickstride$deferred) GenerationPath.LAZY.mark();
     }
 
     @Override

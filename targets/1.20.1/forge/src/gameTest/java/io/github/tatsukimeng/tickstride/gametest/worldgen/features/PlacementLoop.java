@@ -4,6 +4,7 @@ import io.github.tatsukimeng.tickstride.gametest.mixin.worldgen.placement.CountA
 import io.github.tatsukimeng.tickstride.gametest.mixin.worldgen.placement.FilterAccess;
 import io.github.tatsukimeng.tickstride.gametest.mixin.worldgen.placement.HeightAccess;
 import io.github.tatsukimeng.tickstride.gametest.mixin.worldgen.placement.HeightmapAccess;
+import io.github.tatsukimeng.tickstride.gametest.worldgen.GenerationPath;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.RandomSource;
@@ -34,6 +35,7 @@ public final class PlacementLoop {
     }
 
     public static boolean place(PlacedFeature feature, PlacementContext ctx, WorldgenRandom random, BlockPos origin) {
+        GenerationPath.PLACEMENT.mark();
         var steps = feature.placement();
         var configured = feature.feature().value();
         var trace = AUDIT ? new PlacementTrace(random) : null;

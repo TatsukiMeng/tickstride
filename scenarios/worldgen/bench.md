@@ -49,7 +49,9 @@ replay 和 micro 可追加指定的 cells.bin 路径，默认使用本目标组�
 | 改动首次影响哪个阶段 | `--verify-noise`、`--verify-surface`、`--verify-carvers` | 目标区块快照中包含指定边界及后续核对需要的字段 |
 | 随机输入或数值是否等价 | 对应算法加 `--audit` | 重放次数与命中结果，含水层单独用 `--aquifer check` |
 
-预热和测量使用同一候选。worldgen.json 的 warmupNs 单列首批时间，readyNs 和 batchNs 分别记录后四批。地表派发用 warmupSurface、measuredSurface 核对。按整个进程统计的梯度、矿脉和放置核对包含出生区与预热。cost.json 用毫秒记录启动到就绪、停止和单轮总时间，总时间含实例准备与报告生成。诊断轮和计时轮各自比较。
+预热和测量使用同一候选。worldgen.json 的 warmupNs 单列首批时间，readyNs 和 batchNs 分别记录后四批。地表派发用 warmupSurface、measuredSurface 核对。cost.json 用毫秒记录启动到就绪、停止和单轮总时间，总时间含实例准备与报告生成。诊断轮和计时轮各自比较。
+
+对照 environment.json 的启动配置与 worldgen.json 的 evidence。报告只把四批中实际经过的分支标为命中。比如打开 cells 但密度函数不匹配，计时轮会保留原始结果并停止队列。标签、梯度和空气短路在纯计时中显示未采集，分别用 `--tags --audit`、`--gradient --audit` 和 `--aquifer check` 核对。标签、梯度、矿脉和放置的逐次核对量包含出生区与预热。各路径的[命中条件](../../docs/specs/profiling/0004-worldgen-bench.md#怎么确认候选实际执行)按组件列出。
 
 ## 整合包专项验证
 

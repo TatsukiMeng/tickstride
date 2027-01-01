@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { Console } from "../console";
 import { checkPower, exclusive } from "./host";
 import { checkReference, scenario } from "./options";
-import { runServer, setup, validateRun } from "./run";
+import { checkHits, runServer, setup, validateRun } from "./run";
 import { worldgenReport } from "../worldgen-report";
 
 async function temporary(fn: (dir: string) => Promise<void>) {
@@ -82,6 +82,30 @@ test("四批完成且采样方式一致才记入结果", () => {
   expect(() => validateRun(input, { ...run, batchNs: [2] })).toThrow("四批");
   expect(() => validateRun(input, { ...run, timing: false })).toThrow("采样模式");
   expect(() => validateRun(input, { ...run, readyNs: [4, 1, 2, 3] })).toThrow("四批");
+});
+
+test("预热命中不能代替四批测量，未采集项另列", () => {
+  const run = {
+    timing: true,
+    seed: 1,
+    readyNs: [1, 2, 3, 4],
+    batchNs: [2, 3, 4, 5],
+    warmupNs: 10,
+    warmupSurface: true,
+    measuredSurface: false,
+    mods: {},
+    differences: {},
+    evidence: { surface: "miss", cells: "hit", tags: "untracked" } as const,
+  };
+  const report = worldgenReport(run, "", false);
+  expect(report).toContain("是 / 否");
+  expect(report).toContain("命中 cells，未命中 surface，未采集 tags");
+  expect(() => checkHits(run, "input")).toThrow("未命中 surface，请检查 input/report.md");
+  checkHits({ ...run, evidence: { tags: "untracked" } }, "input");
+  checkHits({ ...run, timing: false, evidence: { cells: "miss" } }, "input");
+  expect(() => checkHits({ ...run, timing: false, evidence: { air: "miss" } }, "input")).toThrow(
+    "未命中 air",
+  );
 });
 
 test("整合包只复制依赖与配置，使用新世界和独立端口", () =>

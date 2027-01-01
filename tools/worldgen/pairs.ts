@@ -1,4 +1,5 @@
 import { basename } from "node:path";
+import { describeEvidence } from "../worldgen-report";
 import { scenario, type Scenario } from "./options";
 import type { runWorldgen } from "./run";
 
@@ -52,7 +53,7 @@ export function comparison(args: string[]) {
   return { groups: { A, B }, goal, plan, reuse };
 }
 
-export function describe(groups: Comparison, goal: number, spawn: boolean, already = 0) {
+function inputs(groups: Comparison) {
   const labels = (["A", "B"] as const).map((g) => {
     const side = groups[g];
     const settings = side.flags
@@ -64,13 +65,19 @@ export function describe(groups: Comparison, goal: number, spawn: boolean, alrea
       ([...settings, ...side.mods, side.config].filter(Boolean).join(" ") || "原版调度，无额外优化")
     );
   });
+  return [
+    `种子 ${groups.A.seed}，${groups.A.amplified ? "放大" : "默认"}世界，${groups.A.pack ?? "独立 Forge"}`,
+    ...labels,
+  ];
+}
+
+export function describe(groups: Comparison, goal: number, spawn: boolean, already = 0) {
   const remaining = goal - already;
   const sequence = Array.from({ length: Math.min(remaining, 6) }, (_, i) =>
     order(already + i).join(""),
   ).join("、");
   return [
-    `种子 ${groups.A.seed}，${groups.A.amplified ? "放大" : "默认"}世界，${groups.A.pack ?? "独立 Forge"}`,
-    ...labels,
+    ...inputs(groups),
     `已完成 ${already}/${goal} 对，需启动 ${remaining * 2 + Number(spawn)} 次${spawn ? "（含准备出生区）" : ""}${remaining ? "，顺序 " + sequence + (remaining > 6 ? "…" : "") : ""}`,
   ].join("\n");
 }
@@ -82,20 +89,26 @@ const median = (xs: number[]) => {
 };
 const change = (a: number, b: number) => 100 * (b / a - 1);
 const pct = (n: number) => n.toFixed(2) + "%";
-export function summary(pairs: Pair[]) {
-  const lines = [
-    "# 世界生成独立进程对照",
+export function summary(pairs: Pair[], groups?: Comparison) {
+  if (!pairs.length) return "没有完整对照";
+  const lines = ["# 世界生成独立进程对照"];
+  if (groups) lines.push("", ...inputs(groups).map((line) => "- " + line));
+  for (const group of ["A", "B"] as const) {
+    const evidence = new Set(pairs.map((pair) => describeEvidence(pair[group].evidence)));
+    for (const detail of evidence)
+      if (detail) lines.push("", group + " 组四批测量中" + detail + "。");
+  }
+  lines.push(
     "",
     "每项取四批合计秒数。变化为 B 相对 A 的用时变化，负值表示更快。",
     "",
     "| 对次 | 顺序 | A 就绪 | B 就绪 | 就绪变化 | A FULL | B FULL | FULL 变化 | 原始目录 A、B |",
     "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |",
-  ];
+  );
   for (const [i, { A, B }] of pairs.entries())
     lines.push(
       `| ${i + 1} | ${order(i).join("")} | ${A.ready.toFixed(3)} | ${B.ready.toFixed(3)} | ${pct(change(A.ready, B.ready))} | ${A.full.toFixed(3)} | ${B.full.toFixed(3)} | ${pct(change(A.full, B.full))} | ${basename(A.dir)}、${basename(B.dir)} |`,
     );
-  if (!pairs.length) return "没有完整对照";
   for (const k of ["ready", "full"] as const) {
     const diffs = pairs.map(({ A, B }) => change(A[k], B[k]));
     const range = (g: Group) => {

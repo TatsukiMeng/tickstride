@@ -1,5 +1,6 @@
 package io.github.tatsukimeng.tickstride.gametest.mixin.worldgen.edges;
 
+import io.github.tatsukimeng.tickstride.gametest.worldgen.GenerationPath;
 import io.github.tatsukimeng.tickstride.gametest.worldgen.noise.EdgeColumns;
 import io.github.tatsukimeng.tickstride.gametest.worldgen.noise.NoiseAudit;
 import io.github.tatsukimeng.tickstride.gametest.worldgen.noise.SkyLimit;
@@ -102,7 +103,8 @@ abstract class EdgeSliceMixin {
             tickstride$key = ChunkPos.asLong(x, z);
             tickstride$row = tickstride$columns.find(tickstride$key);
             tickstride$hit = tickstride$row != null && tickstride$row.length >= 8 * values.length;
-            if (!tickstride$hit) tickstride$row = new double[8 * values.length];
+            if (tickstride$hit) GenerationPath.EDGES.mark();
+            else tickstride$row = new double[8 * values.length];
             if (NoiseAudit.ENABLED) NoiseAudit.edge(tickstride$hit);
         }
         int offset = tickstride$index * (tickstride$row.length / 8);

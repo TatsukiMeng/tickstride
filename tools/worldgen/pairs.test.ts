@@ -54,6 +54,28 @@ test("只提交完整配对，失败从断点重做该对，完成后恢复零�
   expect(summary(state.complete)).toContain("各对收益方向不一致");
 });
 
+test("配对报告同时保留两侧的有效设置和实际命中", () => {
+  const { groups } = comparison(["--mode", "surface", "--vs", "--mode", "surface", "--sky"]);
+  const A = { dir: "a", ready: 1, full: 2, seconds: 3, evidence: { surface: "hit" } } as const;
+  const B = {
+    ...A,
+    dir: "b",
+    evidence: { surface: "hit", cells: "hit", edges: "hit", sky: "hit", air: "untracked" },
+  } as const;
+  const report = summary(
+    [
+      { A, B },
+      { A, B },
+    ],
+    groups,
+  );
+  expect(report).toContain("scheduler=surface");
+  expect(report).toContain("aquifer=air");
+  expect(report).toContain("A 组四批测量中命中 surface");
+  expect(report).toContain("B 组四批测量中命中 surface、cells、edges、sky，未采集 air");
+  expect(report.match(/未采集 air/g)).toHaveLength(1);
+});
+
 test("冻结两侧同名配置，复用同一 JAR，写入源目录不会改变实验", async () => {
   const dir = await mkdtemp(join(tmpdir(), "pair-"));
   try {

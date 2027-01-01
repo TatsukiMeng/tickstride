@@ -1,5 +1,6 @@
 package io.github.tatsukimeng.tickstride.gametest.worldgen.noise;
 
+import io.github.tatsukimeng.tickstride.gametest.worldgen.GenerationPath;
 import java.util.concurrent.atomic.LongAdder;
 import net.minecraft.world.level.levelgen.DensityFunction;
 
@@ -17,6 +18,7 @@ public final class ColumnDensity {
     }
 
     public void fill(DensityFunction fn, double[] out, DensityFunction.ContextProvider context) {
+        GenerationPath.COLUMNS.mark();
         if (NoiseAudit.ENABLED) fn.fillArray(out, context);
         for (int i = base; i < 128; i += 16) {
             double point = fn.compute(context.forIndex(i));

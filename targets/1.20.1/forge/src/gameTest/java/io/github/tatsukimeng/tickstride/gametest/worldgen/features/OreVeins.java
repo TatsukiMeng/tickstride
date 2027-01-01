@@ -1,5 +1,6 @@
 package io.github.tatsukimeng.tickstride.gametest.worldgen.features;
 
+import io.github.tatsukimeng.tickstride.gametest.worldgen.GenerationPath;
 import java.util.function.DoubleSupplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
@@ -104,6 +105,7 @@ public final class OreVeins {
             int width,
             int height,
             Visitor visitor) {
+        GenerationPath.VEINS.mark();
         double[] spheres = new double[size * 4];
         for (int i = 0; i < size; i++) {
             float t = (float) i / size;

@@ -4,7 +4,7 @@ import { basename, join, resolve } from "node:path";
 import { Console } from "../console";
 import { forgeArgs, forgeArguments } from "../forge";
 import { invoke, machine } from "../recording";
-import { worldgenReport, type WorldgenResult } from "../worldgen-report";
+import { observed, worldgenReport, type WorldgenResult } from "../worldgen-report";
 import { java, reports, requirePower, target } from "./host";
 import type { Scenario } from "./options";
 
@@ -136,6 +136,15 @@ export function validateRun(input: Scenario, run: WorldgenResult) {
     throw Error("服务端世界或采样模式与实验参数不符");
 }
 
+export function checkHits(run: WorldgenResult, dir: string) {
+  if (!run.evidence) return;
+  const missed = observed(run.evidence, "miss").filter(
+    (name) => run.timing || ["surface", "layers", "air"].includes(name),
+  );
+  if (missed.length)
+    throw Error("四批测量未命中 " + missed.join("、") + "，请检查 " + join(dir, "report.md"));
+}
+
 export async function runWorldgen(
   input: Scenario,
   runtime: Runtime,
@@ -176,6 +185,13 @@ export async function runWorldgen(
   await Bun.write(join(dir, "report.md"), report + "\n");
   const cost = { ...phases, totalMs: performance.now() - start };
   await Bun.write(join(dir, "cost.json"), JSON.stringify(cost));
+  checkHits(run, dir);
   const sum = (ns: number[]) => ns.reduce((a, b) => a + b, 0) / 1e9;
-  return { dir, ready: sum(run.readyNs), full: sum(run.batchNs), seconds: cost.totalMs / 1000 };
+  return {
+    dir,
+    ready: sum(run.readyNs),
+    full: sum(run.batchNs),
+    seconds: cost.totalMs / 1000,
+    ...(run.evidence && { evidence: run.evidence }),
+  };
 }

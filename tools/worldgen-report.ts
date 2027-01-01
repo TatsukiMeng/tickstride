@@ -1,3 +1,5 @@
+export type Evidence = Record<string, "hit" | "miss" | "untracked">;
+
 export type WorldgenResult = {
   mode?: string;
   timing?: boolean;
@@ -5,6 +7,7 @@ export type WorldgenResult = {
   warmupSurface?: boolean;
   measuredSurface?: boolean;
   experiments?: string[];
+  evidence?: Evidence;
   aquifer?: string;
   checkedAir?: number;
   amplified?: boolean;
@@ -14,6 +17,22 @@ export type WorldgenResult = {
   differences: Record<string, number>;
   mods: Record<string, string>;
 };
+
+export function observed(evidence: Evidence, state: Evidence[string]) {
+  return Object.keys(evidence).filter((k) => evidence[k] === state);
+}
+
+export function describeEvidence(evidence?: Evidence) {
+  if (!evidence) return "";
+  const labels = { hit: "命中", miss: "未命中", untracked: "未采集" };
+  return (["hit", "miss", "untracked"] as const)
+    .map((state) => {
+      const keys = observed(evidence, state);
+      return keys.length ? labels[state] + " " + keys.join("、") : "";
+    })
+    .filter(Boolean)
+    .join("，");
+}
 
 export function worldgenReport(
   run: WorldgenResult,
@@ -52,8 +71,10 @@ export function worldgenReport(
     );
   }
   if (run.experiments?.length) rows.push("", "实验项 " + run.experiments.join("，") + "。");
+  const evidence = describeEvidence(run.evidence);
+  if (evidence) rows.push("", "四批测量中" + evidence + "。");
   if (run.aquifer === "check") rows.push("", `已逐点核对含水层空气判定 ${run.checkedAir} 次。`);
-  if (run.aquifer === "air") rows.push("", "已启用含水层高空短路。");
+  if (run.aquifer === "air" && !run.evidence) rows.push("", "已启用含水层高空短路。");
   if (compare) {
     const states = Object.entries(run.differences).filter(([k]) => k.startsWith("block:"));
     const changes = states.reduce((sum, [, n]) => sum + n, 0);

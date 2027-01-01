@@ -1,5 +1,6 @@
 package io.github.tatsukimeng.tickstride.gametest.worldgen.scheduler;
 
+import io.github.tatsukimeng.tickstride.gametest.worldgen.GenerationPath;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import java.util.ArrayList;
 import java.util.concurrent.CompletableFuture;
@@ -23,6 +24,7 @@ public final class FeatureSchedule {
         boolean structure = feature && (SERIAL || center.hasAnyStructureReferences());
         var wait = new ArrayList<CompletableFuture<?>>();
         if (feature) {
+            GenerationPath.DECORATION.mark();
             if (!SERIAL) collect(wait, decor, pos, 2);
             collect(wait, init, pos, 1);
             collect(wait, lights, pos, 2);
