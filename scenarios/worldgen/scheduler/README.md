@@ -55,4 +55,4 @@ C2MEF 0.2.0+alpha.12 先跑默认配置。复制这轮生成的 config/c2me.toml
 ./dev benchmark suite worldgen --verify-surface --reference .local/reports/worldgen-xxxxxx --mode surface
 ```
 
-每组从独立新世界重复运行，交替顺序。先比较两次 Forge 自身差异，再看候选是否新增地表、结构或装饰差异。
+每轮新建世界，交替运行基线和候选。按坐标列出基线出现过的状态，对照候选各轮。对树木和矿物同时统计区域总量，对跨区结构合并相邻区块的方块实体，核对数量、类型和内容。流体按相同的游戏 Tick 窗口复测。判定示例见[生成差异复核](variation.md)。

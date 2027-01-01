@@ -2,7 +2,7 @@
 
 Tickstride 是 Minecraft 服务端性能优化项目。先确定改动影响谁、在哪个 MC 版本和 Loader 上发生，再按下表进入相关模块。面向贡献者的流程见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
-默认优化必须保持目标组合的游戏行为完全一致。只有收益显著且影响明确、轻微的变化才可作为独立选项，默认关闭。选题先查[已有实现](docs/research/ecosystem/README.md)，按[行为与共存要求](docs/engineering.md#游戏行为与模组共存)验证增量价值。
+默认优化保持目标组合的游戏行为。基线本身就有、对玩法影响微乎其微的世界生成波动可忽略。优化引入的轻微行为变化须有显著收益，作为独立选项默认关闭。选题先查[已有实现](docs/research/ecosystem/README.md)，按[行为与共存要求](docs/engineering.md#游戏行为与模组共存)验证增量价值。
 
 开发任何性能优化前，必须先在[对应模块](docs/research/modules/README.md#开发前先还原流程)写清目标版本完整流程，建立分阶段基准，比较相关上游组件，再选择复用、附属、自研或局部替换。模块页记录组件级兼容关系与实测依据。
 

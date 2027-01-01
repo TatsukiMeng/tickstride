@@ -2,7 +2,7 @@
 
 Minecraft 1.20.1 Forge 47.4.32，主世界默认生成器。[父流程](../README.md)给出各状态的读写范围。本组件从依赖就绪追到生成 Future 发布结果。
 
-[三轮对照结果](../../../../../scenarios/worldgen/scheduler/results.md)支持继续研究地表并行。单独缩短释放排队没有带来整体提速。地表返回后到最终区块之间的方块差异是下一处调查重点。
+[三轮对照结果](../../../../../scenarios/worldgen/scheduler/results.md)支持继续研究地表并行。单独缩短释放排队没有带来整体提速。[生成差异复核](../../../../../scenarios/worldgen/scheduler/variation.md)记录了同种子波动、跨区矿井和流体更新对快照的影响。
 
 ## 为什么先测回调
 
