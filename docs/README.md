@@ -6,6 +6,8 @@
 | --- | --- | --- |
 | 服务器管理员能做什么？ | [项目说明](../README.md) | [命令注册与权限](../targets/1.20.1/forge/src/main/java/io/github/tatsukimeng/tickstride/forge/Tickstride.java) |
 | 先调查哪个性能问题？ | [优化路线图](roadmap.md) | 模块边界、优先级与改序条件 |
+| 哪些优化可以默认开启？ | [游戏行为与模组共存](engineering.md#游戏行为与模组共存) | 等价性、可选项边界与回退 |
+| 其他模组解决了什么，如何避免冲突？ | [性能模组生态](research/ecosystem/README.md) | 发布文件、源码、实例配置与组合对照 |
 | 什么时候值得加检查、目录或依赖？ | [工程规范](engineering.md) | 真实调用路径、缺失的保证和执行成本 |
 | 某项改动应该放在哪里？ | [架构与依赖](architecture.md) | [核心构建](../core/build.gradle)和[目标构建](../targets/1.20.1/forge/build.gradle) |
 | 如何运行、调试或热替换？ | [开发指南](development.md) | [CLI](../dev) 和 [热替换工具](../tools/reload.ts) |

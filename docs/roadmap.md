@@ -55,11 +55,34 @@ Tickstride 的目标是在保持游戏行为的前提下，缩短玩家等待、
 
 并行、缓存、Mixin、JNI 和 SIMD 都是可选手段。先考虑减少工作量和重复访问，再估算并行或跨语言能节省的端到端时间。不能靠降低模拟距离、减少更新频率或把工作挪到计时窗口外来宣称等价优化。
 
+## 已有实现如何影响选题
+
+按[行为与共存要求](engineering.md#游戏行为与模组共存)筛选。P0 优先查明原因。动手顺序由已有优化开启后仍能改善的部分决定。各项依据见[服务端调查](research/ecosystem/server.md)与[客户端和双端调查](research/ecosystem/client.md)。
+
+| 模块 | 优先复用或避开的实现 | 值得继续调查的空白 |
+| --- | --- | --- |
+| chunk | Canary 或 Radium 的取区块缓存 | 哪些调用者在同一 Tick 重复请求，哪些请求必须升级区块状态 |
+| scheduling | C2ME 系调度、ServerCore 遍历、ChunkOpt 区域任务 | 并发时已具备执行条件的任务等待多久，延迟来自排队还是执行 |
+| worldgen | Chunky 预生成、Noise Boost 噪声、Noisium 写入、结构布局优化 | 开启原包优化后，按阶段定位依然昂贵的自定义生成与回调 |
+| entity | Lithium 系查询与 ServerCore 激活范围 | 模组实体是否重复筛选同一批候选，保持更新频率 |
+| blockentity | 先确认漏斗休眠是否生效，配方用 FastSuite 对照 | 区分机器空转的库存、能力和配方查询 |
+| ai | AI Improvements 与兴趣点查询优化 | 保留决策时机，查模组感知重复读取 |
+| collision | Lithium 系碰撞筛选 | 自定义动态形状的构造与求交成本 |
+| pathfinding | 已有节点分类和路径查询优化 | 地形未变时谁反复触发失败搜索，哪些条件会改变答案 |
+| storage | C2ME 系 I/O、ChunkOpt 保存和 ModernFix 补丁 | 读回与写入积压分开测，定位主线程应用成本 |
+| network | VMP 追踪、Krypton 管线、双端压缩与客户端缓存 | 发送后仍慢才提升客户端观测优先级 |
+| lighting | Starlight 光照引擎 | 分开查传播、等待和区块交接 |
+| redstone | Alternate Current 的传播实现 | 只考虑能保留目标组合通知顺序的重复工作消除 |
+| memory | FerriteCore 共享结构、ModernFix 和 MemoryLeakFix 修复 | 追踪剩余分配与持有者，避免叠加通用缓存 |
+| math | Noise Boost 等已改写的计算 | 仅对剩余纯计算热点比较等价的 Java 与 Rust 批处理 |
+
+首个附属候选是复用 Chunky 进度事件，研究后台生成对在线交互的影响。若已有采样和任务记录足以回答问题，就省去附属。客户端候选是利用 Embeddium 构建事件缩小等待范围。两项都取决于能否补足现有观测。
+
 ## 下一项工作怎么选
 
 ### 第一轮要得到的答案
 
-建议在 Minecraft 1.20.1、Forge 47.4.32 上先对比以下条件。日常使用纯 Forge，第三方行为只在独立整合包案例中复核。已有自动化场景覆盖[空服](../scenarios/idle/README.md)，[多人探索](../scenarios/exploration/README.md)提供手工对照方法。以下负载是研究计划。
+建议在 Minecraft 1.20.1、Forge 47.4.32 上先对比以下条件。日常使用纯 Forge，第三方路径先用[最小组合对照](research/ecosystem/README.md#如何证明有增量价值)，再在独立整合包案例中复核。已有自动化场景覆盖[空服](../scenarios/idle/README.md)，[多人探索](../scenarios/exploration/README.md)提供手工对照方法。以下负载是研究计划。
 
 | 对照 | 控制变量 | 如何解释结果 |
 | --- | --- | --- |
