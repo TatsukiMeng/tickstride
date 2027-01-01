@@ -18,6 +18,7 @@ const { values, positionals } = parseArgs({
     veins: { type: "boolean" },
     cells: { type: "boolean" },
     placement: { type: "boolean" },
+    gradient: { type: "boolean" },
     tags: { type: "boolean" },
     audit: { type: "boolean" },
     detail: { type: "boolean" },
@@ -85,6 +86,7 @@ if (verifyCarvers) args.push("-Dtickstride.verifyCarvers=true");
 if (verifySurface) args.push("-Dtickstride.verifySurface=true");
 for (const option of [
   "detail",
+  "gradient",
   "placement",
   "cells",
   "veins",

@@ -5,6 +5,7 @@ import io.github.tatsukimeng.tickstride.gametest.worldgen.features.OreTrace;
 import io.github.tatsukimeng.tickstride.gametest.worldgen.features.PlacementTrace;
 import io.github.tatsukimeng.tickstride.gametest.worldgen.features.TagAudit;
 import io.github.tatsukimeng.tickstride.gametest.worldgen.noise.CellDensity;
+import io.github.tatsukimeng.tickstride.gametest.worldgen.noise.GradientTable;
 import io.github.tatsukimeng.tickstride.gametest.worldgen.noise.NoiseAudit;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -260,6 +261,10 @@ public final class WorldgenRun {
         if (Boolean.getBoolean("tickstride.placement")) {
             experiments.add("placement");
             if (NoiseAudit.ENABLED) experiments.add(PlacementTrace.result());
+        }
+        if (Boolean.getBoolean("tickstride.gradient")) {
+            experiments.add("gradient");
+            if (NoiseAudit.ENABLED) experiments.add(GradientTable.result());
         }
         record Result(
                 String mode,

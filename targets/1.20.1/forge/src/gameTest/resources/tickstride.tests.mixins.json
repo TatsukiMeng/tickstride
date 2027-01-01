@@ -28,7 +28,9 @@
     "worldgen.placement.FilterAccess",
     "worldgen.placement.HeightAccess",
     "worldgen.placement.HeightmapAccess",
-    "worldgen.placement.PlacementMixin"
+    "worldgen.placement.PlacementMixin",
+    "worldgen.gradient.GradientMixin",
+    "worldgen.gradient.SimplexAccess"
   ],
   "injectors": {
     "defaultRequire": 1
