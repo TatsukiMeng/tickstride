@@ -23,7 +23,12 @@
     "worldgen.veins.OrePlacementMixin",
     "worldgen.cells.BeardAccess",
     "worldgen.cells.CellDensityMixin",
-    "worldgen.cells.Corners"
+    "worldgen.cells.Corners",
+    "worldgen.placement.CountAccess",
+    "worldgen.placement.FilterAccess",
+    "worldgen.placement.HeightAccess",
+    "worldgen.placement.HeightmapAccess",
+    "worldgen.placement.PlacementMixin"
   ],
   "injectors": {
     "defaultRequire": 1

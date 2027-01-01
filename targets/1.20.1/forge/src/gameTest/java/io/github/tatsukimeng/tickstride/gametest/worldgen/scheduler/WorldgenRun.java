@@ -2,6 +2,7 @@ package io.github.tatsukimeng.tickstride.gametest.worldgen.scheduler;
 
 import com.google.gson.Gson;
 import io.github.tatsukimeng.tickstride.gametest.worldgen.features.OreTrace;
+import io.github.tatsukimeng.tickstride.gametest.worldgen.features.PlacementTrace;
 import io.github.tatsukimeng.tickstride.gametest.worldgen.features.TagAudit;
 import io.github.tatsukimeng.tickstride.gametest.worldgen.noise.CellDensity;
 import io.github.tatsukimeng.tickstride.gametest.worldgen.noise.NoiseAudit;
@@ -255,6 +256,10 @@ public final class WorldgenRun {
         if (Boolean.getBoolean("tickstride.cells")) {
             experiments.add("cells");
             if (NoiseAudit.ENABLED) experiments.add(CellDensity.result());
+        }
+        if (Boolean.getBoolean("tickstride.placement")) {
+            experiments.add("placement");
+            if (NoiseAudit.ENABLED) experiments.add(PlacementTrace.result());
         }
         record Result(
                 String mode,

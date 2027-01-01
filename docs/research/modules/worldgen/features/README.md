@@ -21,3 +21,11 @@ Minecraft 1.20.1，Forge 47.4.32。沿[区块状态](../README.md)进入 FEATURE
 [装饰实验](../../../../specs/worldgen/0004-decoration.md)以实际方法调用为边界。整段装饰包含候选收集、排序、结构与特征，外层 FEATURES 还含高度图与边界更新。逐个注册名比较调用次数、返回成功的次数、随机源计数及耗时。按顶层调用归属嵌套工作，避免相加两次。
 
 [上游调度](../scheduler/upstream.md)可把等待写入阶段事件。在这种组合里，以真正执行 applyBiomeDecoration 的区间计算并发。按种子、区块、特征核对生成顺序与实际写入，跨轮差异按[固有波动](../../../../../scenarios/worldgen/scheduler/variation.md)定位。
+
+## 放置修饰器
+
+矿物常用四步组合。CountPlacement 的数量由 IntProvider 采样，RarityFilter 用一次 nextFloat 决定生成零次还是一次。之后每个位置从原点开始，InSquarePlacement 依次抽 X、Z 偏移，再由 HeightRangePlacement 抽 Y，或由 HeightmapPlacement 读取该列高度。高度图结果不高于最低建造高度时丢弃。最后执行 BiomeFilter，保留通过的坐标。
+
+`--placement` 只对上述精确顺序融合循环。调用原 count、shouldPlace 和高度提供器，每次通过群系检查就立即执行一次配置特征。放置可能消耗随机数或改变下一次查询到的高度，所以不能先将所有位置收集成数组。其他组合继续走原 Stream。
+
+核对时把本次修饰器请求的随机位数和值交给原版 getPositions 重放，依次比较数量、每个候选点和过滤结果。调用配置特征时使用原随机源，所有方块只写一次。

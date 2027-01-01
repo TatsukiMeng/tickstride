@@ -17,6 +17,7 @@ const { values, positionals } = parseArgs({
     edges: { type: "boolean" },
     veins: { type: "boolean" },
     cells: { type: "boolean" },
+    placement: { type: "boolean" },
     tags: { type: "boolean" },
     audit: { type: "boolean" },
     detail: { type: "boolean" },
@@ -82,7 +83,16 @@ const verifySurface = values["verify-surface"] || verifyCarvers;
 if (values["verify-noise"]) args.push("-Dtickstride.verifyNoise=true");
 if (verifyCarvers) args.push("-Dtickstride.verifyCarvers=true");
 if (verifySurface) args.push("-Dtickstride.verifySurface=true");
-for (const option of ["detail", "cells", "veins", "edges", "lazy", "tags", "audit"] as const) {
+for (const option of [
+  "detail",
+  "placement",
+  "cells",
+  "veins",
+  "edges",
+  "lazy",
+  "tags",
+  "audit",
+] as const) {
   if (values[option]) args.push("-Dtickstride." + option + "=true");
 }
 if (values.aquifer !== "vanilla") args.push("-Dtickstride.aquifer=" + values.aquifer);
