@@ -25,7 +25,7 @@ tasks.named('compileGameTestJava', JavaCompile) {
     outputs.file(refmap)
     // 复用目标 Forge 提供的 Mixin 和 ASM。
     options.annotationProcessorPath = sourceSets.main.compileClasspath
-    options.compilerArgs += ['-processor', 'org.spongepowered.tools.obfuscation.MixinObfuscationProcessorInjection',
+    options.compilerArgs += ['-processor', 'org.spongepowered.tools.obfuscation.MixinObfuscationProcessorInjection,org.spongepowered.tools.obfuscation.MixinObfuscationProcessorTargets',
         '-AmappingTypes=tsrg', "-AreobfTsrgFile=${tsrg.get().asFile}", "-AoutRefMapFile=${refmap.get().asFile}"]
 }
 

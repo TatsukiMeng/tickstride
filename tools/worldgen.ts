@@ -13,6 +13,8 @@ const { values, positionals } = parseArgs({
     "verify-noise": { type: "boolean" },
     "verify-carvers": { type: "boolean" },
     "verify-surface": { type: "boolean" },
+    tags: { type: "boolean" },
+    audit: { type: "boolean" },
     detail: { type: "boolean" },
     amplified: { type: "boolean", default: false },
     aquifer: { type: "string", default: "vanilla" },
@@ -76,7 +78,9 @@ const verifySurface = values["verify-surface"] || verifyCarvers;
 if (values["verify-noise"]) args.push("-Dtickstride.verifyNoise=true");
 if (verifyCarvers) args.push("-Dtickstride.verifyCarvers=true");
 if (verifySurface) args.push("-Dtickstride.verifySurface=true");
-if (values.detail) args.push("-Dtickstride.detail=true");
+for (const option of ["detail", "tags", "audit"] as const) {
+  if (values[option]) args.push("-Dtickstride." + option + "=true");
+}
 if (values.aquifer !== "vanilla") args.push("-Dtickstride.aquifer=" + values.aquifer);
 if (values.mode !== "forge") args.push("-Dtickstride.scheduler=" + values.mode);
 if (values.reference) args.push("-Dtickstride.reference=" + resolve(values.reference));

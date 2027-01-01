@@ -13,3 +13,7 @@
 ```sh
 "$JAVA_HOME/bin/jfr" print --events tickstride.Placement generation.jfr
 ```
+
+## 标签复用
+
+用 `--tags` 在原版 TagMatchTest 上按标签集合身份复用一次成功与一次失败。加 `--audit` 时，每次命中后仍调用原判断，输出核对数和命中数。计数从该独立进程第一次调用开始，包含出生点与预热。该开关只用于核对，计时用 `--tags` 单独运行。

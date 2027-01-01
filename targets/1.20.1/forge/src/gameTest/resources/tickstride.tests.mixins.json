@@ -11,7 +11,9 @@
     "worldgen.SurfaceDispatchMixin",
     "worldgen.SurfaceRulesMixin",
     "worldgen.detail.DecorationTimingMixin",
-    "worldgen.detail.FillTimingMixin"
+    "worldgen.detail.FillTimingMixin",
+    "worldgen.tags.HolderTagsAccessor",
+    "worldgen.tags.TagMatchMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -1,6 +1,7 @@
 package io.github.tatsukimeng.tickstride.gametest.worldgen.scheduler;
 
 import com.google.gson.Gson;
+import io.github.tatsukimeng.tickstride.gametest.worldgen.features.TagAudit;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
@@ -231,8 +232,14 @@ public final class WorldgenRun {
                 level.getChunkSource().updateChunkForced(pos, false);
             }
         }
+        var experiments = new ArrayList<String>();
+        if (Boolean.getBoolean("tickstride.tags")) {
+            experiments.add("tags");
+            if (TagAudit.ENABLED) experiments.add(TagAudit.result());
+        }
         record Result(
                 String mode,
+                List<String> experiments,
                 String aquifer,
                 long checkedAir,
                 String seed,
@@ -248,6 +255,7 @@ public final class WorldgenRun {
                 new Gson()
                         .toJson(new Result(
                                 MODE,
+                                experiments,
                                 AQUIFER,
                                 checkedAirCount.sum(),
                                 Long.toString(level.getSeed()),

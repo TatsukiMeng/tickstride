@@ -1,5 +1,6 @@
 export type WorldgenResult = {
   mode?: string;
+  experiments?: string[];
   aquifer?: string;
   checkedAir?: number;
   amplified?: boolean;
@@ -28,6 +29,7 @@ export function worldgenReport(
       (n, i) => `| ${i + 1} | ${(run.readyNs[i] / 1e9).toFixed(3)} | ${(n / 1e9).toFixed(3)} |`,
     ),
   ];
+  if (run.experiments?.length) rows.push("", "实验项 " + run.experiments.join("，") + "。");
   if (run.aquifer === "check") rows.push("", `已逐点核对含水层空气判定 ${run.checkedAir} 次。`);
   if (run.aquifer === "air") rows.push("", "已启用含水层高空短路。");
   if (compare) {

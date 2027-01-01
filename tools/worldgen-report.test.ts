@@ -53,3 +53,11 @@ test("噪声核对包含填充方块、高度图、流体后处理及后两段�
   expect(report).toContain("- noise 0\n- noiseHeights 2\n- noisePost 5\n- surface 0\n- carvers 0");
   expect(worldgenReport(filled, "", true, "carvers")).not.toContain("- noise");
 });
+
+test("报告记录每轮启用的优化与逐次核对结果", () => {
+  const experiments = ["tags", "逐次核对标签 12 次，命中 10 次"];
+  expect(worldgenReport({ ...run, experiments }, "", false)).toContain(
+    "实验项 tags，逐次核对标签 12 次，命中 10 次。",
+  );
+  expect(worldgenReport(run, "", false)).not.toContain("实验项");
+});
