@@ -11,6 +11,8 @@
 | Fabric 多人分散探索 | FerriteCore + ModernFix + Lithium | Sodium + ImmediatelyFast | 玩家数上升后追踪成本明显再试 VMP。生成重且边界明确时用 Chunky |
 | 原包已深度优化 | 先保持原包，只补缺失的诊断工具 | 沿用作者的渲染与光影组合 | 找到慢段后只替换或增补一个功能，避免混用同类移植 |
 
+Forge 1.20.1 探索新区域时，建议保留 ModernFix 的地表补丁。[独立服实测](../scenarios/worldgen/surface/README.md)中，固定地表并行调度，保持其他补丁不变，开启 5.29.2 的 `optimize_surface_rules`，144 个目标区块可 Tick 的耗时降低 18.8%。
+
 ## 版本与安装顺序
 
 | 安装位置与顺序 | Forge 1.20.1 | Fabric 1.20.1 | 选择理由 |

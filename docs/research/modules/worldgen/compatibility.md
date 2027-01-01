@@ -13,10 +13,11 @@ Forge 1.20.1 的组件对照计划。版本与注入点见[服务端调查](../.
 
 ## 调度组件实测
 
-[独立服对照](../../../../scenarios/worldgen/scheduler/results.md)使用同一测试探针，逐组验证启动、生成、内容快照和正常保存。第三方组使用原调度模式，候选组单独运行。
+[独立服对照](../../../../scenarios/worldgen/scheduler/results.md)使用同一测试探针，逐组验证启动、生成、内容快照和正常保存。ModernFix 的组合实验另测地表并行和规则短路。
 
 | 组件 | 观测 | 集成选择 |
 | --- | --- | --- |
+| [ModernFix 5.29.2 与地表并行](../../../../scenarios/worldgen/surface/README.md) | 默认配置保留地表规则与对象分配补丁。地表并行使目标可 Tick 中位耗时从 4.755 s 降至 4.227 s，地表快照一致 | 保留上游两项补丁。Tickstride 只改派发，按高度短路的 layers 留作对照 |
 | C2MEF 0.2.0+alpha.12 | 默认组和显式开启并行生成组均完成。并行开关改变了阶段执行方式 | 已开启 threading-worldgen 时保留其调度，避免重复派发 SURFACE |
 | ChunkOpt 1.2 + Architectury 9.2.14 | 能完成全部批次，改写地表等阶段的派发 | 原实现已处理 SURFACE，后续先核对变换后调用点 |
 | Noisium 2.3.0 | 完成 NOISE，保留回调探针。三轮群系快照各有 4 个区块差异 | 先复核群系数据，再测写入和调度是否互补 |
