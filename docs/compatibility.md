@@ -8,6 +8,8 @@
 
 [构建脚本](../targets/1.20.1/forge/build.gradle)选择编译依赖，[模组元数据](../targets/1.20.1/forge/src/main/resources/META-INF/mods.toml)声明加载条件。两者都不能证明某个整合包可以联机。
 
+第三方功能能否共同生效、谁替换谁及具体冲突，按[模块兼容记录](research/modules/README.md#怎样记录兼容性)维护。示例见[世界生成组件](research/modules/worldgen/compatibility.md)。
+
 ## 记录一次兼容性验证
 
 先写明日期、提交或 JAR 摘要、JDK、游戏版本、Loader 与整合包精确版本。按实际执行的层次报告结果。

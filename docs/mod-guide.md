@@ -38,7 +38,7 @@
 | 现象与判据 | 推荐补充 | 什么时候停手 |
 | --- | --- | --- |
 | 新地图开服前知道活动范围，旧区块重访流畅 | 服务端用 Chunky（[Forge](https://modrinth.com/mod/chunky/version/4FTDk9wv) / [Fabric](https://modrinth.com/mod/chunky/version/NHWYq9at)）在空闲时预生成常用区域 | 消耗磁盘并提前固化地形。先定生成器、种子和范围。旧区块也慢就查[存储](research/modules/storage.md) |
-| 玩家频繁越过已生成范围，采样集中在噪声填充和区块写入 | 服务端单试 Noisium（[Forge](https://modrinth.com/mod/noisium/version/gbYUKrDP) / [Fabric](https://modrinth.com/mod/noisium/version/erSJnRcq)） | 有 Noise Boost 或自定义生成器时先查[实际执行点](research/modules/worldgen.md)。地形、流体或边界变化就恢复快照 |
+| 玩家频繁越过已生成范围，采样集中在噪声填充和区块写入 | 服务端单试 Noisium（[Forge](https://modrinth.com/mod/noisium/version/gbYUKrDP) / [Fabric](https://modrinth.com/mod/noisium/version/erSJnRcq)） | 有 Noise Boost 或自定义生成器时先查[实际执行点](research/modules/worldgen/README.md)。地形、流体或边界变化就恢复快照 |
 | 仅结构密集区域慢，Jigsaw 部件相交占主导 | 服务端试 Structure Layout Optimizer（[Forge](https://modrinth.com/mod/structure-layout-optimizer/version/h6AhmnSU) / [Fabric](https://modrinth.com/mod/structure-layout-optimizer/version/HFbfsv2C)），带 Resourceful Config（[Forge](https://modrinth.com/mod/resourceful-config/version/DERs8u7v) / [Fabric](https://modrinth.com/mod/resourceful-config/version/2gStMKhM)） | 同种子对比结构布局。若慢在特征放置，停止叠加结构优化 |
 | Forge 工业包的机器持续做大量配方匹配 | 能统一更新双端才试 [FastSuite](https://modrinth.com/mod/fastsuite/version/nhk4VpGm) 和 [Placebo](https://modrinth.com/mod/placebo/version/6SkuAGoz) | 先核对冲突配方的选择、产物和模组回调。满箱空转优先查[物品接口](research/modules/blockentity.md) |
 | Fabric 多人分散时追踪和发包成本上升 | 服务端隔离测试 [VMP](https://modrinth.com/mod/vmp-fabric/version/sV8lIBhJ)。若热点明确在编码和刷新，改为单试 [Krypton](https://modrinth.com/mod/krypton/version/jiDwS0W1) | 先分清[追踪、编码和收包](research/modules/network.md)。核对传送、重连及实体可见性 |
