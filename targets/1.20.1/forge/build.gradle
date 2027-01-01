@@ -79,7 +79,8 @@ tasks.register('verifyArtifact') {
             ['META-INF/mods.toml', "$base/forge/Tickstride.class", "$base/metrics/Percentiles.class"].each {
                 if (!jar.getEntry(it)) throw new GradleException("JAR 缺少条目：$it")
             }
-            if (jar.getEntry("$base/gametest/") || jar.getEntry('tickstride.tests.mixins.json')
+            if (jar.getEntry("$base/gametest/") || jar.getEntry("$base/bridge/BatchCounter.class")
+                    || jar.getEntry('tickstride.tests.mixins.json')
                     || jar.getEntry('tickstride.tests.refmap.json') || jar.getEntry('gameteststructures/')) {
                 throw new GradleException('正式 JAR 包含游戏测试代码或资源')
             }

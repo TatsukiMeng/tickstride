@@ -14,6 +14,10 @@ Tickstride 是 Minecraft 服务端性能优化项目。先确定改动影响谁�
 
 规划和实现时都要区分共享规则、MC 版本差异和 Loader 接入。即使只实现一个目标，也先用[换版本与换 Loader 两种场景](docs/architecture.md#从第一个实现就隔离版本和-loader-差异)检查改动范围。优先用清晰的函数和依赖方向隔离变化，避免给热路径增加通用包装。
 
+## Java 与 Rust
+
+先按[选型规则](docs/engineering.md#java-与-rust-的取舍)确定数据所有者和每批工作量。设计热点时把游戏对象访问与可独立计算的部分分开。禁止在每实体、每方块或每个采样点上来回跨 JNI。引入 Rust 计算要给出等价 Java 对照、跨语言总成本与真实负载收益。验证工具可先探索成本。
+
 ## 按任务定位
 
 | 改动 | 从哪里读 | 如何验证 |
@@ -21,6 +25,7 @@ Tickstride 是 Minecraft 服务端性能优化项目。先确定改动影响谁�
 | 统计口径、纯 Java 算法 | [core](core/README.md) 与对应的 `src/test/java` | `./dev core`，覆盖边界输入和原有语义 |
 | 命令、事件、线程、游戏对象 | [目标约定](targets/AGENTS.md) 和目标下的入口类 | 启动对应开发服，实际触发改动路径 |
 | 加载、元数据、重映射、打包 | [Forge 构建](targets/1.20.1/forge/build.gradle) 与 [模组描述](targets/1.20.1/forge/src/main/resources/META-INF/mods.toml) | `./dev check` 后检查最终 JAR，加载问题还需用该 JAR 复现 |
+| Rust、JNI、原生库 | [跨平台联调](native/README.md) | `./dev native check`，游戏接入还需 `./dev native gametest`，记录实测平台 |
 | CLI、开发工具、热替换 | [dev](dev)、[reload.ts](tools/reload.ts)、[开发指南](docs/development.md) | 从根目录走实际命令，检查成功结果和失败退出码 |
 | 性能分析与优化 | [性能测试](scenarios/README.md) | 用能复现问题的负载对照基线，检查收益、开销与行为变化 |
 | 文档、行为约定 | [文档索引](docs/README.md) | 核对来源、相关链接及受影响的命令示例 |

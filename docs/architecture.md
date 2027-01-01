@@ -2,6 +2,8 @@
 
 Tickstride 在构建时选择 Minecraft 版本和 Loader。每个目标产出一个包含共享核心的模组 JAR，Bun 只参与开发工具的执行。
 
+[原生计算](../native/README.md)独立于 core 和游戏目标。操作系统与 CPU 架构决定动态库，MC 版本与 Loader 决定游戏接入。两者按批量数据契约连接。Forge 的 gameTest 源码集编译 Java 绑定，主源码集不依赖动态库。
+
 ## 规则由谁负责
 
 | 位置 | 负责 | 例子 |

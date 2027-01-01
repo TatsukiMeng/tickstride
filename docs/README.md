@@ -8,6 +8,7 @@
 | 什么时候值得加检查、目录或依赖？ | [工程规范](engineering.md) | 真实调用路径、缺失的保证和执行成本 |
 | 某项改动应该放在哪里？ | [架构与依赖](architecture.md) | [核心构建](../core/build.gradle)和[目标构建](../targets/1.20.1/forge/build.gradle) |
 | 如何运行、调试或热替换？ | [开发指南](development.md) | [CLI](../dev) 和 [热替换工具](../tools/reload.ts) |
+| 哪些计算值得交给 Rust？ | [选型规则](engineering.md#java-与-rust-的取舍) | [跨平台联调与成本实验](../native/README.md) |
 | 如何按编号查找行为约定？ | [Spec 索引](specs/README.md) | [归档和编号](spec.md#归档和编号) |
 | 什么算一个已确认的行为变化？ | [Lorelum Spec](spec.md) | 具体需求、对应测试和运行结果 |
 | 构建目标和联机实测有什么区别？ | [兼容性](compatibility.md) | [加载声明](../targets/1.20.1/forge/src/main/resources/META-INF/mods.toml)和同一产物的实测记录 |

@@ -1,5 +1,6 @@
 sourceSets {
     gameTest {
+        java.srcDir '../../../native/java'
         compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
     }
 }
@@ -42,6 +43,9 @@ renamer.classes(tests) {
 minecraft.runs.register('gameTestServer') {
     workingDir = layout.buildDirectory.dir('gametest/run').get().asFile
     systemProperty 'forge.enabledGameTestNamespaces', 'tickstride_tests'
+    if (providers.gradleProperty('tickstrideNative').isPresent()) {
+        systemProperty 'tickstride.native', providers.gradleProperty('tickstrideNative').get()
+    }
     if (providers.gradleProperty('exportMixins').isPresent()) {
         systemProperty 'mixin.debug.export', 'true'
     }

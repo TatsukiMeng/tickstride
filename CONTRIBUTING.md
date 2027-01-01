@@ -14,6 +14,8 @@ bun install --frozen-lockfile
 
 日常推送不触发远程检查。非草稿 PR 在创建、重新打开、更新提交或转为可评审时运行 CI，只有 Markdown 和 LICENSE 变更时跳过。同一 PR 的新检查会取消旧检查。需要单独验证分支时，在 Actions 中手动运行 Tickstride。
 
+涉及 Rust 或 JNI 时另按[跨平台联调](native/README.md)准备本机工具链。提交前核对实际加载的动态库架构和 Java 对照结果。
+
 ## 写代码前
 
 按[工程规范](docs/engineering.md)确定行为归属。禁止非必要的防御性代码。提出校验、重试或同步措施时，说明现有实现遗漏的具体风险和新增开销；没有净收益依据就省略。

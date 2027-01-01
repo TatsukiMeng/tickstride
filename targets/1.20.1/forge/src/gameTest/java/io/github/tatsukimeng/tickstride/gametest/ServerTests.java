@@ -1,5 +1,6 @@
 package io.github.tatsukimeng.tickstride.gametest;
 
+import io.github.tatsukimeng.tickstride.bridge.BatchCounter;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -26,6 +27,16 @@ public final class ServerTests {
     @GameTest(template = "empty")
     public static void serverStarted(GameTestHelper helper) {
         helper.assertTrue(started, "未触发服务端启动注入");
+        helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void batchCounter(GameTestHelper helper) {
+        var dir = System.getProperty("tickstride.native");
+        var counter = BatchCounter.select(dir);
+        long[] samples = {0, 50_000_000, 50_000_001, Long.MAX_VALUE};
+        helper.assertTrue(counter.countAbove(samples, 50_000_000) == 2, "慢 Tick 计数不符");
+        if (dir != null) org.slf4j.LoggerFactory.getLogger("tickstride_tests").info("Tickstride JNI 批量调用通过");
         helper.succeed();
     }
 

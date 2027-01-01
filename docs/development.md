@@ -15,6 +15,10 @@
 | `./dev gradle tasks --all` | 查看底层 Gradle 任务 |
 | `./dev sources` | 同步 ForgeGradle 生成的映射源码包到本地研究目录 |
 
+## Rust 与 JNI
+
+按[跨平台联调](../native/README.md)执行 `./dev native check` 和 `./dev native gametest`。普通构建和检查不调用 Cargo。修改 Rust 后重新编译并重启测试 JVM，Java 热替换不会更新已加载的动态库。
+
 ## 选择目标
 
 省略目标时使用纯 Forge 1.20.1。`./dev --target 1.20.1/forge build` 和 `./dev build` 选择同一工程。也可在 server、reload、gametest、smoke、benchmark 等命令前指定目标。找不到对应配置时直接退出。
