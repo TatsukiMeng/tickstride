@@ -19,7 +19,7 @@ set -a
 set +a
 case "${1:-help}" in
     help|-h|--help)
-        echo '用法：./dev [--target <版本>/<加载器>] {spec <领域> <主题> <标题>|native <操作>|check|build|test|core|format|format:check|lint|sources|server [start|stop|restart|status|logs|exec]|gametest|smoke [--mixin]|pack <实例> <操作>|profile start|stop|report|hotspots|compare|benchmark run|compare|suite|threads|heap|reload CLASS|gradle TASK...} [Gradle 选项]'
+        echo '用法：./dev [--target <版本>/<加载器>] {spec <领域> <主题> <标题>|native <操作>|check|build|test|core|format|format:check|lint|sources|server [start|stop|restart|status|logs|exec]|gametest|smoke [--mixin]|pack <实例> <操作>|profile start|stop|report|hotspots|compare|benchmark run|compare|suite {idle|worldgen}|threads|heap|reload CLASS|gradle TASK...} [Gradle 选项]'
         exit 0 ;;
 esac
 if [ "$(uname)" = Darwin ] && [ -z "${JAVA_HOME:-}" ]; then
@@ -75,6 +75,7 @@ case "$cmd" in
         if [ "${1:-}" = suite ]; then
             shift
             gradle packArtifact renameGameTestJar
+            if [ "${1:-}" = worldgen ]; then shift; exec bun tools/worldgen.ts "$@"; fi
             exec bun tools/benchmark.ts "$@"
         else
             bun tools/profile.ts benchmark "$@"

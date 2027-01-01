@@ -2,7 +2,7 @@
 
 以 Minecraft 1.20.1、Forge 47.4.32 独立服、主世界默认噪声生成器为例。问题是玩家进入未探索区域后，哪个环节决定了区块交付速度。下文以[本地映射源码](../../../development.md)的类与方法定位。换生成器、版本或 Loader 时重新确认执行者和读写范围。
 
-[分阶段 Bench](../../../../scenarios/worldgen/README.md) · [组件与模组兼容性](compatibility.md) · [模块索引](../README.md)
+[调度器](scheduler/README.md) · [分阶段 Bench](../../../../scenarios/worldgen/README.md) · [组件与模组兼容性](compatibility.md) · [模块索引](../README.md)
 
 ## 从移动到一个生成请求
 

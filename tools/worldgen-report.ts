@@ -1,0 +1,62 @@
+export type WorldgenResult = {
+  mode?: string;
+  seed: number | string;
+  readyNs: number[];
+  batchNs: number[];
+  differences: Record<string, number>;
+  mods: Record<string, string>;
+};
+
+export function worldgenReport(
+  run: WorldgenResult,
+  metrics: string,
+  compare: boolean,
+  verify: boolean,
+) {
+  const total = (values: number[]) => (values.reduce((a, b) => a + b, 0) / 1e9).toFixed(3);
+  const rows = [
+    "# 世界生成调度实验",
+    "",
+    `调度模式 ${run.mode ?? "forge"}，种子 ${run.seed}。目标区可 Tick 合计 ${total(run.readyNs)} s，含外围 FULL 合计 ${total(run.batchNs)} s。`,
+    "",
+    "| 批次 | 目标区可 Tick (s) | 含外围 FULL (s) |",
+    "| --- | ---: | ---: |",
+    ...run.batchNs.map(
+      (n, i) => `| ${i + 1} | ${(run.readyNs[i] / 1e9).toFixed(3)} | ${(n / 1e9).toFixed(3)} |`,
+    ),
+  ];
+  if (compare) {
+    const states = Object.entries(run.differences).filter(([k]) => k.startsWith("block:"));
+    const changes = states.reduce((sum, [, n]) => sum + n, 0);
+    rows.push("", `最终方块状态有 ${changes} 处差异。各字段存在差异的区块数如下。`, "");
+    for (const field of [
+      ...(verify ? ["surface"] : []),
+      "blocks",
+      "biomes",
+      "Heightmaps",
+      "structures",
+      "block_entities",
+    ]) {
+      rows.push(`- ${field} ${run.differences[field] ?? 0}`);
+    }
+    if (changes)
+      rows.push(
+        "",
+        "差异最多的五种方块状态变化",
+        "",
+        ...states
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 5)
+          .map(([k, n]) => "- `" + k.slice(6) + "` " + n),
+      );
+  }
+  rows.push(
+    "",
+    metrics,
+    "",
+    "## 加载版本",
+    "",
+    ...Object.entries(run.mods).map(([id, version]) => "- " + id + " " + version),
+  );
+  return rows.join("\n");
+}

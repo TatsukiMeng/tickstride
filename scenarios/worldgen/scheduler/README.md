@@ -1,0 +1,58 @@
+# 世界生成调度对照
+
+[调度链与候选方案](../../../docs/research/modules/worldgen/scheduler/README.md)
+
+在仓库根目录执行。首次使用先按[开发指南](../../../docs/development.md)运行 `./dev smoke` 准备独立 Forge 安装。每次命令创建独立世界，复用该安装的依赖和 EULA，绑定本机随机端口。
+
+```sh
+./dev benchmark suite worldgen
+# 把第一次输出的实验目录填入 REF
+REF=.local/reports/worldgen-xxxxxx
+./dev benchmark suite worldgen --reference "$REF" --mode surface
+./dev benchmark suite worldgen --reference "$REF" --mode direct
+./dev benchmark suite worldgen --reference "$REF" --mode both
+```
+
+`forge` 保留原调度，`surface` 并行处理地表，`direct` 在填充完成线程执行释放回调，`both` 叠加两项。模式只在测试 JAR 的测量窗口生效。用 `--seed` 指定相同的整数种子，默认为 20261231。
+
+## 对照其他模组
+
+位置参数为本机 JAR，连同依赖一起传入。用 `--config` 复制指定配置到实验目录的 config 下。例子使用本机研究目录里的文件名。
+
+```sh
+./dev benchmark suite worldgen --reference "$REF" .local/ecosystem/noisium.jar
+./dev benchmark suite worldgen --reference "$REF" .local/ecosystem/c2mef.jar
+./dev benchmark suite worldgen --reference "$REF" --config .local/c2me.toml .local/ecosystem/c2mef.jar
+./dev benchmark suite worldgen --reference "$REF" .local/ecosystem/chunkopt.jar .local/ecosystem/architectury.jar
+```
+
+C2MEF 0.2.0+alpha.12 先跑默认配置。复制这轮生成的 config/c2me.toml，将 `[threadedWorldGen]` 中的 `enabled` 设为 `true`，其他项保持原值。核对日志中 `com.ishland.c2me.threading.worldgen.mixin` 是否被禁用。
+
+## 一轮测什么
+
+[采样器](../../../targets/1.20.1/forge/src/gameTest/java/io/github/tatsukimeng/tickstride/gametest/worldgen/scheduler/WorldgenRun.java)在主世界关闭随机 Tick 与自然刷怪。每批同时提交 6×6 个强加载 Ticket，避免 `ServerLevel.setChunkForced` 对每个位置先同步取区块。首批从区块 (10000, 10000) 开始预热，后四批每次沿 X 前进 80 个区块。批次之间保持已加载区域，全部结束后释放 Ticket 并正常停服。
+
+| 指标 | 口径 |
+| --- | --- |
+| 目标区可 Tick | 首个 Ticket 提交前到 Tick 末首次观察到 36 个位置均可 Tick |
+| 含外围 FULL | 从相同起点到中心就绪且外扩两圈的 100 个区块全部可通过 getChunkNow 取得 |
+| 填充及释放排队 | 包装 `supplyAsync` 与 `whenCompleteAsync` 的执行器，测量提交到 Runnable 开始 |
+| 执行历时 | 探针事件历时减去排队。包含 Runnable 内同步触发的续体 |
+| 重叠时间 | 每次释放等待与指定状态所有区间的并集求交，再按等待者累加。多个等待者可同时等待 |
+| 阶段 P50、P95 | 全部测量区域含外围依赖，按事件历时的最近秩计算。预热区按 X 坐标排除 |
+
+两个终点按 Tick 采样，首尾存在 Tick 粒度误差。结果目录中的 `report.md` 列出每批时间和阶段分布，`worldgen.json` 记录原始纳秒值、版本及差异，`generation.jfr` 供[离线复算](../../../tools/WorldgenSummary.java)。
+
+## 区分地表变化与后续装饰
+
+常规实验结束后，[快照工具](../../../targets/1.20.1/forge/src/gameTest/java/io/github/tatsukimeng/tickstride/gametest/worldgen/scheduler/TerrainSnapshot.java)按坐标保存 144 个压缩 NBT。逐格比较方块状态，并对照群系、结构、方块实体和高度图。使用相同方块注册表的组合。对照中的方块状态变化按种类和数量列在 `worldgen.json`。
+
+单独运行以下两组，在 `buildSurface` 返回时额外复制每个目标区块的方块状态，记录为 `surface`。这项复制进入测量窗口，性能表采用关闭复制的轮次。
+
+```sh
+./dev benchmark suite worldgen --verify-surface
+# 使用带地表快照的基准目录
+./dev benchmark suite worldgen --verify-surface --reference .local/reports/worldgen-xxxxxx --mode surface
+```
+
+每组从独立新世界重复运行，交替顺序。先比较两次 Forge 自身差异，再看候选是否新增地表、结构或装饰差异。

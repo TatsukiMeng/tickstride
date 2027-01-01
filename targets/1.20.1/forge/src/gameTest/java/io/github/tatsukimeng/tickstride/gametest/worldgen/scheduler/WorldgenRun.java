@@ -1,0 +1,153 @@
+package io.github.tatsukimeng.tickstride.gametest.worldgen.scheduler;
+
+import com.google.gson.Gson;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.concurrent.Executor;
+import jdk.jfr.Event;
+import jdk.jfr.Name;
+import jdk.jfr.Recording;
+import jdk.jfr.StackTrace;
+import net.minecraft.Util;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.GameRules;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.ModList;
+import org.slf4j.LoggerFactory;
+
+public final class WorldgenRun {
+    private static final int SIDE = 6;
+    private static final int BATCHES = 5;
+    private static volatile boolean measuring;
+    private static volatile boolean dispatched;
+    private static final String MODE = System.getProperty("tickstride.scheduler", "forge");
+    private static final boolean DIRECT = MODE.equals("direct") || MODE.equals("both");
+    private static final boolean SURFACE = MODE.equals("surface") || MODE.equals("both");
+
+    public static Executor surfaceExecutor(Executor mailbox) {
+        if (!measuring || !SURFACE) return mailbox;
+        if (!dispatched) dispatched = true;
+        return task -> mailbox.execute(() -> Util.backgroundExecutor().execute(task));
+    }
+
+    private final List<Long> elapsed = new ArrayList<>();
+    private final List<Long> ready = new ArrayList<>();
+    private final Recording recording = new Recording();
+    private int batch;
+    private long start;
+
+    @Name("tickstride.NoiseTask")
+    @StackTrace(false)
+    public static final class NoiseTask extends Event {
+        public boolean release;
+        public long queueNs;
+    }
+
+    public static Executor observe(Executor executor, boolean release) {
+        if (!measuring) return executor;
+        Executor dispatch = release && DIRECT ? Runnable::run : executor;
+        return task -> {
+            NoiseTask sample = new NoiseTask();
+            sample.release = release;
+            sample.begin();
+            long queued = System.nanoTime();
+            dispatch.execute(() -> {
+                sample.queueNs = System.nanoTime() - queued;
+                try {
+                    task.run();
+                } finally {
+                    sample.commit();
+                }
+            });
+        };
+    }
+
+    static boolean isTarget(ChunkPos pos) {
+        int dx = pos.x - 10000;
+        return dx >= 80 && dx < 80 * BATCHES && dx % 80 < SIDE && pos.z >= 10000 && pos.z < 10000 + SIDE;
+    }
+
+    private static List<ChunkPos> targets(int batch) {
+        List<ChunkPos> result = new ArrayList<>();
+        for (int x = 0; x < SIDE; x++) {
+            for (int z = 0; z < SIDE; z++) result.add(new ChunkPos(10000 + 80 * batch + x, 10000 + z));
+        }
+        return result;
+    }
+
+    private List<ChunkPos> current = targets(0);
+
+    @SubscribeEvent
+    public void tick(TickEvent.ServerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || event.getServer().getTickCount() < 20) return;
+        var server = event.getServer();
+        ServerLevel level = server.overworld();
+        if (start == 0) {
+            level.getGameRules().getRule(GameRules.RULE_RANDOMTICKING).set(0, server);
+            level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, server);
+            recording.enable("minecraft.ChunkGeneration");
+            recording.enable(NoiseTask.class);
+            recording.start();
+        } else {
+            for (var pos : current) if (!level.getChunkSource().isPositionTicking(pos.toLong())) return;
+            if (batch > 0 && ready.size() < batch) ready.add(System.nanoTime() - start);
+            // 强加载等级向外两圈仍要求 FULL，等依赖排空后才切换区域。
+            var first = current.get(0);
+            for (int x = -2; x < SIDE + 2; x++)
+                for (int z = -2; z < SIDE + 2; z++)
+                    if (level.getChunkSource().getChunkNow(first.x + x, first.z + z) == null) return;
+            if (batch > 0) elapsed.add(System.nanoTime() - start);
+            if (++batch == BATCHES) {
+                measuring = false;
+                MinecraftForge.EVENT_BUS.unregister(this);
+                try (recording) {
+                    recording.stop();
+                    recording.dump(Path.of("generation.jfr"));
+                    finish(level);
+                } catch (IOException e) {
+                    throw new UncheckedIOException(e);
+                }
+                return;
+            }
+            current = targets(batch);
+            measuring = true;
+        }
+        start = System.nanoTime();
+        for (var pos : current) level.getChunkSource().updateChunkForced(pos, true);
+    }
+
+    private void finish(ServerLevel level) throws IOException {
+        if (SURFACE && !dispatched) throw new IllegalStateException("SURFACE 调度注入未生效");
+        var mods = new TreeMap<String, String>();
+        ModList.get()
+                .getMods()
+                .forEach(mod -> mods.put(mod.getModId(), mod.getVersion().toString()));
+        var differences = new TreeMap<String, Integer>();
+        for (int i = 0; i < BATCHES; i++) {
+            for (var pos : targets(i)) {
+                if (i > 0) TerrainSnapshot.capture(level, pos, differences);
+                level.getChunkSource().updateChunkForced(pos, false);
+            }
+        }
+        record Result(
+                String mode,
+                String seed,
+                List<Long> batchNs,
+                List<Long> readyNs,
+                Map<String, String> mods,
+                Map<String, Integer> differences) {}
+        Files.writeString(
+                Path.of("worldgen.json"),
+                new Gson().toJson(new Result(MODE, Long.toString(level.getSeed()), elapsed, ready, mods, differences)));
+        LoggerFactory.getLogger("tickstride_tests").info("Tickstride 世界生成采样完成");
+    }
+}

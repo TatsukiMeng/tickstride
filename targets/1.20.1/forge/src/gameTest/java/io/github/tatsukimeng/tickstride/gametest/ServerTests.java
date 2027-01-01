@@ -1,6 +1,7 @@
 package io.github.tatsukimeng.tickstride.gametest;
 
 import io.github.tatsukimeng.tickstride.bridge.BatchCounter;
+import io.github.tatsukimeng.tickstride.gametest.worldgen.scheduler.WorldgenRun;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -18,6 +19,7 @@ public final class ServerTests {
     public static boolean started;
 
     public ServerTests() {
+        if (Boolean.getBoolean("tickstride.worldgen")) MinecraftForge.EVENT_BUS.register(new WorldgenRun());
         int ticks = Integer.getInteger("tickstride.ticks", 0);
         if (ticks > 0) {
             MinecraftForge.EVENT_BUS.register(new TickRecorder(ticks, Integer.getInteger("tickstride.warmup", 0)));

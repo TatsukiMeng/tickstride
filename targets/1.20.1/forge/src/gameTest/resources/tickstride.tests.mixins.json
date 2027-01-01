@@ -4,6 +4,6 @@
   "package": "io.github.tatsukimeng.tickstride.gametest.mixin",
   "compatibilityLevel": "JAVA_17",
   "refmap": "tickstride.tests.refmap.json",
-  "server": ["ServerStartupMixin"],
+  "server": ["ServerStartupMixin", "worldgen.NoiseTimingMixin", "worldgen.SurfaceDispatchMixin"],
   "injectors": { "defaultRequire": 1 }
 }

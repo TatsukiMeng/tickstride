@@ -2,6 +2,8 @@
 
 用[生成流程](../../docs/research/modules/worldgen/README.md)定位耗时，再按[组件](../../docs/research/modules/worldgen/compatibility.md)比较单次耗时、调用次数和交付吞吐。[首次采样](probe.md)给出目标区与外围区的分组示例。
 
+[调度实验](scheduler/README.md)自动提交固定区域，统计 NOISE 回调排队并生成方块快照。
+
 ## 建立可比负载
 
 1. 以 Minecraft 1.20.1、Forge 47.4.32 独立服为首个目标。固定种子、生成器、维度、结构开关、数据包、JDK、堆、CPU 配额、视距与模拟距离。记录系统、硬件、实际后台并行度、模组版本与配置差异。只在独立世界操作。
