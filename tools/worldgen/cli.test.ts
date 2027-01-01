@@ -82,16 +82,23 @@ echo 'All dimensions are saved'`,
       (await Bun.file(join(root, "queue.json")).json()).progress as Progress;
     const partial = await progress();
     expect(partial.complete).toHaveLength(1);
-    expect(partial.failure).toContain("未命中 cells");
+    expect(partial.failure).toContain("B 组 四批测量未命中 cells");
+    const spawn = (await readdir(root)).find((name) => name.startsWith("spawn-"))!;
+    const cost = await Bun.file(join(root, spawn, "cost.json")).json();
+    expect(cost.totalMs).toBeGreaterThan(0);
+    expect(partial.elapsedSeconds!).toBeGreaterThan(cost.totalMs / 1000);
     expect(run("status", root)).toContain("已完成 1/2");
+    expect(run("resume", root, "--plan")).toContain("按完整对估算剩余");
     await Bun.write(file("targets/test/forge/probe.jar"), "new");
     expect(run("resume", root)).toContain("已完成 2/2");
     expect((await progress()).complete[0]).toEqual(partial.complete[0]);
+    expect((await progress()).elapsedSeconds!).toBeGreaterThan(partial.elapsedSeconds!);
     expect(run("resume", root)).toContain("需启动 0 次");
     expect(await Bun.file(file("builds")).text()).toBe("x");
     expect(await Bun.file(file("order")).text()).toBe("SABBBA");
     const report = await Bun.file(join(root, "report.md")).text();
     expect(report).toContain("| 2 | BA |");
+    expect(report).toContain("占队列用时");
     expect(report).toContain("命中 cells");
     expect(report).not.toContain("未命中");
   } finally {

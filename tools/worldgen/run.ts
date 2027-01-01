@@ -108,17 +108,30 @@ function jvm(input: Scenario) {
   return [java, "-Xms1G", input.pack ? "-Xmx9G" : "-Xmx4G"];
 }
 
+async function recordCost(
+  dir: string,
+  start: number,
+  phases: Awaited<ReturnType<typeof runServer>>,
+) {
+  const cost = { ...phases, totalMs: performance.now() - start };
+  await Bun.write(join(dir, "cost.json"), JSON.stringify(cost));
+  return cost.totalMs / 1000;
+}
+
 export async function prepareSpawn(
   root: string,
   server: Installation,
   input: Scenario,
   signal: AbortSignal,
 ) {
+  const start = performance.now();
   const dir = await mkdtemp(join(root, "spawn-"));
   await setup(dir, server, input);
   await requirePower();
   console.log("准备出生区 " + dir);
-  await runServer(dir, [...jvm(input), server.launch, "--nogui"], signal, 0, true);
+  const phases = await runServer(dir, [...jvm(input), server.launch, "--nogui"], signal, 0, true);
+  const seconds = await recordCost(dir, start, phases);
+  console.log("出生区已保存，用时 " + seconds.toFixed(1) + " 秒");
   return join(dir, "world");
 }
 
@@ -186,15 +199,14 @@ export async function runWorldgen(
     : await invoke([java, "tools/WorldgenSummary.java", join(dir, "generation.jfr")]);
   const report = worldgenReport(run, metrics, !!input.reference, input.verify);
   await Bun.write(join(dir, "report.md"), report + "\n");
-  const cost = { ...phases, totalMs: performance.now() - start };
-  await Bun.write(join(dir, "cost.json"), JSON.stringify(cost));
+  const seconds = await recordCost(dir, start, phases);
   checkHits(run, dir);
   const sum = (ns: number[]) => ns.reduce((a, b) => a + b, 0) / 1e9;
   return {
     dir,
     ready: sum(run.readyNs),
     full: sum(run.batchNs),
-    seconds: cost.totalMs / 1000,
+    seconds,
     ...(run.evidence && { evidence: run.evidence }),
   };
 }

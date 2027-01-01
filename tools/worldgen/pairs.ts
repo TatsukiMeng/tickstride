@@ -9,6 +9,7 @@ export type Comparison = Record<Group, Scenario>;
 export type Progress = {
   goal: number;
   complete: Pair[];
+  elapsedSeconds?: number;
   current?: Group | "spawn";
   started?: string;
   failure?: string;
@@ -90,10 +91,22 @@ const median = (xs: number[]) => {
 };
 const change = (a: number, b: number) => 100 * (b / a - 1);
 const pct = (n: number) => n.toFixed(2) + "%";
-export function summary(pairs: Pair[], groups?: Comparison) {
+const pairedSeconds = (pairs: Pair[]) =>
+  pairs.reduce((n, pair) => n + pair.A.seconds + pair.B.seconds, 0);
+
+export const elapsed = (p: Progress) => p.elapsedSeconds ?? pairedSeconds(p.complete);
+
+export function summary(pairs: Pair[], groups?: Comparison, elapsedSeconds?: number) {
   if (!pairs.length) return "没有完整对照";
   const lines = ["# 世界生成独立进程对照"];
   if (groups) lines.push("", ...inputs(groups).map((line) => "- " + line));
+  if (elapsedSeconds) {
+    const full = pairs.reduce((n, pair) => n + pair.A.full + pair.B.full, 0);
+    lines.push(
+      "",
+      `队列累计 ${elapsedSeconds.toFixed(1)} s，完整配对用时 ${pairedSeconds(pairs).toFixed(1)} s。其中 FULL 计时合计 ${full.toFixed(3)} s，占队列用时的 ${pct((100 * full) / elapsedSeconds)}。`,
+    );
+  }
   for (const group of ["A", "B"] as const) {
     const evidence = new Set(pairs.map((pair) => describeEvidence(pair[group].evidence)));
     for (const detail of evidence)
@@ -127,22 +140,25 @@ export function summary(pairs: Pair[], groups?: Comparison) {
   return lines.join("\n");
 }
 
+export function estimate(complete: Pair[], goal: number, current?: Progress["current"]) {
+  if (!complete.length || goal <= complete.length) return "";
+  const [first, second] = order(complete.length);
+  let seconds = pairedSeconds(complete) * (goal - complete.length);
+  if (current === second) seconds -= complete.reduce((n, pair) => n + pair[first].seconds, 0);
+  return "按完整对估算剩余 " + Math.round(seconds / complete.length) + " 秒";
+}
+
 export function status(p: Progress) {
   const { complete, current, goal } = p;
-  const seconds = complete.reduce((n, pair) => n + pair.A.seconds + pair.B.seconds, 0);
+  const seconds = elapsed(p);
   const next = complete.length < goal ? order(complete.length)[0] : undefined;
   const active = current
     ? "，正在执行 " + current + "，开始于 " + p.started
     : next
       ? "，下次从 " + next + " 开始"
       : "";
-  const eta =
-    seconds && next
-      ? "，按完整对估算剩余 " +
-        Math.round((seconds / complete.length) * (goal - complete.length)) +
-        " 秒"
-      : "";
-  return `已完成 ${complete.length}/${goal} 对，用时 ${seconds.toFixed(1)} 秒${active}${eta}${p.failure ? "\n上次停止原因 " + p.failure : ""}`;
+  const eta = estimate(complete, goal, current);
+  return `已完成 ${complete.length}/${goal} 对，累计 ${seconds.toFixed(1)} 秒${active}${eta ? "，" + eta : ""}${p.failure ? "\n上次停止原因 " + p.failure : ""}`;
 }
 
 // 只发布完整对。中断时保留各自原始目录，下次重新执行被打断的这一对。
@@ -169,9 +185,9 @@ export async function measurePairs(
       await save();
     }
   } catch (error) {
+    p.failure = (p.current ? p.current + " 组 " : "") + (error as Error).message;
     delete p.current;
     delete p.started;
-    p.failure = (error as Error).message;
     await save();
     throw error;
   }

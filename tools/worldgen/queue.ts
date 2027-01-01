@@ -5,6 +5,8 @@ import { buildProbe, exclusive, reports, requirePower } from "./host";
 import {
   comparison,
   describe,
+  elapsed,
+  estimate,
   measurePairs,
   requestedCount,
   status,
@@ -57,13 +59,19 @@ export async function freeze(
   return { groups, server, probe: frozenProbe };
 }
 
-async function execute(root: string, job: Job, signal: AbortSignal) {
+function report({ progress, groups }: Job) {
+  return summary(progress.complete, groups, progress.elapsedSeconds);
+}
+
+async function execute(root: string, job: Job, signal: AbortSignal, start: number) {
   const { groups, progress, runtime } = job;
+  const previous = elapsed(progress);
   const save = async () => {
+    progress.elapsedSeconds = previous + (performance.now() - start) / 1000;
     await persist(root, job);
     console.log(status(progress));
     if (!progress.current && progress.complete.length) {
-      await Bun.write(join(root, "report.md"), summary(progress.complete, groups) + "\n");
+      await Bun.write(join(root, "report.md"), report(job) + "\n");
     }
   };
   if (job.reuse && !runtime.snapshot) {
@@ -74,7 +82,7 @@ async function execute(root: string, job: Job, signal: AbortSignal) {
     try {
       runtime.snapshot = await prepareSpawn(root, runtime.installation, groups.A, signal);
     } catch (error) {
-      progress.failure = (error as Error).message;
+      progress.failure = "准备出生区 " + (error as Error).message;
       throw error;
     } finally {
       delete progress.current;
@@ -93,7 +101,7 @@ async function execute(root: string, job: Job, signal: AbortSignal) {
     },
     save,
   );
-  console.log(summary(progress.complete, groups));
+  console.log(report(job));
 }
 
 export async function pair(args: string[], signal: AbortSignal) {
@@ -101,6 +109,7 @@ export async function pair(args: string[], signal: AbortSignal) {
   console.log(describe(groups, goal, reuse));
   if (plan) return;
   await exclusive(async () => {
+    const start = performance.now();
     const server = await installation(groups.A.pack);
     const probe = await buildProbe(signal);
     await requirePower();
@@ -117,8 +126,7 @@ export async function pair(args: string[], signal: AbortSignal) {
       },
       progress: { goal, complete: [] },
     };
-    await persist(root, job);
-    await execute(root, job, signal);
+    await execute(root, job, signal, start);
   });
 }
 
@@ -135,7 +143,7 @@ export async function resume(args: string[], signal: AbortSignal, readonly: bool
   const view = await read();
   if (readonly) {
     console.log(status(view.progress));
-    console.log(summary(view.progress.complete, view.groups));
+    console.log(report(view));
     return;
   }
   const goal = values.pairs === undefined ? view.progress.goal : requestedCount(values.pairs);
@@ -148,8 +156,11 @@ export async function resume(args: string[], signal: AbortSignal, readonly: bool
       view.progress.complete.length,
     ),
   );
+  const eta = estimate(view.progress.complete, goal);
+  if (eta) console.log(eta);
   if (values.plan || goal === view.progress.complete.length) return;
   await exclusive(async () => {
+    const start = performance.now();
     const job = await read();
     if (goal <= job.progress.complete.length) return;
     await requirePower();
@@ -158,6 +169,6 @@ export async function resume(args: string[], signal: AbortSignal, readonly: bool
     for (const k of ["target", "cpu", "cores", "memory", "arch", "os", "java"] as const)
       if (now[k] !== environment[k]) throw Error("实验环境已改变，请新建对照。变化项 " + k);
     job.progress.goal = goal;
-    await execute(root, job, signal);
+    await execute(root, job, signal, start);
   });
 }

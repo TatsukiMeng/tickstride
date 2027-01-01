@@ -79,6 +79,18 @@ test("配对报告同时保留两侧的有效设置和实际命中", () => {
   expect(report.match(/未采集 air/g)).toHaveLength(1);
 });
 
+test("区分累计执行和有效计时，按下一组扣除本对已完成的时间", () => {
+  const A = { dir: "a", ready: 4, full: 5, seconds: 30 };
+  const B = { dir: "b", ready: 6, full: 7, seconds: 50 };
+  const progress: Progress = { goal: 3, complete: [{ A, B }], elapsedSeconds: 100 };
+  expect(status(progress)).toContain("累计 100.0 秒");
+  expect(status(progress)).toContain("估算剩余 160 秒");
+  expect(status({ ...progress, current: "A" })).toContain("估算剩余 110 秒");
+  const report = summary(progress.complete, undefined, progress.elapsedSeconds);
+  expect(report).toContain("完整配对用时 80.0 s");
+  expect(report).toContain("FULL 计时合计 12.000 s，占队列用时的 12.00%");
+});
+
 test("冻结两侧同名配置，复用同一 JAR，写入源目录不会改变实验", async () => {
   const dir = await mkdtemp(join(tmpdir(), "pair-"));
   try {
