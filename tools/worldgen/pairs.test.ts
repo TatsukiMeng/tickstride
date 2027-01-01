@@ -19,6 +19,9 @@ test("先解析真实开关和世界输入，避免无效启动", () => {
   expect(() => comparison(["--vs", "--audit"])).toThrow("冲突");
   expect(() => comparison(["--vs", "--seed", "2"])).toThrow("种子");
   expect(() => comparison(["--pairs", "-1", "--vs", "--sky"])).toThrow("正整数");
+  expect(() => comparison(["--pairs", "1e2", "--vs", "--sky"])).toThrow("正整数");
+  expect(() => comparison(["--pairs", "--vs", "--sky"])).toThrow("正整数");
+  expect(comparison(["--pairs=3", "--vs", "--sky"]).goal).toBe(3);
   expect(() => comparison(["--vs", "--pack", "example"])).toThrow("整合包");
   expect(() => comparison(["--reuse", "--vs", "mod.jar"])).toThrow("复用出生区");
 });

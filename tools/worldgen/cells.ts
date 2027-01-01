@@ -8,12 +8,14 @@ import { fatalGeneration, installation, provenance, setup } from "./run";
 
 const port = 5006;
 const kernel = "io.github.tatsukimeng.tickstride.bench.CellInterpolation";
-const state = join(reports, "cells-" + target.split("/").slice(-2).join("-") + ".txt");
+const prefix = join(reports, "cells-" + target.split("/").slice(-2).join("-"));
+const state = prefix + ".txt";
+const latest = prefix + "-input.txt";
 const usage =
   "用法：./dev benchmark cells {start|status|capture|compare|reload|stop|replay [文件]|micro [文件]|list}";
 
-async function current() {
-  const file = Bun.file(state);
+async function current(path: string) {
+  const file = Bun.file(path);
   return (await file.exists()) ? (await file.text()).trim() : undefined;
 }
 
@@ -26,7 +28,7 @@ async function core(task: string, signal: AbortSignal, ...args: string[]) {
 }
 
 async function start(signal: AbortSignal) {
-  const previous = await current();
+  const previous = await current(state);
   if (previous && new Console(previous).active()) throw Error("组件服已运行 " + previous);
   const forge = await installation();
   const probe = await buildProbe(signal);
@@ -53,8 +55,7 @@ async function start(signal: AbortSignal) {
 
 async function offline(command: string, path: string | undefined, signal: AbortSignal) {
   if (command === "list") return core("microCells", signal);
-  const dir = await current();
-  const input = path ? resolve(path) : dir && join(dir, "cells.bin");
+  const input = path ? resolve(path) : await current(latest);
   if (!input || !(await Bun.file(input).exists()))
     throw Error("未找到插值输入，请指定 cells.bin 或先在组件服执行 capture");
   if (command === "replay") return core("replayCells", signal, "-PcellInput=" + input);
@@ -84,12 +85,12 @@ async function main([command, path, ...rest]: string[]) {
   if (command === "micro") return exclusive(() => offline(command, path, signal));
   if (command === "start") return exclusive(() => start(signal));
   if (!["status", "stop", "capture", "compare", "reload"].includes(command)) throw Error(usage);
-  const dir = await current();
+  const dir = await current(state);
   const server = dir && new Console(dir);
   if (command === "status") {
     console.log(server && server.active() ? "组件服运行中 " + dir : "组件服已停止");
-    if (dir && (await Bun.file(join(dir, "cells.bin")).exists()))
-      console.log(join(dir, "cells.bin"));
+    const input = await current(latest);
+    if (input && (await Bun.file(input).exists())) console.log("最近采集 " + input);
     return;
   }
   if (command === "stop") {
@@ -113,7 +114,11 @@ async function main([command, path, ...rest]: string[]) {
     const lines = output.split("\n").filter((line) => line.includes("Tickstride 插值"));
     if (lines.some((line) => line.includes("插值失败"))) throw Error(lines.join("\n"));
     console.log(lines.join("\n"));
-    if (command === "capture") console.log(join(dir, "cells.bin"));
+    if (command === "capture") {
+      const input = join(dir, "cells.bin");
+      await Bun.write(latest, input);
+      console.log(input);
+    }
   });
 }
 

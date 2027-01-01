@@ -94,9 +94,12 @@ export async function runServer(
     throw error;
   }
   const completed = performance.now();
-  await server.stopOwned(90000);
+  const stopOffset = Bun.file(server.log).size;
+  const exit = await server.stopOwned(90000);
   signal.throwIfAborted();
-  if (!(await Bun.file(server.log).text()).includes("All dimensions are saved"))
+  if (exit !== 0) throw Error(`实验进程异常退出（${exit}），请检查 ${server.log}`);
+  const shutdown = await Bun.file(server.log).slice(stopOffset).text();
+  if (!shutdown.includes("All dimensions are saved"))
     throw Error("未确认保存完成，请检查 " + server.log);
   return { startupMs: ready - started, stopMs: performance.now() - completed };
 }

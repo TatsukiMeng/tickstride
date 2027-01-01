@@ -26,7 +26,7 @@ compare 在同一进程用相同输入运行原版 Mth.lerp3 和批量实现。�
 ./dev benchmark cells micro
 ```
 
-replay 和 micro 可追加指定的 cells.bin 路径，默认使用本目标组件服的输入。replay 检查每个单元的 128 个 double，差异按从零开始的样本号和位置报告。list 只列出 JMH 方法。micro 单独启动 JMH，标量和批量各一个独立 JVM，每个进程先在计时外读文件并核对，预热三次、测量五次，每次 300 ms，单位为微秒每整组。环境和 jmh.json 放在 `.local/reports/micro-cells-*/`。
+replay 和 micro 可追加指定的 cells.bin 路径，默认使用本目标最近一次成功采集的文件。重启组件服后仍可离线使用这份输入。游戏内 compare 使用本次进程采集的数据。replay 检查每个单元的 128 个 double，差异按从零开始的样本号和位置报告。list 只列出 JMH 方法。micro 单独启动 JMH，标量和批量各一个独立 JVM，每个进程先在计时外读文件并核对，预热三次、测量五次，每次 300 ms，单位为微秒每整组。环境和 jmh.json 放在 `.local/reports/micro-cells-*/`。
 
 改计算方法先 replay，通过后按需 micro。涉及游戏调用时用 compare，确定有价值后再测整批。输入格式见[插值回放约定](../../docs/specs/worldgen/0007-cell-replay.md)。Mac 使用电池时可回放、查看状态和停服。
 

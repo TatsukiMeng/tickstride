@@ -20,7 +20,8 @@ export function order(index: number): [Group, Group] {
 
 export function requestedCount(value: string) {
   const count = Number(value);
-  if (!Number.isSafeInteger(count) || count < 1) throw Error("--pairs 需要正整数");
+  if (!/^\d+$/.test(value) || !Number.isSafeInteger(count) || count < 1)
+    throw Error("--pairs 需要正整数");
   return count;
 }
 

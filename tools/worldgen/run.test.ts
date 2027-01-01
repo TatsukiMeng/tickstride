@@ -163,9 +163,26 @@ test("取消采样保留已保存世界，未确认保存不能算成功", () =>
     setTimeout(() => ctrl.abort(Error("取消测量")), 250);
     await expect(task).rejects.toThrow("取消测量");
     expect(new Console(dir).active()).toBe(false);
-    const noSave = ["sh", "-c", ready + "; echo 'Tickstride 世界生成采样完成'; read -r stop"];
+    const noSave = [
+      "sh",
+      "-c",
+      ready + "; echo 'All dimensions are saved'; echo 'Tickstride 世界生成采样完成'; read -r stop",
+    ];
     await expect(runServer(dir, noSave, new AbortController().signal, 1000)).rejects.toThrow(
       "未确认保存",
+    );
+  }));
+
+test("停服写出保存日志后异常退出的进程不能计入样本", () =>
+  temporary(async (dir) => {
+    const fail = [
+      "sh",
+      "-c",
+      ready +
+        "; echo 'Tickstride 世界生成采样完成'; read -r stop; echo 'All dimensions are saved'; exit 7",
+    ];
+    await expect(runServer(dir, fail, new AbortController().signal, 1000)).rejects.toThrow(
+      "异常退出（7）",
     );
   }));
 

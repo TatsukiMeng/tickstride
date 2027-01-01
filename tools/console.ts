@@ -105,9 +105,10 @@ export class Console {
   }
   async stopOwned(timeout: number) {
     const child = this.child;
-    if (!child || child.exitCode !== null || child.signalCode !== null) return;
+    if (!child) return;
     try {
-      await this.stop(timeout);
+      if (child.exitCode === null && child.signalCode === null) await this.stop(timeout);
+      return child.signalCode ?? child.exitCode;
     } catch (error) {
       // 区块生成异常会使服务端无法处理 stop。只终止由本次调用持有的子进程。
       if (child.exitCode === null && child.signalCode === null) {
