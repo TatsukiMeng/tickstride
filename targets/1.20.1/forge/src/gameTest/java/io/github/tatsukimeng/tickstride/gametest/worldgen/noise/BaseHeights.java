@@ -51,6 +51,11 @@ public final class BaseHeights {
         hits.increment();
     }
 
+    public static void reset() {
+        queries.reset();
+        hits.reset();
+    }
+
     public static String result() {
         return "选址高度查询 " + queries.sum() + " 次，核对命中 " + hits.sum() + " 次";
     }

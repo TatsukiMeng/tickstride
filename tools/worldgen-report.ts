@@ -1,5 +1,9 @@
 export type WorldgenResult = {
   mode?: string;
+  timing?: boolean;
+  warmupNs?: number;
+  warmupSurface?: boolean;
+  measuredSurface?: boolean;
   experiments?: string[];
   aquifer?: string;
   checkedAir?: number;
@@ -29,6 +33,24 @@ export function worldgenReport(
       (n, i) => `| ${i + 1} | ${(run.readyNs[i] / 1e9).toFixed(3)} | ${(n / 1e9).toFixed(3)} |`,
     ),
   ];
+  if (run.warmupNs !== undefined) {
+    const surface =
+      run.warmupSurface || run.measuredSurface
+        ? "，地表并行命中（预热 / 测量）" +
+          (run.warmupSurface ? "是" : "否") +
+          " / " +
+          (run.measuredSurface ? "是" : "否")
+        : "";
+    rows.push(
+      "",
+      (run.timing ? "纯计时" : "诊断") +
+        "，首批预热 " +
+        total([run.warmupNs]) +
+        " s" +
+        surface +
+        "。",
+    );
+  }
   if (run.experiments?.length) rows.push("", "实验项 " + run.experiments.join("，") + "。");
   if (run.aquifer === "check") rows.push("", `已逐点核对含水层空气判定 ${run.checkedAir} 次。`);
   if (run.aquifer === "air") rows.push("", "已启用含水层高空短路。");
@@ -59,9 +81,8 @@ export function worldgenReport(
           .map(([k, n]) => "- `" + k.slice(6) + "` " + n),
       );
   }
+  if (metrics) rows.push("", metrics);
   rows.push(
-    "",
-    metrics,
     "",
     "## 加载版本",
     "",

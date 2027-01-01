@@ -44,7 +44,7 @@ abstract class FeatureScheduleMixin {
             ThreadedLevelLightEngine light,
             Function<ChunkAccess, CompletableFuture<Either<ChunkAccess, ChunkHolder.ChunkLoadingFailure>>> full,
             List<ChunkAccess> area) {
-        if (WorldgenRun.measuring()
+        if (WorldgenRun.active()
                 && (status == ChunkStatus.FEATURES
                         || status == ChunkStatus.INITIALIZE_LIGHT
                         || status == ChunkStatus.LIGHT)) {

@@ -27,6 +27,11 @@ public final class ColumnDensity {
         if (NoiseAudit.ENABLED) values.add(8);
     }
 
+    public static void reset() {
+        columns.reset();
+        values.reset();
+    }
+
     public static String result() {
         return "列查询 " + columns.sum() + " 次，核对密度 " + values.sum() + " 个";
     }

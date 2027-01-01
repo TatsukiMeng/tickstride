@@ -46,7 +46,7 @@ abstract class BaseHeightMixin {
             int z,
             MutableObject<NoiseColumn> output,
             Predicate<BlockState> stop) {
-        if (!WorldgenRun.measuring() || generator.getClass() != NoiseBasedChunkGenerator.class)
+        if (!WorldgenRun.active() || generator.getClass() != NoiseBasedChunkGenerator.class)
             return tickstride$original(bounds, random, x, z, output, stop);
         OptionalInt cached = tickstride$heights.find(x, z, bounds, random, stop);
         if (cached != null && !NoiseAudit.ENABLED) return cached;

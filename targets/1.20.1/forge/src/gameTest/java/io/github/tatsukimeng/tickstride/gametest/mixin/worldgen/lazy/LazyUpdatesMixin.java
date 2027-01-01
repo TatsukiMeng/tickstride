@@ -26,7 +26,7 @@ abstract class LazyUpdatesMixin implements LazyRead {
 
     @Inject(method = "forChunk", at = @At("RETURN"))
     private static void tickstride$enable(CallbackInfoReturnable<NoiseChunk> ci) {
-        ((LazyUpdatesMixin) (Object) ci.getReturnValue()).tickstride$enabled = WorldgenRun.measuring();
+        ((LazyUpdatesMixin) (Object) ci.getReturnValue()).tickstride$enabled = WorldgenRun.active();
     }
 
     @Redirect(

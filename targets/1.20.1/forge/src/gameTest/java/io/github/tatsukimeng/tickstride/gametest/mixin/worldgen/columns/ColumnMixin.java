@@ -30,7 +30,7 @@ abstract class ColumnMixin {
             int z,
             MutableObject<NoiseColumn> output,
             Predicate<BlockState> stop) {
-        if (WorldgenRun.measuring()) ((ColumnDensity.Owner) noise).tickstride$column(x, z);
+        if (WorldgenRun.active()) ((ColumnDensity.Owner) noise).tickstride$column(x, z);
         noise.initializeForFirstCellX();
     }
 }

@@ -32,6 +32,12 @@ public final class NoiseAudit {
         reads.increment();
     }
 
+    public static void reset() {
+        reads.reset();
+        edges.reset();
+        hits.reset();
+    }
+
     public static String reads() {
         return "逐点核对插值 " + reads.sum() + " 次";
     }

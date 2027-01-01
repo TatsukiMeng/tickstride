@@ -58,7 +58,7 @@ abstract class EdgeSliceMixin {
             Blender blender,
             CallbackInfo ci) {
         tickstride$single = cells == 1 && Boolean.getBoolean("tickstride.columns");
-        if (WorldgenRun.measuring()
+        if (WorldgenRun.active()
                 && (cells == 4 || tickstride$single)
                 && noise.getCellWidth() == 4
                 && noise.getCellHeight() == 8

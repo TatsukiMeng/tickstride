@@ -42,7 +42,15 @@ import org.slf4j.LoggerFactory;
 public final class WorldgenRun {
     private static final int SIDE = 6;
     private static final int BATCHES = 5;
-    private static volatile boolean measuring;
+
+    private enum Phase {
+        IDLE,
+        WARMUP,
+        MEASURE
+    }
+
+    private static volatile Phase phase = Phase.IDLE;
+    private static final boolean TIMING = Boolean.getBoolean("tickstride.timing");
     private static volatile boolean dispatched;
     private static final String MODE = System.getProperty("tickstride.scheduler", "forge");
     private static final String AQUIFER = System.getProperty("tickstride.aquifer", "vanilla");
@@ -76,12 +84,16 @@ public final class WorldgenRun {
         }
     }
 
+    public static boolean active() {
+        return phase != Phase.IDLE;
+    }
+
     public static boolean measuring() {
-        return measuring;
+        return phase == Phase.MEASURE;
     }
 
     public static boolean air() {
-        return AIR && measuring;
+        return AIR && active();
     }
 
     public static void checkedAir(int count) {
@@ -89,7 +101,7 @@ public final class WorldgenRun {
     }
 
     public static boolean layers() {
-        return LAYERS && measuring;
+        return LAYERS && active();
     }
 
     public static void usedLayers() {
@@ -109,8 +121,9 @@ public final class WorldgenRun {
     }
 
     public static Executor stageExecutor(Executor mailbox, boolean carving) {
-        if (!measuring) return mailbox;
+        if (!active()) return mailbox;
         Executor dispatch = carving ? carvingExecutor(mailbox) : surfaceExecutor(mailbox);
+        if (TIMING || !measuring()) return dispatch;
         return task -> {
             StageQueue sample = new StageQueue();
             sample.carving = carving;
@@ -137,7 +150,9 @@ public final class WorldgenRun {
 
     private final List<Long> elapsed = new ArrayList<>();
     private final List<Long> ready = new ArrayList<>();
-    private final Recording recording = new Recording();
+    private final Recording recording = TIMING ? null : new Recording();
+    private long warmupNs;
+    private boolean warmupSurface;
     private int batch;
     private long start;
 
@@ -149,8 +164,9 @@ public final class WorldgenRun {
     }
 
     public static Executor observe(Executor executor, boolean release) {
-        if (!measuring) return executor;
+        if (!active()) return executor;
         Executor dispatch = release && DIRECT ? Runnable::run : executor;
+        if (TIMING || !measuring()) return dispatch;
         return task -> {
             NoiseTask sample = new NoiseTask();
             sample.release = release;
@@ -190,15 +206,7 @@ public final class WorldgenRun {
         if (start == 0) {
             level.getGameRules().getRule(GameRules.RULE_RANDOMTICKING).set(0, server);
             level.getGameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false, server);
-            recording.enable("minecraft.ChunkGeneration");
-            recording.enable(NoiseTask.class);
-            recording.enable(StageQueue.class);
-            if (Boolean.getBoolean("tickstride.detail")) {
-                recording.enable("tickstride.Decoration");
-                recording.enable("tickstride.Placement");
-                recording.enable("tickstride.Fill");
-            }
-            recording.start();
+            phase = Phase.WARMUP;
         } else {
             for (var pos : current) if (!level.getChunkSource().isPositionTicking(pos.toLong())) return;
             if (batch > 0 && ready.size() < batch) ready.add(System.nanoTime() - start);
@@ -208,12 +216,17 @@ public final class WorldgenRun {
                 for (int z = -2; z < SIDE + 2; z++)
                     if (level.getChunkSource().getChunkNow(first.x + x, first.z + z) == null) return;
             if (batch > 0) elapsed.add(System.nanoTime() - start);
+            if (batch == 0) beginMeasurement();
             if (++batch == BATCHES) {
-                measuring = false;
+                phase = Phase.IDLE;
                 MinecraftForge.EVENT_BUS.unregister(this);
-                try (recording) {
-                    recording.stop();
-                    recording.dump(Path.of("generation.jfr"));
+                try {
+                    if (recording != null) {
+                        try (recording) {
+                            recording.stop();
+                            recording.dump(Path.of("generation.jfr"));
+                        }
+                    }
                     finish(level);
                 } catch (IOException e) {
                     throw new UncheckedIOException(e);
@@ -221,10 +234,37 @@ public final class WorldgenRun {
                 return;
             }
             current = targets(batch);
-            measuring = true;
         }
         start = System.nanoTime();
         for (var pos : current) level.getChunkSource().updateChunkForced(pos, true);
+    }
+
+    private void beginMeasurement() {
+        warmupNs = System.nanoTime() - start;
+        warmupSurface = dispatched;
+        dispatched = false;
+        usedLayers = false;
+        checkedAirCount.reset();
+        // 预热区域已达 FULL。清掉预热计数，保留缓存。
+        if (Boolean.getBoolean("tickstride.sky")) SkyLimit.reset();
+        if (NoiseAudit.ENABLED) {
+            NoiseAudit.reset();
+            CellDensity.reset();
+            ColumnDensity.reset();
+            BaseHeights.reset();
+        }
+        if (recording != null) {
+            recording.enable("minecraft.ChunkGeneration");
+            recording.enable(NoiseTask.class);
+            recording.enable(StageQueue.class);
+            if (Boolean.getBoolean("tickstride.detail")) {
+                recording.enable("tickstride.Decoration");
+                recording.enable("tickstride.Placement");
+                recording.enable("tickstride.Fill");
+            }
+            recording.start();
+        }
+        phase = Phase.MEASURE;
     }
 
     private void finish(ServerLevel level) throws IOException {
@@ -238,7 +278,7 @@ public final class WorldgenRun {
         var differences = new TreeMap<String, Integer>();
         for (int i = 0; i < BATCHES; i++) {
             for (var pos : targets(i)) {
-                if (i > 0) TerrainSnapshot.capture(level, pos, differences);
+                if (!TIMING && i > 0) TerrainSnapshot.capture(level, pos, differences);
                 level.getChunkSource().updateChunkForced(pos, false);
             }
         }
@@ -298,6 +338,10 @@ public final class WorldgenRun {
             if (NoiseAudit.ENABLED) experiments.add(BranchPlacement.result());
         }
         record Result(
+                boolean timing,
+                long warmupNs,
+                boolean warmupSurface,
+                boolean measuredSurface,
                 String mode,
                 List<String> experiments,
                 String aquifer,
@@ -314,6 +358,10 @@ public final class WorldgenRun {
                 Path.of("worldgen.json"),
                 new Gson()
                         .toJson(new Result(
+                                TIMING,
+                                warmupNs,
+                                warmupSurface,
+                                dispatched,
                                 MODE,
                                 experiments,
                                 AQUIFER,

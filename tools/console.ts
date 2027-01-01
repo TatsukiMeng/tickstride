@@ -1,4 +1,6 @@
-import { spawn } from "node:child_process";
+import { spawn, type ChildProcess } from "node:child_process";
+import { once } from "node:events";
+import { StringDecoder } from "node:string_decoder";
 import {
   closeSync,
   constants,
@@ -23,10 +25,14 @@ function send(pipe: string, command: string) {
 }
 
 export class Console {
+  private child?: ChildProcess;
   readonly pipe: string;
   readonly log: string;
   readonly state: string;
-  constructor(readonly dir: string) {
+  constructor(
+    readonly dir: string,
+    private readonly failure?: RegExp,
+  ) {
     this.pipe = resolve(dir, "stdin");
     this.log = resolve(dir, "console.log");
     this.state = resolve(dir, "launcher.pid");
@@ -57,6 +63,7 @@ export class Console {
     });
     closeSync(input);
     closeSync(log);
+    this.child = child;
     child.unref();
     await Bun.write(this.state, String(child.pid));
     await this.waitFor(/Done \([^)]+\)!/, 0, 300000, signal);
@@ -65,6 +72,7 @@ export class Console {
     const end = Date.now() + timeout;
     const fd = openSync(this.log, "r");
     let output = "";
+    const decoder = new StringDecoder("utf8");
     const chunk = Buffer.alloc(16384);
     try {
       while (Date.now() < end) {
@@ -72,7 +80,10 @@ export class Console {
         const n = readSync(fd, chunk, 0, chunk.length, offset);
         if (n) {
           offset += n;
-          output += chunk.toString("utf8", 0, n);
+          output += decoder.write(chunk.subarray(0, n));
+          const error = this.failure?.exec(output);
+          if (error)
+            throw Error(output.slice(error.index, error.index + 900).trim() + "\n日志 " + this.log);
           if (pattern.test(output)) return output;
           continue;
         }
@@ -92,10 +103,24 @@ export class Console {
     send(this.pipe, command);
     return await this.waitFor(match, offset, 10000);
   }
-  async stop() {
+  async stopOwned(timeout: number) {
+    const child = this.child;
+    if (!child || child.exitCode !== null || child.signalCode !== null) return;
+    try {
+      await this.stop(timeout);
+    } catch (error) {
+      // 区块生成异常会使服务端无法处理 stop。只终止由本次调用持有的子进程。
+      if (child.exitCode === null && child.signalCode === null) {
+        const exited = once(child, "exit");
+        if (child.kill("SIGKILL")) await exited;
+      }
+      throw error;
+    }
+  }
+  async stop(timeout = 90000) {
     if (!this.active()) return;
     send(this.pipe, "stop");
-    const end = Date.now() + 90000;
+    const end = Date.now() + timeout;
     while (this.active() && Date.now() < end) await Bun.sleep(250);
     if (this.active()) throw Error("服务端仍在运行，请查看 " + this.log);
   }

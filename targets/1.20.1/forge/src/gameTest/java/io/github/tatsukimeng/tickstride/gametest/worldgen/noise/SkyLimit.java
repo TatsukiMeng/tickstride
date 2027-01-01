@@ -114,6 +114,12 @@ public final class SkyLimit implements DensityFunction.ContextProvider {
         checked.add(values.length);
     }
 
+    public static void reset() {
+        chunks.reset();
+        skipped.reset();
+        checked.reset();
+    }
+
     public static String result() {
         if (NoiseAudit.ENABLED && skipped.sum() != checked.sum())
             throw new IllegalStateException("高空核对数不同 " + skipped.sum() + " / " + checked.sum());

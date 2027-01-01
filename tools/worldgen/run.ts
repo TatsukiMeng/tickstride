@@ -1,0 +1,181 @@
+import { copyFile, cp, mkdir, mkdtemp, symlink } from "node:fs/promises";
+import { constants, existsSync } from "node:fs";
+import { basename, join, resolve } from "node:path";
+import { Console } from "../console";
+import { forgeArgs, forgeArguments } from "../forge";
+import { invoke, machine } from "../recording";
+import { worldgenReport, type WorldgenResult } from "../worldgen-report";
+import { java, reports, requirePower, target } from "./host";
+import type { Scenario } from "./options";
+
+export const fatalGeneration =
+  /Error executing task on Chunk source main thread executor|Encountered an unexpected exception|Failed to start the minecraft server|This crash report has been saved to:/;
+
+export async function installation(pack?: string) {
+  const base = pack ? resolve(".local/servers", pack) : resolve(process.env.SMOKE_DIR!);
+  const launch = pack ? await forgeArguments(base) : "@" + forgeArgs(process.env.FORGE_VERSION!);
+  if (!existsSync(join(base, launch.slice(1))) || !existsSync(join(base, "eula.txt")))
+    throw Error(pack ? "整合包副本缺少 Forge 或 EULA" : "请先用 ./dev smoke 准备 Forge 实例");
+  return { base, launch };
+}
+type Installation = Awaited<ReturnType<typeof installation>>;
+
+// APFS / 支持写时复制的文件系统可共享只读数据页，每个实例保留独立可写文件。
+const cloneOptions = { recursive: true, mode: constants.COPYFILE_FICLONE };
+export async function copyPack(from: string, to: string) {
+  for (const part of [
+    "mods",
+    "config",
+    "defaultconfigs",
+    "kubejs",
+    "tacz",
+    "tlm_custom_pack",
+    "local",
+  ]) {
+    const path = join(from, part);
+    if (existsSync(path)) await cp(path, join(to, part), cloneOptions);
+  }
+}
+
+export async function setup(dir: string, server: Installation, input: Scenario, probe?: string) {
+  for (const name of ["libraries", "eula.txt"])
+    await symlink(join(server.base, name), join(dir, name));
+  if (input.pack) await copyPack(server.base, dir);
+  await mkdir(join(dir, "mods"), { recursive: true });
+  if (input.config) {
+    await mkdir(join(dir, "config"), { recursive: true });
+    await copyFile(input.config, join(dir, "config", basename(input.config)));
+  }
+  for (const jar of probe ? [probe, ...input.mods] : input.mods)
+    await copyFile(jar, join(dir, "mods", basename(jar)), constants.COPYFILE_EXCL);
+  await Bun.write(
+    join(dir, "server.properties"),
+    (input.pack ? "allow-flight=true\ndifficulty=hard\n" : "") +
+      "server-ip=127.0.0.1\nserver-port=0\nview-distance=4\nsimulation-distance=4\nlevel-seed=" +
+      input.seed +
+      (input.amplified ? "\nlevel-type=minecraft:amplified\n" : "\n"),
+  );
+}
+
+export async function provenance() {
+  return {
+    ...machine(),
+    target,
+    java: await invoke([java, "--version"]),
+    commit: await invoke(["git", "rev-parse", "HEAD"]),
+    dirty: !!(await invoke(["git", "status", "--porcelain"])),
+  };
+}
+export type Environment = Awaited<ReturnType<typeof provenance>>;
+export type Runtime = {
+  installation: Installation;
+  probe: string;
+  environment: Environment;
+  snapshot?: string;
+};
+
+export async function runServer(
+  dir: string,
+  command: string[],
+  signal: AbortSignal,
+  timeout: number,
+  initial = false,
+) {
+  const server = new Console(dir, fatalGeneration);
+  const started = performance.now();
+  let ready = started;
+  try {
+    signal.throwIfAborted();
+    await server.start(command, dir, signal);
+    ready = performance.now();
+    if (!initial) await server.waitFor(/Tickstride 世界生成采样完成/, 0, timeout, signal);
+  } catch (error) {
+    await server.stopOwned(5000).catch((stop: Error) => console.error(stop.message));
+    throw error;
+  }
+  const completed = performance.now();
+  await server.stopOwned(90000);
+  signal.throwIfAborted();
+  if (!(await Bun.file(server.log).text()).includes("All dimensions are saved"))
+    throw Error("未确认保存完成，请检查 " + server.log);
+  return { startupMs: ready - started, stopMs: performance.now() - completed };
+}
+
+function jvm(input: Scenario) {
+  return [java, "-Xms1G", input.pack ? "-Xmx9G" : "-Xmx4G"];
+}
+
+export async function prepareSpawn(
+  root: string,
+  server: Installation,
+  input: Scenario,
+  signal: AbortSignal,
+) {
+  const dir = await mkdtemp(join(root, "spawn-"));
+  await setup(dir, server, input);
+  await requirePower();
+  console.log("准备出生区 " + dir);
+  await runServer(dir, [...jvm(input), server.launch, "--nogui"], signal, 0, true);
+  return join(dir, "world");
+}
+
+export function validateRun(input: Scenario, run: WorldgenResult) {
+  if (
+    run.readyNs.length !== 4 ||
+    run.batchNs.length !== 4 ||
+    run.readyNs.some((n, i) => !(n > 0 && n <= run.batchNs[i]))
+  )
+    throw Error("本轮缺少完整的四批就绪和 FULL 时间");
+  if (
+    input.seed !== String(run.seed) ||
+    input.amplified !== !!run.amplified ||
+    input.timing !== run.timing ||
+    run.mode !== input.mode ||
+    run.aquifer !== input.aquifer
+  )
+    throw Error("服务端世界或采样模式与实验参数不符");
+}
+
+export async function runWorldgen(
+  input: Scenario,
+  runtime: Runtime,
+  signal: AbortSignal,
+  parent = reports,
+) {
+  signal.throwIfAborted();
+  await requirePower();
+  const start = performance.now();
+  const dir = await mkdtemp(join(parent, "worldgen-"));
+  console.log(dir);
+  await setup(dir, runtime.installation, input, runtime.probe);
+  if (runtime.snapshot) await cp(runtime.snapshot, join(dir, "world"), cloneOptions);
+  const args = [...jvm(input), "-Dtickstride.worldgen=true", ...input.flags];
+  if (input.reference) args.push("-Dtickstride.reference=" + input.reference);
+  await Bun.write(
+    join(dir, "environment.json"),
+    JSON.stringify({
+      ...runtime.environment,
+      args,
+      mods: input.mods,
+      scenario: input,
+      snapshot: runtime.snapshot,
+    }),
+  );
+  const phases = await runServer(
+    dir,
+    [...args, runtime.installation.launch, "--nogui"],
+    signal,
+    input.pack ? 600000 : 180000,
+  );
+  const run: WorldgenResult = await Bun.file(join(dir, "worldgen.json")).json();
+  validateRun(input, run);
+  const metrics = input.timing
+    ? ""
+    : await invoke([java, "tools/WorldgenSummary.java", join(dir, "generation.jfr")]);
+  const report = worldgenReport(run, metrics, !!input.reference, input.verify);
+  await Bun.write(join(dir, "report.md"), report + "\n");
+  const cost = { ...phases, totalMs: performance.now() - start };
+  await Bun.write(join(dir, "cost.json"), JSON.stringify(cost));
+  const sum = (ns: number[]) => ns.reduce((a, b) => a + b, 0) / 1e9;
+  return { dir, ready: sum(run.readyNs), full: sum(run.batchNs), seconds: cost.totalMs / 1000 };
+}

@@ -133,6 +133,13 @@ public final class CellDensity {
         return "省去结构修正 " + bypassed.sum() + " 个单元";
     }
 
+    public static void reset() {
+        cells.reset();
+        structures.reset();
+        caves.reset();
+        bypassed.reset();
+    }
+
     public static String result() {
         return "核对最终密度 " + cells.sum() * 128 + " 个，细洞单元 " + caves.sum() + " 个，结构单元 " + structures.sum() + " 个";
     }

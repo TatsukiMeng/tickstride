@@ -2,15 +2,8 @@ import { resolve } from "node:path";
 import { copyFile, unlink } from "node:fs/promises";
 import { constants } from "node:fs";
 import { Console } from "./console";
+import { forgeArguments } from "./forge";
 
-async function forgeArguments(dir: string) {
-  const script = await Bun.file(resolve(dir, "run.sh")).text();
-  const launch = script.match(
-    /@libraries\/net\/minecraftforge\/forge\/[^\s]+\/unix_args\.txt/,
-  )?.[0];
-  if (!launch) throw Error("无法识别 Forge 参数文件，请用整合包原有方式启动并使用 --pid 采样");
-  return launch;
-}
 async function main() {
   const [name, action, ...args] = Bun.argv.slice(2);
   if (!name || !/^[a-zA-Z0-9_-]+$/.test(name) || name.toLowerCase() === "smoke")

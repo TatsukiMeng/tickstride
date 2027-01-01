@@ -14,7 +14,7 @@ REF=.local/reports/worldgen-xxxxxx
 ./dev benchmark suite worldgen --reference "$REF" --mode both
 ```
 
-`forge` 保留原调度，`surface` 将地表任务直接交给后台池，`surface2` 与 `surface4` 在同一池中分别限制为两路与四路。`layers` 在地表并行上增加[主世界规则短路](../../../docs/research/modules/worldgen/surface/README.md)，`direct` 在填充完成线程执行释放回调，`both` 叠加 `surface` 与 `direct`。模式只在测试 JAR 的测量窗口生效。用 `--seed` 指定相同的整数种子，默认为 20261231。
+`forge` 保留原调度，`surface` 将地表任务直接交给后台池，`surface2` 与 `surface4` 在同一池中分别限制为两路与四路。`layers` 在地表并行上增加[主世界规则短路](../../../docs/research/modules/worldgen/surface/README.md)，`direct` 在填充完成线程执行释放回调，`both` 叠加 `surface` 与 `direct`。首批预热和后四批测量使用相同的调度模式，预热结束才开启阶段录制。用 `--seed` 指定相同的整数种子，默认为 20261231。
 
 ## 单独派发洞穴雕刻
 
@@ -59,7 +59,7 @@ C2MEF 0.2.0+alpha.12 先跑默认配置。复制这轮生成的 config/c2me.toml
 
 ## 区分地表变化与后续装饰
 
-常规实验结束后，[快照工具](../../../targets/1.20.1/forge/src/gameTest/java/io/github/tatsukimeng/tickstride/gametest/worldgen/scheduler/TerrainSnapshot.java)按坐标保存 144 个压缩 NBT。逐格比较方块状态，并对照群系、结构、方块实体和高度图。使用相同方块注册表的组合。对照中的方块状态变化按种类和数量列在 `worldgen.json`。
+诊断轮结束后，[快照工具](../../../targets/1.20.1/forge/src/gameTest/java/io/github/tatsukimeng/tickstride/gametest/worldgen/scheduler/TerrainSnapshot.java)按坐标保存 144 个压缩 NBT。逐格比较方块状态，并对照群系、结构、方块实体和高度图。使用相同方块注册表的组合。对照中的方块状态变化按种类和数量列在 `worldgen.json`。
 
 单独运行以下两组，在 `buildSurface` 返回时额外复制每个目标区块的方块状态，记录为 `surface`。这项复制进入测量窗口，性能表采用关闭复制的轮次。
 

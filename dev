@@ -41,11 +41,11 @@ case "$cmd" in
     spec) bun tools/spec.ts "$@" ;;
     build|test) gradle "$cmd" "$@" ;;
     core) "$target/$WRAPPER" -p core check "$@" ;;
-    format) bun run oxfmt --write tools/*.ts; gradle spotlessApply "$@" ;;
-    format:check) bun run oxfmt --check tools/*.ts; gradle spotlessCheck "$@" ;;
+    format) bun run oxfmt --write "tools/**/*.ts"; gradle spotlessApply "$@" ;;
+    format:check) bun run oxfmt --check "tools/**/*.ts"; gradle spotlessCheck "$@" ;;
     lint) tool_checks; gradle classes testClasses "$@" ;;
     check)
-        bun run oxfmt --check tools/*.ts
+        bun run oxfmt --check "tools/**/*.ts"
         tool_checks
         bun test tools
         gradle build verifyArtifact "$@" ;;
@@ -74,8 +74,8 @@ case "$cmd" in
     benchmark)
         if [ "${1:-}" = suite ]; then
             shift
-            gradle packArtifact renameGameTestJar
             if [ "${1:-}" = worldgen ]; then shift; exec bun tools/worldgen.ts "$@"; fi
+            gradle packArtifact renameGameTestJar
             exec bun tools/benchmark.ts "$@"
         else
             bun tools/profile.ts benchmark "$@"

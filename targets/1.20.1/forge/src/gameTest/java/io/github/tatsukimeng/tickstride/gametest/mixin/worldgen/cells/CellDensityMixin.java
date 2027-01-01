@@ -80,7 +80,7 @@ abstract class CellDensityMixin implements SkyLimit.Owner, ColumnDensity.Owner {
     @Inject(method = "forChunk", at = @At("RETURN"))
     private static void tickstride$match(CallbackInfoReturnable<NoiseChunk> ci) {
         CellDensityMixin chunk = (CellDensityMixin) (Object) ci.getReturnValue();
-        if (WorldgenRun.measuring() && chunk.tickstride$standard())
+        if (WorldgenRun.active() && chunk.tickstride$standard())
             chunk.tickstride$kernel = CellDensity.match(
                     chunk.tickstride$samplers(),
                     chunk.tickstride$beard(),
