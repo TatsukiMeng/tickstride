@@ -3,6 +3,7 @@ package io.github.tatsukimeng.tickstride.gametest;
 import io.github.tatsukimeng.tickstride.bridge.BatchCounter;
 import io.github.tatsukimeng.tickstride.gametest.worldgen.noise.CellSession;
 import io.github.tatsukimeng.tickstride.gametest.worldgen.queries.BiomeChecks;
+import io.github.tatsukimeng.tickstride.gametest.worldgen.queries.BlockChecks;
 import io.github.tatsukimeng.tickstride.gametest.worldgen.queries.ColumnChecks;
 import io.github.tatsukimeng.tickstride.gametest.worldgen.queries.QueryBench;
 import io.github.tatsukimeng.tickstride.gametest.worldgen.scheduler.WorldgenRun;
@@ -55,6 +56,11 @@ public final class ServerTests {
     @GameTest(template = "empty")
     public static void climateSampling(GameTestHelper helper) {
         BiomeChecks.climate(helper);
+    }
+
+    @GameTest(template = "empty")
+    public static void regionBlocks(GameTestHelper helper) {
+        BlockChecks.check(helper);
     }
 
     @GameTest(template = "empty")

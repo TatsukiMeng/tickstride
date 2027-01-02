@@ -14,7 +14,11 @@
     "biomes.BiomeManagerMixin",
     "biomes.SamplerMixin",
     "biomes.ShiftMixin",
-    "biomes.ShiftedNoiseMixin"
+    "biomes.ShiftedNoiseMixin",
+    "blocks.Heightmaps",
+    "blocks.PaletteMixin",
+    "blocks.ProtoChunkMixin",
+    "blocks.RegionMixin"
   ],
   "injectors": {
     "defaultRequire": 1

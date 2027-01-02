@@ -13,6 +13,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkStatus;
@@ -130,6 +131,20 @@ public final class QueryBench {
             for (int i = 0; i < 1 << 23; i++) {
                 pos.set(-16 + ((i >> 12) & 15), (i & 255) - 64, -16 + ((i >> 8) & 15));
                 if (region.getBlockState(pos).is(Blocks.STONE)) sum++;
+            }
+            return sum;
+        });
+
+        // 中心是线性表，东侧为哈希表，南侧保留空节。准备数据不计时。
+        var east = region.getChunk(0, -1);
+        var section = east.getSection(east.getSectionIndex(0));
+        for (int i = 0; i < 4096; i++)
+            section.setBlockState(i & 15, i >> 8, (i >> 4) & 15, Block.stateById(1 + (i & 31)));
+        measure("跨区读取", 1 << 22, n -> {
+            int sum = 0;
+            for (int i = 0; i < 1 << 22; i++) {
+                pos.set((i & 31) - 16, (i >> 5) & 15, ((i >> 9) & 31) - 16);
+                if (region.getBlockState(pos).isAir()) sum++;
             }
             return sum;
         });
