@@ -25,3 +25,15 @@ NoiseBasedChunkGenerator.getBaseHeight 用高度图的判定函数找第一个�
 `--columns` 对匹配原版最终密度的单列，只算缓存里将被读取的八个点。底层插值仍走原函数的 fillingCell 分支，取值和停止条件沿用原循环。四列切片也按[边界列](README.md#相邻区块共享切片边界)的条件复用。核对时同时用原版填满缓存并逐位比较八个点。
 
 [C2ME 的结构查询分析](https://github.com/SebastianDanielFrenz/c2me-forge/blob/forge/1.20.1/docs/structure-starts-cost.md)在生成器内按线程复用高度查询。`--heights` 在同一生成器按随机状态、X、Z、判定函数身份和高度范围查表，单独测量跨线程复用。整列方块查询保持原行为。核对时仍计算每次命中的真实高度。
+
+## 密集选址的重复计算
+
+Forge 1.20.1 的 STRUCTURE_STARTS 在 worldgen 邮箱内同步完成。候选在 `Structure.generate` 中读取地形，可能在创建任何部件之前失败。拼图继续用高度调整连接点。两处都会挡住后面的起点。区块取得起点后，STRUCTURE_REFERENCES 才为附近区块建立引用。
+
+- 高度与整列都在 `iterateNoiseColumn` 创建独立的 NoiseChunk。四个水平角点各有 49 层，标准主世界每层有八个插值器。相邻单元共有两个角点。同一随机状态的路由决定插值器的内容和排列。
+- 选中单元时 `CacheAllInCell` 先填满 128 个密度，再按 Y 递减查询材料。含水层会对周围多列取 `preliminarySurfaceLevel`，它将 X、Z 向下对齐四格，从最高处每八格求一次未加锯齿的初始密度，首次超过 0.390625 时返回该 Y，否则返回 Integer.MAX_VALUE。原缓存随这一列销毁。
+- `getBaseHeight` 返回判定首次成立的 Y 加一，空结果由调用方取最低高度。水能满足 WORLD_SURFACE_WG，不能满足 OCEAN_FLOOR_WG。`getBaseColumn` 返回独立可写数组，写入只影响这一份结果。负坐标的单元按向下取整定位。
+
+《落幕曲》1.6.8 的[固定区域](../../../../../scenarios/worldgen/queries.md)测到 1,136 次整列读取只涉及 193 个水平单元。CPU 采样中，选址的 1,563 个单列样本有 1,016 个在切片、360 个在含水层，其中 294 个在预估地表。按[worldgen/0009](../../../../specs/worldgen/0009-terrain-queries.md)分别测重复高度、角点和预估地表。
+
+[C2ME Forge 的实现](https://github.com/SebastianDanielFrenz/c2me-forge/tree/5f825080b71fa7aee90bb694e0e8e36ffb8f5333/c2me-opts-worldgen-vanilla/src/main/java/com/ishland/c2me/opts/worldgen/vanilla/mixin)在 height_cache 按线程、生成器和判定缓存高度，在 preliminary_surface 共享预估地表。对照保留它的调度和密度实现，检查剩余整列机会。Noise Boost 在含水层内缓存候选点，仍会调用预估地表。
