@@ -15,6 +15,8 @@ Forge 1.20.1 的组件对照计划。版本与注入点见[服务端调查](../.
 
 [Forge 47.4.32 组件对照](../../../../scenarios/worldgen/queries.md#与上游组合)按第三方模组分别开关 Tickstride 三项优化。
 
+[正式包定点实测](../../../../scenarios/worldgen/queries-results.md)覆盖纯 Forge 47.4.32 和《落幕曲》1.6.8 的 Forge 47.4.0 独立服。原包保留 ModernFix、Noise Boost、Citadel 和 Alex’s Caves。两组均通过生成、保存和重进核对。
+
 | 组合 | 谁处理什么 | 使用建议 |
 | --- | --- | --- |
 | Noise Boost 1.2.2 | 保留 FastBiomeGen、PerlinNoise 和上游整块填充。Tickstride 复用采样器中的数值、结构选址结果和角点 | 保留上游。实测密集选址与群系范围查询仍有增量 |

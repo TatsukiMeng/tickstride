@@ -2,7 +2,7 @@
 
 先查[已有实验](bench.md#接手已有实验)。要解释阶段成本，用[诊断轮](bench.md#单轮计时与诊断)对照[生成流程](../../docs/research/modules/worldgen/README.md)。要判断[组件](../../docs/research/modules/worldgen/compatibility.md)的整批收益，用[纯计时配对](bench.md#预览初筛和补测)。[首次采样](probe.md)给出目标区与外围区的分组示例。
 
-[调度实验](scheduler/README.md)自动提交固定区域，统计 NOISE 回调排队并生成方块快照。分组件查看[装饰](features/README.md)、[噪声填充](noise/README.md)、[含水层](aquifer/README.md)、[地表规则](surface/README.md)与[洞穴雕刻](carvers/README.md)的对照。
+单列、群系和方块访问用[组件测试](queries.md)，整批结果见[正式包定点实测](queries-results.md)。[调度实验](scheduler/README.md)自动提交固定区域，统计 NOISE 回调排队并生成方块快照。分组件查看[装饰](features/README.md)、[噪声填充](noise/README.md)、[含水层](aquifer/README.md)、[地表规则](surface/README.md)与[洞穴雕刻](carvers/README.md)的对照。
 
 ## 建立可比负载
 
