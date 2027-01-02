@@ -11,6 +11,7 @@ Minecraft 1.20.1 Forge 的正式 JAR 放入服务端 `mods/`，重启生效。�
 | 组件 | 作用 | 关闭参数 |
 | --- | --- | --- |
 | [结构选址](docs/research/modules/worldgen/noise/structures.md#独立服的单列路径) | 标准主世界复用相邻地形列和重复高度查询 | `-Dtickstride.worldgen.columns=false` |
+| [群系采样](docs/research/modules/worldgen/biomes/README.md) | 复用气候噪声与水平偏移，缩短方块位置的角点计算 | `-Dtickstride.worldgen.biomes=false` |
 
 ## 在服务器上识别模组
 

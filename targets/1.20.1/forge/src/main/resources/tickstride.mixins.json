@@ -10,7 +10,11 @@
     "columns.NoiseColumnAccess",
     "columns.ColumnInvoker",
     "columns.GeneratorMixin",
-    "columns.ColumnChunkMixin"
+    "columns.ColumnChunkMixin",
+    "biomes.BiomeManagerMixin",
+    "biomes.SamplerMixin",
+    "biomes.ShiftMixin",
+    "biomes.ShiftedNoiseMixin"
   ],
   "injectors": {
     "defaultRequire": 1
