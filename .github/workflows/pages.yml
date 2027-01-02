@@ -1,0 +1,49 @@
+name: 发布官网
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: oven-sh/setup-bun@v2.2.0
+        with:
+          bun-version-file: package.json
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: lts/*
+      - uses: actions/configure-pages@v6.0.0
+        id: pages
+      - run: bun install --frozen-lockfile
+      - name: 校验实测与文档，构建静态页面
+        env:
+          SITE_BASE: ${{ steps.pages.outputs.base_path }}/
+        run: ./dev site check
+      - uses: actions/upload-pages-artifact@v5.0.1
+        with:
+          path: apps/site/dist/client
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v5.0.1
+        id: deployment

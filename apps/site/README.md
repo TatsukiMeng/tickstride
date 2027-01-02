@@ -22,7 +22,29 @@ SITE_BASE=/tickstride/ ./dev site build
 SITE_BASE=/tickstride/ ./dev site preview
 ```
 
-预览不用启动 Java、游戏或服务端渲染进程。静态托管按目录访问 `index.html`，只复制 `dist/client/`。仓库 README 默认链接到本地文档。确定公开地址后，给 `site readme` 和 `site check` 设置一致的 `SITE_URL`，值包含托管前缀。
+## 前端目录
+
+先按功能找 `src/features/` 下的目录。首页在 `home`，导航与构建选择在 `navigation`，使用指南、配置和搜索在 `docs`，通用实测在 `bench`，地形插图与查询在 `worldgen`，整合包在 `packs`。各功能按 MVVM 分层。
+
+| 层 | 放什么 | 改组合筛选时看这里 |
+| --- | --- | --- |
+| Model | 数据加载、匹配、排序、计算 | [筛选条件与计数](src/features/bench/model/filters.ts) |
+| ViewModel | 页面状态、交互和请求，向视图提供数据与操作 | [草稿与提交](src/features/bench/viewmodel/use-filter-panel.ts) |
+| View | 组件、布局和交互入口 | [筛选面板](src/features/bench/view/combinations/filter-panel.tsx) |
+
+路由文件只接收参数、加载输入、处理找不到的资源并挂载页面。跨功能共用的类型、URL、请求与排版按相同层次放在 [shared](src/shared/)。实测的统计口径由 [tools/results](../../tools/results/) 提供，README、图表和 CSV 共用。
+
+优先从 [shadcn 组件](src/components/ui/) 组合界面。构建切换和下载菜单用 Dropdown Menu。选值用 [Choice](src/shared/view/choice.tsx) 包装的 Select。展开详情用 Collapsible。布局和状态用 Tailwind，地层标注、图表纹理和文章排版用组件旁的 `*.module.css`。[全局样式](src/styles/site.css) 仅放字体、主题、Tailwind 入口和基础元素。
+
+## 发布到 GitHub Pages
+
+[官网](https://tatsukimeng.github.io/tickstride/) 的公开地址和精选记录由 [home.json](content/home.json) 指定。更新数据或页面后，先用 `SITE_BASE=/tickstride/ ./dev site check` 核对项目路径。推送到主分支后，运行 [发布官网](../../.github/workflows/pages.yml)。
+
+```sh
+gh workflow run pages.yml --ref main
+```
+
+发布任务读取 Pages 的路径前缀，校验并预渲染网站，只上传 `apps/site/dist/client/`。日常推送不触发部署。发布后从 README 点开组合和配置链接，刷新页面，下载逐轮 CSV 并核对读数。
 
 ## 写指南和配置
 
@@ -42,10 +64,10 @@ SITE_BASE=/tickstride/ ./dev site preview
 
 ## 添加实测
 
-1. 按[实验清单](../../scenarios/export.md)从已有报告导出 JSON。旧记录保留原 ID。换测试机、整合包版本、资源限制或区域时新增数据集。
+1. 按[测试清单](../../scenarios/export.md)导出正式构建的 JSON。世界生成整批耗时取自纯计时，阶段录制另放在组合的 `recording`。换测试机、整合包版本、资源限制或区域时新增数据集。
 2. 在 [worldgen.json](content/worldgen.json) 关联组件、阶段与局部测试。新查询在[查询目录](../../scenarios/worldgen/queries.json)记录稳定 ID、每次操作和输入数量。相同任务的新组合直接补数据。
-3. [home.json](content/home.json) 决定首页和 README 精选。保留用时增加的组合。检查实验变量和比较对象，只有实测的阶段可以标为单独计时。
-4. 更新精选、配置或定点数表时运行 `./dev site readme`。再用 `./dev site check` 核对链接、计算和下载文件。
+3. [home.json](content/home.json) 决定首页和 README 精选。`queries` 指向组件实测。发布整批结果时写明选区依据和工作量。按原包查询次数解释区域差异，保留全部有效组合和各轮结果。
+4. 更新精选、配置、定点或查询数表时运行 `./dev site readme`。再用 `./dev site check` 核对链接、计算和下载文件。
 
 [数据目录生成器](../../tools/results/catalog.ts)按数据集生成摘要，每行生成独立明细和 CSV。整合包清单按包版本复用。测试机快照与[硬件参考](../../scenarios/hardware/)分开保存。页面在用户打开相应内容时读取明细、硬件资料和分布图。站点输出和文件路由表由构建生成，提交源文件即可。
 
@@ -53,7 +75,7 @@ SITE_BASE=/tickstride/ ./dev site preview
 
 - 从安装页搜索 `-Dtickstride.worldgen.columns=false`，核对复制结果。切换到缺少某项功能的构建，确认旧参数消失。
 - 在世界生成中筛选模组、固定两行。进入一个组合，切换中心就绪和全部生成，选择某区后复制链接，在新窗口核对读数。
-- 查看组件页的局部负载和整批对照。展开测试环境，再展开同型号参考，检查请求列表。切换计时终点时复用同一份明细。
+- 查看组件页的局部负载和整批对照。在整合包页确认切换计时终点后，作对照的两个区域保持不变。展开测试环境，再展开同型号参考，检查请求列表。切换计时终点时复用同一份明细。
 - 检查手机宽度、键盘操作和无脚本正文。测试延迟与请求失败时，保留组合摘要和重试入口。
 
 交互与数据口径见[官网 Spec](../../docs/specs/site/0001-project-site.md)。
