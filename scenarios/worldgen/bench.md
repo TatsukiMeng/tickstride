@@ -1,6 +1,6 @@
 # 世界生成实验怎么选
 
-[测量约定](../../docs/specs/profiling/0004-worldgen-bench.md) · [固定区域](scheduler/README.md) · [模块流程](../../docs/research/modules/worldgen/README.md)
+[测量约定](../../docs/specs/profiling/0004-worldgen-bench.md) · [固定区域](scheduler/README.md) · [配对实测与成本](bench-results.md) · [模块流程](../../docs/research/modules/worldgen/README.md)
 
 先说清准备根据结果做什么决定。改公式时用同一份输入核对。准备保留候选时，才按相同的种子与实际模组组合做整批对照。涉及第三方时按[组件归属](../../docs/research/modules/README.md#怎样测出一个组件的价值)选择需要比较的两组。
 

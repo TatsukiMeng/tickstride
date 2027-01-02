@@ -19,6 +19,8 @@ Noise Boost 接管区块填充后仍经过材料列表。保留它的候选距�
 
 ## 调度组件实测
 
+[纯 Forge 配对](../../../../scenarios/worldgen/bench-results.md)中，测试 JAR 的地表并行与噪声组合将四批 FULL 中位耗时从 8.541 s 降至 5.340 s。保留地表并行，噪声组合带来的降幅为 19.37%。在[《落幕曲》1.6.8](../../../../scenarios/worldgen/features/README.md#跨区营地与战利品)中，Noise Boost 1.2.2 与高空截断同时生效，保留原装饰调度。原始地形至雕刻一致，装饰后的矿物数量和营地箱位置存在变化。
+
 [独立服对照](../../../../scenarios/worldgen/scheduler/results.md)使用同一测试探针，逐组验证启动、生成、内容快照和正常保存。ModernFix 的组合实验另测地表并行和规则短路。
 
 | 组件 | 观测 | 集成选择 |

@@ -59,3 +59,16 @@ Minecraft 1.20.1、Forge 47.4.32、主世界种子 20261231。沿用[四批共 1
 [原始目录](results.md#原始记录)下补测的 Forge 后缀为 `wq1l6w`、`myt2Se`、`5YVR2m`、`XNabMX`，沿用 `1Enpm1` 作参照。流体复测目录在四份输入目录名后加 `-settle`。
 
 按区块名对齐快照。`blocks` 数组下标为 `(y + 64) * 256 + z * 16 + x`，其中 x、z 是区块内坐标。按存档 `world/region` 中相同位置的 `block_states` 调色板还原状态名，逐轮汇总变化前后的状态对，计数与 `worldgen.json` 的 `differences` 一致。
+
+## 地表并行与噪声组合的逐格复查
+
+2027-01-02 UTC，沿用同一机器、种子和 144 个目标区块。候选 y9nYpi 开启 `--mode surface --sky --bands`，主基准为 youCDA。使用 `--verify-noise` 在地表之前核对全部 14,155,776 个方块位置。原始地形、两张生成高度图、流体后处理、地表、雕刻、群系、结构与方块实体均一致。
+
+装饰后，纯 Forge 复测 detEai 与主基准相差 18,412 处。候选相差 19,094 处，涉及 116 个区块，44 个区块的最终高度图有变化。用[离线命令](../bench.md#离线逐格核对)逐个位置查 15 份纯 Forge 基准，18,947 处在相同坐标出现过相同的完整状态。余下 147 处中，144 处在基准里固定，3 处在基准里也有变化。完整坐标见 `.local/reports/worldgen-diff-49S8dv/remaining.tsv`。
+
+```sh
+./dev benchmark suite worldgen diff \
+  .local/reports/worldgen-{y9nYpi,youCDA,detEai,1Enpm1,nGnPcc,z0SccT,wq1l6w,myt2Se,5YVR2m,XNabMX,LXDSau,Hl5QkW,Zc9XPi,2Tsmys,oN42uw,1jf37A}
+```
+
+复制 detEai 和 y9nYpi 的存档，按原版调度重新强加载这四片区域，分别观察 214 和 213 Tick 后保存退出。候选最初的 118 格空气和 29 格静水，在两份重载存档中都变成 106 格流水、12 格熔岩和 29 格气泡柱。147 个坐标逐格对齐，液位和气泡方向也一致。复查存档后缀为 detEai-settle 和 y9nYpi-settle。
