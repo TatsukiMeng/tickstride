@@ -13,6 +13,7 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.gen.Accessor;
 import org.spongepowered.asm.mixin.gen.Invoker;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Coerce;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
 @Mixin(value = NoiseChunk.class, priority = 950)
@@ -42,10 +43,9 @@ abstract class ColumnChunkMixin implements ColumnSampler.Access, ColumnSampler.C
         var samplers = tickstride$interpolators();
         if (samplers.size() != 8) return;
         var cells = tickstride$cells();
-        boolean single = cells.size() == 1
-                && ColumnSampler.matches(
-                        samplers, tickstride$beard(), cells.get(0).wrapped());
-        tickstride$column = new ColumnSampler((NoiseChunk) (Object) this, cache, x, z, height && single, single);
+        var fn = cells.size() == 1 ? cells.get(0).wrapped() : null;
+        if (fn != null && !ColumnSampler.matches(samplers, tickstride$beard(), fn, cache)) fn = null;
+        tickstride$column = new ColumnSampler((NoiseChunk) (Object) this, cache, x, z, height, fn);
     }
 
     @Override
@@ -73,17 +73,18 @@ abstract class ColumnChunkMixin implements ColumnSampler.Access, ColumnSampler.C
         else tickstride$column.corner(sampler, out, context);
     }
 
+    // 让接管 fillArray 的上游仍有机会选择自己的整块填充路径。
     @Redirect(
             method = "selectCellYZ",
             at =
                     @At(
-                            value = "INVOKE",
+                            value = "FIELD",
                             target =
-                                    "Lnet/minecraft/world/level/levelgen/DensityFunction;fillArray([DLnet/minecraft/world/level/levelgen/DensityFunction$ContextProvider;)V"),
+                                    "Lnet/minecraft/world/level/levelgen/NoiseChunk$CacheAllInCell;noiseFiller:Lnet/minecraft/world/level/levelgen/DensityFunction;"),
             require = 0)
-    private void tickstride$density(DensityFunction function, double[] out, DensityFunction.ContextProvider context) {
-        if (tickstride$column == null) function.fillArray(out, context);
-        else tickstride$column.cell(function, out, context);
+    private DensityFunction tickstride$density(@Coerce Object cell) {
+        if (tickstride$column != null && tickstride$column.cell != null) return tickstride$column.cell;
+        return ((DensityFunctions.MarkerOrMarked) cell).wrapped();
     }
 
     @Redirect(

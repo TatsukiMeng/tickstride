@@ -11,6 +11,7 @@
     "columns.ColumnInvoker",
     "columns.GeneratorMixin",
     "columns.ColumnChunkMixin",
+    "columns.CompiledTreeMixin",
     "biomes.BiomeManagerMixin",
     "biomes.SamplerMixin",
     "biomes.ShiftMixin",

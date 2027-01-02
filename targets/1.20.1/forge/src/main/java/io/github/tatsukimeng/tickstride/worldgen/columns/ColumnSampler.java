@@ -3,11 +3,18 @@ package io.github.tatsukimeng.tickstride.worldgen.columns;
 import static net.minecraft.world.level.levelgen.DensityFunctions.*;
 
 import java.util.List;
+import net.minecraft.util.KeyDispatchDataCodec;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.levelgen.DensityFunction;
 import net.minecraft.world.level.levelgen.NoiseChunk;
 
 public final class ColumnSampler implements DensityFunction.ContextProvider {
+    public interface Compiled {
+        DensityFunction original();
+
+        DensityFunction[] leaves();
+    }
+
     public interface Access {
         void tickstride$arrayIndex(int value);
 
@@ -27,8 +34,9 @@ public final class ColumnSampler implements DensityFunction.ContextProvider {
     private static final int LEVELS = 49;
     private final NoiseChunk noise;
     public final ColumnCache cache;
-    private final int startX, startZ, base;
-    private final boolean single, skipEast, skipSouth;
+    private final int startX, startZ;
+    public final DensityFunction cell;
+    private final boolean skipEast, skipSouth;
     private final double[] upper;
     private DensityFunction.ContextProvider original;
     private boolean partial;
@@ -37,21 +45,30 @@ public final class ColumnSampler implements DensityFunction.ContextProvider {
     private boolean hit;
     private double[] samples;
 
-    public ColumnSampler(NoiseChunk noise, ColumnCache cache, int x, int z, boolean height, boolean single) {
+    public ColumnSampler(NoiseChunk noise, ColumnCache cache, int x, int z, boolean height, DensityFunction fn) {
         this.noise = noise;
         this.cache = cache;
         startX = x & ~3;
         startZ = z & ~3;
-        base = (x & 3) * 4 + (z & 3);
-        this.single = single;
-        skipEast = height && x == startX;
-        skipSouth = height && z == startZ;
-        partial = height;
-        upper = height ? new double[LEVELS - LOWER_CELLS] : null;
+        cell = fn == null ? null : new ColumnCell(fn, (x & 3) * 4 + (z & 3));
+        partial = height && cell != null;
+        skipEast = partial && x == startX;
+        skipSouth = partial && z == startZ;
+        upper = partial ? new double[LEVELS - LOWER_CELLS] : null;
     }
 
     public static boolean matches(
-            List<NoiseChunk.NoiseInterpolator> samplers, DensityFunction beard, DensityFunction fn) {
+            List<NoiseChunk.NoiseInterpolator> samplers, DensityFunction beard, DensityFunction fn, ColumnCache cache) {
+        if (fn instanceof Compiled root) {
+            // 编译后的地形只引用这五个插值器。确认它来自本次随机状态，外层仍只加结构项。
+            var parts = root.leaves();
+            if (parts.length != 2 || !(parts[0] instanceof Compiled body) || body.original() != cache.density)
+                return false;
+            var inputs = body.leaves();
+            if (inputs.length != 5) return false;
+            for (int i = 0; i < inputs.length; i++) if (inputs[i] != samplers.get(i)) return false;
+            return add(parts[0], beard).equals(root.original());
+        }
         var terrain = mul(samplers.get(0), constant(0.64)).squeeze();
         var ridge =
                 mul(constant(1.5), max(samplers.get(3).abs(), samplers.get(4).abs()));
@@ -110,14 +127,33 @@ public final class ColumnSampler implements DensityFunction.ContextProvider {
     }
 
     public void release() {
-        if (single && upper == null) cache.release(startX, startZ, noise);
+        if (cell != null && upper == null) cache.release(startX, startZ, noise);
     }
 
-    public void cell(DensityFunction fn, double[] out, DensityFunction.ContextProvider context) {
-        if (!single) {
-            fn.fillArray(out, context);
-            return;
+    private record ColumnCell(DensityFunction source, int base) implements DensityFunction.SimpleFunction {
+        @Override
+        public void fillArray(double[] out, ContextProvider context) {
+            for (int i = base; i < 128; i += 16) out[i] = source.compute(context.forIndex(i));
         }
-        for (int i = base; i < 128; i += 16) out[i] = fn.compute(context.forIndex(i));
+
+        @Override
+        public double compute(FunctionContext point) {
+            return source.compute(point);
+        }
+
+        @Override
+        public double minValue() {
+            return source.minValue();
+        }
+
+        @Override
+        public double maxValue() {
+            return source.maxValue();
+        }
+
+        @Override
+        public KeyDispatchDataCodec<? extends DensityFunction> codec() {
+            return source.codec();
+        }
     }
 }

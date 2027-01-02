@@ -2,6 +2,7 @@ package io.github.tatsukimeng.tickstride.forge;
 
 import java.util.List;
 import java.util.Set;
+import net.minecraftforge.fml.loading.LoadingModList;
 import org.objectweb.asm.tree.ClassNode;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
 import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
@@ -16,6 +17,8 @@ public final class WorldgenMixins implements IMixinConfigPlugin {
 
     @Override
     public boolean shouldApplyMixin(String target, String mixin) {
+        if (mixin.endsWith(".CompiledTreeMixin") && LoadingModList.get().getModFileById("c2meforge") == null)
+            return false;
         String component = mixin.substring(prefix.length(), mixin.lastIndexOf('.'));
         return Boolean.parseBoolean(System.getProperty("tickstride.worldgen." + component, "true"));
     }

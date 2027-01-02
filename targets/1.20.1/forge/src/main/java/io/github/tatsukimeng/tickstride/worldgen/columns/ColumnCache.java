@@ -7,6 +7,7 @@ import java.util.function.Predicate;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.NoiseColumn;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.DensityFunction;
 import net.minecraft.world.level.levelgen.DensityFunctions;
 import net.minecraft.world.level.levelgen.NoiseChunk;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
@@ -30,13 +31,17 @@ public final class ColumnCache {
 
     private final AtomicReferenceArray<Cell> cells = new AtomicReferenceArray<>(16);
     private final NoiseGeneratorSettings settings;
+    final DensityFunction density;
     private final Height[] heights = new Height[1024];
     private final Blocks[] blocks = new Blocks[256];
     private final Corner[] corners = new Corner[512];
     private final Surface[] surfaces = new Surface[8192];
 
-    private ColumnCache(NoiseGeneratorSettings settings) {
+    private ColumnCache(NoiseGeneratorSettings settings, DensityFunction density) {
         this.settings = settings;
+        this.density = density instanceof DensityFunctions.HolderHolder holder
+                ? holder.function().value()
+                : density;
     }
 
     public static ColumnCache create(RandomState random, NoiseGeneratorSettings settings) {
@@ -50,7 +55,7 @@ public final class ColumnCache {
             if (type.getNestHost() != DensityFunctions.class && type != BlendedNoise.class) vanilla[0] = false;
             return fn;
         });
-        return vanilla[0] ? new ColumnCache(settings) : null;
+        return vanilla[0] ? new ColumnCache(settings, random.router().finalDensity()) : null;
     }
 
     public boolean matches(NoiseGeneratorSettings actual, LevelHeightAccessor bounds) {
