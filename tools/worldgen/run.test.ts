@@ -41,6 +41,13 @@ test("纯计时在解析时排除核对和诊断参数", () => {
     "-Dtickstride.verifyCarvers=true",
     "-Dtickstride.verifySurface=true",
   ]);
+  expect(scenario(["--sites", "--disable", "blocks,biomes,columns"]).flags).toEqual([
+    "-Dtickstride.sites=true",
+    "-Dtickstride.worldgen.columns=false",
+    "-Dtickstride.worldgen.biomes=false",
+    "-Dtickstride.worldgen.blocks=false",
+  ]);
+  expect(() => scenario(["--disable", "heights"])).toThrow("--disable");
   expect(() => scenario(["--seed", "9223372036854775808"])).toThrow("64 位");
   expect(scenario(["--seed=-9223372036854775808"]).seed).toBe("-9223372036854775808");
 });
@@ -57,6 +64,10 @@ test("旧快照可复用，纯计时或缺失字段在启动前报错", () =>
     await expect(checkReference(ref)).rejects.toThrow("--verify-noise");
     await Bun.write(join(dir, "environment.json"), JSON.stringify({ args: ref.flags }));
     await checkReference(ref);
+    await expect(checkReference({ ...ref, sites: true })).rejects.toThrow("区域");
+    await Bun.write(json, JSON.stringify({ seed: 20261231, sites: true }));
+    await Bun.write(join(dir, "10230-9994.nbt"), "sample");
+    await checkReference({ ...ref, sites: true });
     await expect(checkReference({ ...ref, amplified: true })).rejects.toThrow("世界类型");
   }));
 
@@ -76,6 +87,10 @@ test("四批完成且采样方式一致才记入结果", () => {
     differences: {},
   };
   validateRun(input, run);
+  expect(() => validateRun(input, { ...run, sites: true })).toThrow("采样模式");
+  expect(() => validateRun(scenario(["--timing", "--disable", "columns"]), run)).toThrow(
+    "正式 JAR",
+  );
   const text = worldgenReport(run, "", false);
   expect(text).toContain("纯计时，首批预热 2.000 s");
   expect(text).toContain("是 / 是");

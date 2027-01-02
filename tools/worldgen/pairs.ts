@@ -46,6 +46,7 @@ export function comparison(args: string[]) {
     B = scenario(args.slice(at + 1), true);
   if (A.seed !== B.seed || A.amplified !== B.amplified || A.pack !== B.pack)
     throw Error("两组须使用同一种子、世界类型与整合包");
+  if (A.sites !== B.sites) throw Error("两组须使用相同区域，请核对 --sites");
   const sameInputs =
     A.config === B.config &&
     JSON.stringify(A.mods.toSorted()) === JSON.stringify(B.mods.toSorted());

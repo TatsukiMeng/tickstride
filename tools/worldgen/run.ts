@@ -142,7 +142,10 @@ export function validateRun(input: Scenario, run: WorldgenResult) {
     run.readyNs.some((n, i) => !(n > 0 && n <= run.batchNs[i]))
   )
     throw Error("本轮缺少完整的四批就绪和 FULL 时间");
+  if (input.flags.some((f) => f.startsWith("-Dtickstride.worldgen.")) && !run.mods.tickstride)
+    throw Error("--disable 需要加载 Tickstride 正式 JAR");
   if (
+    !!input.sites !== !!run.sites ||
     input.seed !== String(run.seed) ||
     input.amplified !== !!run.amplified ||
     input.timing !== run.timing ||

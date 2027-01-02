@@ -11,6 +11,7 @@ export type WorldgenResult = {
   aquifer?: string;
   checkedAir?: number;
   amplified?: boolean;
+  sites?: boolean;
   seed: number | string;
   readyNs: number[];
   batchNs: number[];
@@ -44,7 +45,7 @@ export function worldgenReport(
   const rows = [
     "# 世界生成调度实验",
     "",
-    `调度模式 ${run.mode ?? "forge"}，${run.amplified ? "放大世界，" : ""}种子 ${run.seed}。目标区可 Tick 合计 ${total(run.readyNs)} s，含外围 FULL 合计 ${total(run.batchNs)} s。`,
+    `调度模式 ${run.mode ?? "forge"}，${run.amplified ? "放大世界，" : ""}种子 ${run.seed}${run.sites ? "，定点区域" : ""}。目标区可 Tick 合计 ${total(run.readyNs)} s，含外围 FULL 合计 ${total(run.batchNs)} s。`,
     "",
     "| 批次 | 目标区可 Tick (s) | 含外围 FULL (s) |",
     "| --- | ---: | ---: |",

@@ -27,9 +27,16 @@ export async function snapshotInputs(args: string[]) {
     const base = await load(dir);
     if (String(base.seed) !== String(run.seed) || !!base.amplified !== !!run.amplified)
       throw Error("快照种子或世界类型不同 " + dir);
+    if (!!base.sites !== !!run.sites) throw Error("快照区域不同 " + dir);
     if (!isDeepStrictEqual(base.mods, run.mods)) throw Error("快照模组版本不同 " + dir);
   }
-  return { candidate, baselines, seed: String(run.seed), amplified: !!run.amplified };
+  return {
+    candidate,
+    baselines,
+    sites: !!run.sites,
+    seed: String(run.seed),
+    amplified: !!run.amplified,
+  };
 }
 
 export function diffReport(input: Awaited<ReturnType<typeof snapshotInputs>>, result: Result) {

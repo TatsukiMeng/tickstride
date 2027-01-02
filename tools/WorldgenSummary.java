@@ -188,7 +188,7 @@ class WorldgenSummary {
                         else fills.add(new Interval(start + queue, start + duration));
                     }
                     case "minecraft.ChunkGeneration" -> {
-                        // 第一批中心从 10000 开始，相邻批次间隔 80，半径小于 40。
+                        // 预热区域始于 10000，两组测量区域的结构依赖都在 10040 以东。
                         if (event.getInt("chunkPosX") < 10040) continue;
                         String status = event.getString("status");
                         samples.computeIfAbsent(status, k -> new ArrayList<>()).add(duration);

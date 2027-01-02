@@ -17,6 +17,16 @@
 
 缺少证据时，再按问题选择[诊断或计时](#单轮计时与诊断)。
 
+## 大型结构与密集读写
+
+`--sites` 切换到[四个定点区域](queries.md)。普通四批仍用默认坐标。配对两侧都加 `--sites`，诊断和离线核对沿用同一组区域。正式 JAR 放在对应组的参数里。`--disable` 关闭指定正式组件，其他组件保留默认值。测试 JAR 的 `--columns`、`--heights` 只用于旧实验。
+
+```sh
+jar=targets/1.20.1/forge/build/pack/tickstride.jar
+./dev gradle packArtifact
+./dev benchmark suite worldgen pair --plan --sites --disable columns,biomes,blocks "$jar" --vs --sites "$jar"
+```
+
 ## 地形插值的局部迭代
 
 改计算方法先查最近一次成功采集的输入。已有输入时，停服状态也能逐位核对。

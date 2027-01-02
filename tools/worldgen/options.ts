@@ -28,6 +28,8 @@ export function scenario(args: string[], paired = false) {
       timing: { type: "boolean" },
       pack: { type: "string" },
       detail: { type: "boolean" },
+      sites: { type: "boolean", default: false },
+      disable: { type: "string" },
       amplified: { type: "boolean", default: false },
       aquifer: { type: "string", default: "vanilla" },
       mode: { type: "string", default: "forge" },
@@ -93,6 +95,14 @@ export function scenario(args: string[], paired = false) {
   )
     throw Error("纯计时与快照、参考目录、细分采样和逐点核对冲突，请单独运行诊断轮");
   const flags: string[] = [];
+  if (values.sites) flags.push("-Dtickstride.sites=true");
+  if (values.disable !== undefined) {
+    const disabled = new Set(values.disable.split(","));
+    for (const key of ["columns", "biomes", "blocks"]) {
+      if (disabled.delete(key)) flags.push("-Dtickstride.worldgen." + key + "=false");
+    }
+    if (disabled.size) throw Error("--disable 可选 columns、biomes、blocks，多项用逗号分隔");
+  }
   const verifyCarvers = verify === "noise" || verify === "carvers";
   const verifySurface = values["verify-surface"] || verifyCarvers;
   if (values["verify-noise"]) flags.push("-Dtickstride.verifyNoise=true");
@@ -128,6 +138,7 @@ export function scenario(args: string[], paired = false) {
     timing,
     seed: values.seed,
     amplified: values.amplified,
+    sites: values.sites,
     mode: values.mode,
     aquifer: values.aquifer,
     flags,
@@ -147,7 +158,9 @@ export async function checkReference(input: Scenario) {
     throw Error("对照组世界类型不同，请核对 --amplified");
   if (String(baseline.seed) !== input.seed)
     throw Error("对照组种子不同，请指定 --seed " + baseline.seed);
-  if (baseline.timing || !(await Bun.file(join(root, "10080-10000.nbt")).exists()))
+  if (!!baseline.sites !== input.sites) throw Error("对照组区域不同，请核对 --sites");
+  const first = input.sites ? "10230-9994.nbt" : "10080-10000.nbt";
+  if (baseline.timing || !(await Bun.file(join(root, first)).exists()))
     throw Error("基准缺少区块快照，请去掉 --timing 生成对照");
   const meta = Bun.file(join(root, "environment.json"));
   if (input.verify && (await meta.exists())) {

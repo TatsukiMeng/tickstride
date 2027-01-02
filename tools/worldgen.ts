@@ -21,7 +21,7 @@ async function main(args: string[]) {
     return resume(args.slice(1), signal, args[0] === "status");
   if (args[0] === "--help") {
     console.log(
-      "用法：./dev benchmark suite worldgen [--timing | --detail | --verify-noise] [--reference 目录] [--pack 实例] [优化项] [模组 JAR…]",
+      "用法：./dev benchmark suite worldgen [--timing | --detail | --verify-noise] [--reference 目录] [--sites] [--pack 实例] [--disable columns,biomes,blocks] [优化项] [模组 JAR…]",
     );
     console.log(
       "配对：pair [--plan] [--reuse] [--pairs 总对数] <A 参数> --vs <B 参数>\n查询：status 目录\n恢复：resume 目录 [--pairs 总对数] [--plan]",

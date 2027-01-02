@@ -14,7 +14,7 @@ import net.minecraft.nbt.NbtIo;
 import net.minecraft.world.level.ChunkPos;
 
 public final class SnapshotDiff {
-    private record Input(String candidate, List<String> baselines) {}
+    private record Input(String candidate, List<String> baselines, boolean sites) {}
 
     private static final class Coverage {
         int checked;
@@ -70,8 +70,9 @@ public final class SnapshotDiff {
         var report = new SnapshotDiff();
         try (var rows = Files.newBufferedWriter(Path.of("remaining.tsv"))) {
             rows.write("x\ty\tz\tprimary\tcandidate\tvariable\n");
-            for (int i = 1; i < WorldgenRun.BATCHES; i++)
-                for (var pos : WorldgenRun.targets(i)) report.compare(input, pos, rows);
+            var origins = WorldgenRun.origins(input.sites());
+            for (int i = 1; i < origins.size(); i++)
+                for (var pos : WorldgenRun.targets(origins.get(i))) report.compare(input, pos, rows);
         }
         Files.writeString(Path.of("summary.json"), gson.toJson(report));
     }

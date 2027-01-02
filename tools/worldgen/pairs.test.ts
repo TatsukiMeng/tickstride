@@ -17,6 +17,7 @@ test("先解析真实开关和世界输入，避免无效启动", () => {
   ).toThrow("相同");
   expect(() => comparison(["--flora", "--vs", "--placement", "--flora"])).toThrow("相同");
   expect(() => comparison(["--vs", "--audit"])).toThrow("冲突");
+  expect(() => comparison(["--vs", "--sites"])).toThrow("区域");
   expect(() => comparison(["--vs", "--seed", "2"])).toThrow("种子");
   expect(() => comparison(["--pairs", "-1", "--vs", "--sky"])).toThrow("正整数");
   expect(() => comparison(["--pairs", "1e2", "--vs", "--sky"])).toThrow("正整数");

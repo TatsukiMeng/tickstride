@@ -23,6 +23,8 @@ test("离线核对只使用相同世界和模组版本的诊断快照", async ()
     expect(input.baselines).toEqual([base, repeat]);
     await expect(snapshotInputs([candidate])).rejects.toThrow("用法");
     await expect(snapshotInputs([...args, candidate])).rejects.toThrow("包含候选");
+    await write(repeat, { sites: true });
+    await expect(snapshotInputs(args)).rejects.toThrow("区域");
     await write(repeat, { seed: 43 });
     await expect(snapshotInputs(args)).rejects.toThrow("种子");
     await write(repeat, { amplified: true });
@@ -39,7 +41,13 @@ test("离线核对只使用相同世界和模组版本的诊断快照", async ()
 });
 
 test("报告只列共同采集的字段，分开复现、基准固定与基准波动的位置", () => {
-  const input = { candidate: "a", baselines: ["b", "c"], seed: "42", amplified: false };
+  const input = {
+    candidate: "a",
+    baselines: ["b", "c"],
+    seed: "42",
+    amplified: false,
+    sites: false,
+  };
   const result = {
     chunks: 144,
     differences: 20,

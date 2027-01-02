@@ -42,7 +42,8 @@ import org.slf4j.LoggerFactory;
 
 public final class WorldgenRun {
     private static final int SIDE = 6;
-    static final int BATCHES = 5;
+    private static final boolean SITES = Boolean.getBoolean("tickstride.sites");
+    private static final List<ChunkPos> ORIGINS = origins(SITES);
 
     private enum Phase {
         IDLE,
@@ -181,20 +182,41 @@ public final class WorldgenRun {
         };
     }
 
-    static boolean isTarget(ChunkPos pos) {
-        int dx = pos.x - 10000;
-        return dx >= 80 && dx < 80 * BATCHES && dx % 80 < SIDE && pos.z >= 10000 && pos.z < 10000 + SIDE;
+    static List<ChunkPos> origins(boolean sites) {
+        var warmup = new ChunkPos(10000, 10000);
+        return sites
+                ? List.of(
+                        warmup,
+                        new ChunkPos(10230, 9994),
+                        new ChunkPos(10065, 9993),
+                        new ChunkPos(10314, 9987),
+                        new ChunkPos(14303, 16348))
+                : List.of(
+                        warmup,
+                        new ChunkPos(10080, 10000),
+                        new ChunkPos(10160, 10000),
+                        new ChunkPos(10240, 10000),
+                        new ChunkPos(10320, 10000));
     }
 
-    static List<ChunkPos> targets(int batch) {
-        List<ChunkPos> result = new ArrayList<>();
+    static boolean isTarget(ChunkPos pos) {
+        for (int i = 1; i < ORIGINS.size(); i++) {
+            var start = ORIGINS.get(i);
+            int x = pos.x - start.x, z = pos.z - start.z;
+            if (x >= 0 && x < SIDE && z >= 0 && z < SIDE) return true;
+        }
+        return false;
+    }
+
+    static List<ChunkPos> targets(ChunkPos start) {
+        List<ChunkPos> result = new ArrayList<>(SIDE * SIDE);
         for (int x = 0; x < SIDE; x++) {
-            for (int z = 0; z < SIDE; z++) result.add(new ChunkPos(10000 + 80 * batch + x, 10000 + z));
+            for (int z = 0; z < SIDE; z++) result.add(new ChunkPos(start.x + x, start.z + z));
         }
         return result;
     }
 
-    private List<ChunkPos> current = targets(0);
+    private List<ChunkPos> current = targets(ORIGINS.get(0));
 
     @SubscribeEvent
     public void tick(TickEvent.ServerTickEvent event) {
@@ -215,7 +237,7 @@ public final class WorldgenRun {
                     if (level.getChunkSource().getChunkNow(first.x + x, first.z + z) == null) return;
             if (batch > 0) elapsed.add(System.nanoTime() - start);
             if (batch == 0) beginMeasurement();
-            if (++batch == BATCHES) {
+            if (++batch == ORIGINS.size()) {
                 phase = Phase.IDLE;
                 MinecraftForge.EVENT_BUS.unregister(this);
                 try {
@@ -231,7 +253,7 @@ public final class WorldgenRun {
                 }
                 return;
             }
-            current = targets(batch);
+            current = targets(ORIGINS.get(batch));
         }
         start = System.nanoTime();
         for (var pos : current) level.getChunkSource().updateChunkForced(pos, true);
@@ -270,8 +292,8 @@ public final class WorldgenRun {
                 .getMods()
                 .forEach(mod -> mods.put(mod.getModId(), mod.getVersion().toString()));
         var differences = new TreeMap<String, Integer>();
-        for (int i = 0; i < BATCHES; i++) {
-            for (var pos : targets(i)) {
+        for (int i = 0; i < ORIGINS.size(); i++) {
+            for (var pos : targets(ORIGINS.get(i))) {
                 if (!TIMING && i > 0) TerrainSnapshot.capture(level, pos, differences);
                 level.getChunkSource().updateChunkForced(pos, false);
             }
@@ -364,6 +386,7 @@ public final class WorldgenRun {
                 long checkedAir,
                 String seed,
                 boolean amplified,
+                boolean sites,
                 List<Long> batchNs,
                 List<Long> readyNs,
                 Map<String, String> mods,
@@ -385,6 +408,7 @@ public final class WorldgenRun {
                                 checkedAirCount.sum(),
                                 Long.toString(level.getSeed()),
                                 amplified,
+                                SITES,
                                 elapsed,
                                 ready,
                                 mods,
