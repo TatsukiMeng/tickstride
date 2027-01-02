@@ -194,7 +194,7 @@ function Selected({
                 ))}
               </NativeSelect>
             )}
-            <small>{sampleCount(row)}，取中位数</small>
+            <small>{sampleCount(row)}</small>
           </div>
           {local ? (
             <LocalQuery {...picked} item={item} m={m} detail={detail.data} />

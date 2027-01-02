@@ -1,3 +1,4 @@
+import { mean } from "../results/stats";
 import { limits } from "../results/environment";
 import { mkdtemp } from "node:fs/promises";
 import { join, resolve } from "node:path";
@@ -66,15 +67,15 @@ export async function queries(
   if (input.flags.length && !run.mods.tickstride)
     throw Error("--disable 需要加载 Tickstride 正式 JAR");
   for (const [name, { operations, ns }] of Object.entries(run.samples)) {
-    const median = ns.toSorted((a, b) => a - b)[1];
+    const average = mean(ns);
     console.log(
       name +
         " " +
         operations +
-        " 次，中位 " +
-        (median / 1e6).toFixed(3) +
+        " 次，平均 " +
+        (average / 1e6).toFixed(3) +
         " ms，" +
-        (median / operations).toFixed(1) +
+        (average / operations).toFixed(1) +
         " ns/次",
     );
   }

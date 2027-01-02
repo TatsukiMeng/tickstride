@@ -25,16 +25,23 @@ test("首页、README、CSV 与同一份运行原值一致", async () => {
   const input = source.rows.find((r) => r.id === c2me.id)!;
   const value = readings(source, input)[0];
   expect(c2me.readings[0]).toEqual(value);
-  expect(amount(value.before, value.unit)).toBe("6.955 秒");
-  expect(amount(value.after, value.unit)).toBe("4.499 秒");
-  expect(percent(value.percent)).toBe("−35.31%");
+  const before =
+    input.baseline!.runs.flatMap((run) => run.batchNs!).reduce((a, b) => a + b) / 3 / 1e9;
+  const after =
+    input.candidate.runs.flatMap((run) => run.batchNs!).reduce((a, b) => a + b) / 3 / 1e9;
+  expect(value.before).toBe(before);
+  expect(value.after).toBe(after);
   const table = benchmarkTable(set);
-  expect(table).toContain("+1.53%");
+  expect(table).toContain(percent((after / before - 1) * 100));
+  expect(table).toContain(value.lowerCount + " / 3 轮");
+  expect(csv(set)).toContain("算术平均");
   expect(csv(set)).toContain(String(value.percent));
   const runs = runsCsv(source, input);
   expect(runs).toContain('"batchNs",3,100,"ns",1199911917');
   expect(runs).toContain('"minecraft:noise","p95Ns"');
-  expect(sampleValue(input.candidate.runs[0], value)).toBe(value.after);
+  expect(
+    input.candidate.runs.map((run) => sampleValue(run, value)!).reduce((a, b) => a + b) / 3,
+  ).toBeCloseTo(after, 10);
   const md = await Bun.file(resolve(root, "README.md")).text();
   expect(md).toContain(renderHome(picks, (process.env.SITE_URL ?? "").replace(/\/$/, "")));
   expect(renderHome(picks, "https://example.org/prefix")).toContain(
@@ -75,16 +82,19 @@ test("缺测、零值与单侧报告不会显示虚假的改善", () => {
   for (const n of [0, 0.001, 1.2, 9.193, 22.373, 100, 2150.2])
     expect(axisMax(n)).toBeGreaterThanOrEqual(n);
 });
-test("局部查询按进程取中位数，逐轮保留每个批次和实际采样点数", async () => {
+test("局部查询按进程取平均值，逐轮保留每个批次和实际采样点数", async () => {
   const group = await load<Dataset>(
     "scenarios/worldgen/results/queries/forge-queries-8d69355.json",
   );
   const row = group.rows[0];
   const columns = readings(group, row).find((v) => v.id === "adjacent")!;
-  expect(percent(columns.percent)).toBe("−91.86%");
+  const batches = row.candidate.runs.map((run) => run.samples!["相邻方块列"].ns);
+  expect(columns.after).toBeCloseTo(batches.flat().reduce((a, b) => a + b) / 9 / 1e6, 8);
   expect(runsCsv(group, row)).toContain('"range",1,35152,"ns"');
   expect(runsCsv(group, row)).toContain('"adjacent",3,256,"ns"');
-  expect(sampleValue(row.candidate.runs[0], columns)).toBe(27.520834);
+  expect(sampleValue(row.candidate.runs[0], columns)).toBe(
+    batches[0].reduce((a, b) => a + b) / 3 / 1e6,
+  );
 });
 test("新旧构建从同一份配置生成参数和索引", async () => {
   const entries = await load<Article[]>("apps/site/.generated/articles.json");
@@ -110,10 +120,11 @@ test("新旧构建从同一份配置生成参数和索引", async () => {
 });
 
 test("两侧任务排队读数用相同单位，保留原始变化率", () => {
-  const raw = details(
+  const stage = details(
     source,
     source.rows.find((row) => row.id === "mf-fc-c2me")!,
   ).stages.find((s) => s.id === "后台填充排队")!.metrics[0];
+  const raw = { ...stage, before: 0.00025, after: 0.000291 };
   const scaled = tableReading(raw);
   expect(scaled.unit).toBe("纳秒");
   expect(amount(scaled.before, scaled.unit)).toBe("250 纳秒");

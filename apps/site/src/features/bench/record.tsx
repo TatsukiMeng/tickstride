@@ -66,6 +66,7 @@ export function Method({ set, row, detail }: { set: Summary; row: SummaryRow; de
       <details>
         <summary>测试方法与版本</summary>
         <p>{set.method}</p>
+        {row.singleRunReason && <p>单次实测 · {row.singleRunReason}</p>}
         {set.kind === "generation" && (
           <p>
             中心 {input.side} × {input.side} 个区块，外围 {input.border} 圈。中心全部满足{" "}

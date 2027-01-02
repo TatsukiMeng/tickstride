@@ -41,7 +41,7 @@ Tickstride 是 Minecraft 服务端性能优化项目。先确定改动影响谁�
 | CLI、开发工具、热替换 | [dev](dev)、[reload.ts](tools/reload.ts)、[开发指南](docs/development.md) | 从根目录走实际命令，检查成功结果和失败退出码 |
 | 优化实现与交付 | [优化开发流程](docs/optimization.md) | 核对候选命中、行为和整批收益，转入正式模组后用实际产物复测 |
 | 优化选题与优先级 | [优化路线图](docs/roadmap.md) | 对照复现条件、收益上限与行为风险，区分调查顺序和实现范围 |
-| 性能分析与模组对照 | [性能测试](scenarios/README.md)、[模组推荐清单](docs/mod-guide.md) | 按[组件增量](docs/research/modules/README.md#怎样测出一个组件的价值)选择对照组，记录实际生效的组合 |
+| 性能分析与模组对照 | [性能测试](scenarios/README.md)、[模组推荐清单](docs/mod-guide.md) | 按[组件增量](docs/research/modules/README.md#怎样测出一个组件的价值)选择对照组，记录实际生效的组合。[公开实测](scenarios/README.md#公开实测)默认至少三轮，取算术平均值 |
 | 官网、配置参考、公开实测 | [站点维护](apps/site/README.md) 与[数据导出](scenarios/export.md) | 更新精选或配置后用 `./dev site readme` 同步表格，运行 `./dev site check`，交互改动在静态预览中验证 |
 | 文档、行为约定 | [文档索引](docs/README.md) | 核对来源、相关链接及受影响的命令示例 |
 

@@ -4,38 +4,69 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { collect, type Manifest } from "./export";
 import { compare, details, percent, readings, workload } from "./metrics";
-import type { Dataset } from "./model";
+import { requireSamples, sampleLabel } from "./stats";
+import type { Dataset, Run } from "./model";
 import { snapshot } from "./environment";
 
 const load = (name: string): Promise<Dataset> =>
   Bun.file("scenarios/worldgen/results/" + name + ".json").json();
-test("原始纳秒先合计再算变化，分区和全程分开", async () => {
+test("各进程先合计四区，按两侧算术平均值算变化率", async () => {
   const set = await load("sites/forge-sites-b5be468");
   expect(workload(set)).toEqual({ total: 400, center: 144, perArea: 100 });
   const row = set.rows.find((r) => r.id === "mf-fc-c2me")!;
-  expect(readings(set, row).map((r) => percent(r.percent))).toEqual(["−35.31%", "−36.46%"]);
+  const average = (runs: Run[], key: "batchNs" | "readyNs") =>
+    runs.flatMap((r) => r[key]!).reduce((n, t) => n + t) / runs.length / 1e9;
+  const [full, ready] = readings(set, row);
+  expect(full.after).toBe(average(row.candidate.runs, "batchNs"));
+  expect(ready.before).toBe(average(row.baseline!.runs, "readyNs"));
   const detail = details(set, row);
-  expect(percent(detail.areas[2][0].percent)).toBe("−35.42%");
+  expect(detail.areas[2][0].after).toBe(
+    row.candidate.runs.map((r) => r.batchNs![2]).reduce((a, b) => a + b) /
+      row.candidate.runs.length /
+      1e9,
+  );
   expect(detail.stages.filter((s) => s.id.startsWith("minecraft:"))).toHaveLength(11);
-  const noise = readings(
-    set,
-    set.rows.find((r) => r.id === "mf-fc-noise")!,
-  )[0];
-  expect(noise.difference!.toFixed(3)).toBe("0.102");
-  expect(percent(noise.percent)).toBe("+1.53%");
-  expect(compare(noise, 0, 1).percent).toBeUndefined();
-  expect(compare(noise, undefined, 1).difference).toBeUndefined();
+  expect(percent(compare(full, 4, 5).percent)).toBe("+25.00%");
+  expect(compare(full, 0, 1).percent).toBeUndefined();
+  expect(compare(full, undefined, 1).difference).toBeUndefined();
 });
-test("查询按进程取两次中位数，含水层独立记录后台任务", async () => {
+test("三轮以上按进程等权，单次例外须交代原因，两轮不能公开", async () => {
+  const set = await load("queries/forge-queries-8d69355");
+  const row = set.rows[0];
+  const runs = row.candidate.runs;
+  const single = {
+    ...row,
+    baseline: undefined,
+    candidate: { ...row.candidate, runs: runs.slice(0, 1) },
+  };
+  expect(() => requireSamples(single)).toThrow("singleRunReason");
+  const special = { ...single, singleRunReason: "线下联机活动只开一场" };
+  requireSamples(special);
+  expect(sampleLabel({ count: 1, baselineCount: 0 })).toBe("单次实测");
+  expect(() =>
+    requireSamples({ ...special, candidate: { ...special.candidate, runs: runs.slice(0, 2) } }),
+  ).toThrow("至少");
+  expect(() => requireSamples({ ...single, baseline: row.baseline })).toThrow("轮数");
+  requireSamples(row);
+  const measured = [[1, 1, 7], [3, 5], [20]].map((ns, i) => ({
+    ...runs[i],
+    samples: { case: { operations: 1, ns: ns.map((v) => v * 1e6) } },
+  }));
+  const [m] = readings(set, { ...single, candidate: { ...row.candidate, runs: measured } });
+  expect(m.after).toBe(9);
+  expect(m.before).toBeUndefined();
+});
+test("局部查询保留九组负载，阶段分位数先按轮计算再取平均", async () => {
   const queries = await load("queries/forge-queries-8d69355");
-  const items = readings(queries, queries.rows[0]);
-  expect(items).toHaveLength(9);
-  expect(items.find((m) => m.id === "adjacent")?.after).toBe(28.598708);
+  expect(readings(queries, queries.rows[0])).toHaveLength(9);
   const water = await load("aquifer/forge-aquifer");
-  const fill = details(water, water.rows[0]).stages.find((s) => s.id === "后台填充执行")!;
-  expect(fill.metrics[0].after.toFixed(3)).toBe("12.273");
+  const row = water.rows[0];
+  const fill = details(water, row).stages.find((s) => s.id === "后台填充执行")!;
+  const p50 = row.candidate.runs.map((run) => run.stages!["后台填充执行"].p50Ns);
+  expect(fill.metrics[0].after).toBe((p50[0] + p50[1] + p50[2]) / 3 / 1e6);
   expect(fill.count.after).toBe(784);
-  expect(readings(water, water.rows[0])[0].after.toFixed(3)).toBe("8.241");
+  delete row.candidate.runs[0].stages!["后台填充执行"];
+  expect(details(water, row).stages.some((m) => m.id === "后台填充执行")).toBeFalse();
 });
 test("旧报告缺失的主机属性留空，公开快照排除启动参数及路径", () => {
   const snapshotA = snapshot(
@@ -90,6 +121,21 @@ test("队列只取已完成的配对，资源或区域不同就指出冲突字�
       method: "",
       rows: [{ id: "test", label: "测试", queue: dir, verification: [], optimizers: [] }],
     };
+    await expect(
+      collect({
+        ...plan,
+        rows: [
+          {
+            ...plan.rows[0],
+            queue: undefined,
+            pairs: [
+              [A, B],
+              [A, B],
+            ],
+          },
+        ],
+      }),
+    ).rejects.toThrow("重复使用同一报告");
     const result = await collect(plan);
     expect(result.rows[0].candidate.runs).toHaveLength(1);
     expect(result.rows[0].candidate.runs[0].stages).toBeUndefined();

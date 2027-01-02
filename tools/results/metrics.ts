@@ -1,12 +1,15 @@
 import type { Dataset, Detail, Metric, Reading, Row, Run, Stage } from "./model";
-import { change, median } from "./stats";
+import { change, mean, sum } from "./stats";
 import queryTypes from "../../scenarios/worldgen/queries.json";
 
 export const queries: Record<string, { id: string; work: string }> = queryTypes;
 
 export function compare(metric: Metric, a: number | undefined, b: number): Reading {
   return {
-    ...metric,
+    id: metric.id,
+    label: metric.label,
+    unit: metric.unit,
+    higherIsBetter: metric.higherIsBetter,
     before: a,
     after: b,
     difference: a === undefined ? undefined : b - a,
@@ -14,16 +17,28 @@ export function compare(metric: Metric, a: number | undefined, b: number): Readi
   };
 }
 
-const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
-const mid = (values: number[], divisor: number) =>
-  values.length ? median(values) / divisor : undefined;
+export function sampleValue(run: Run, metric: Metric) {
+  if (metric.id === "full" || metric.id === "ready") {
+    const times = metric.id === "full" ? run.batchNs : run.readyNs;
+    if (times) return sum(times) / 1e9;
+  }
+  if (run.idle) return run.idle[metric.id.slice(5) as keyof typeof run.idle];
+  const sample = run.samples?.[metric.label];
+  if (sample) return mean(sample.ns) / 1e6;
+}
+
 function pair(row: Row, metric: Metric, read: (run: Run) => number | undefined, divisor = 1) {
-  const values = (runs: Run[]) => runs.map(read).filter((v) => v !== undefined);
-  const a = values(row.baseline?.runs ?? []),
-    b = values(row.candidate.runs);
-  const aggregate = (xs: number[]) =>
-    metric.id.startsWith("idle.") && xs.length ? sum(xs) / xs.length : mid(xs, divisor);
-  return b.length ? [compare(metric, aggregate(a), aggregate(b)!)] : [];
+  const values = (runs: Run[]) => {
+    const xs = runs.map(read);
+    if (xs.every((v) => v !== undefined)) return xs;
+  };
+  const a = row.baseline && values(row.baseline.runs);
+  const b = values(row.candidate.runs);
+  if (!b?.length) return [];
+  const result = compare(metric, a?.length ? mean(a) / divisor : undefined, mean(b) / divisor);
+  if (a && a.length === b.length && a.length > 1)
+    result.lowerCount = b.filter((n, i) => n < a[i]).length;
+  return [result];
 }
 
 export function workload(set: Pick<Dataset, "input">) {
@@ -51,7 +66,7 @@ export function readings(set: Dataset, row: Row): Reading[] {
       pair(
         row,
         { id: queries[key]?.id ?? key, label: key, unit: "毫秒" },
-        (run) => median(run.samples![key].ns),
+        (run) => mean(run.samples![key].ns),
         1e6,
       ),
     );
@@ -70,15 +85,17 @@ export function readings(set: Dataset, row: Row): Reading[] {
   );
 }
 export function details(set: Dataset, row: Row): Detail {
-  const ids = new Set(row.candidate.runs.flatMap((r) => Object.keys(r.stages ?? {})));
-  const stages = [...ids].map((id) => {
+  const ids = Object.keys(row.candidate.runs[0].stages ?? {}).filter((id) =>
+    row.candidate.runs.every((r) => r.stages?.[id]),
+  );
+  const stages = ids.map((id) => {
     const value = (key: keyof Stage, label: string, unit = "毫秒") =>
       pair(row, { id: key, label, unit }, (r) => r.stages?.[id]?.[key], unit === "毫秒" ? 1e6 : 1);
     return {
       id,
       count: value("count", "任务数", "次")[0],
       metrics: [
-        ...value("p50Ns", "中位数"),
+        ...value("p50Ns", "P50"),
         ...value("p95Ns", "P95"),
         ...value("maxNs", "最长"),
         ...value("coveredNs", "实际覆盖时间"),
@@ -94,4 +111,8 @@ export const percent = (n?: number) =>
 export const amount = (n: number | undefined, unit: string) =>
   n === undefined
     ? "未测"
-    : (unit === "次" || unit === "项" || unit === "纳秒" ? String(n) : n.toFixed(3)) + " " + unit;
+    : (unit === "次" || unit === "项" || unit === "纳秒"
+        ? String(Number(n.toFixed(3)))
+        : n.toFixed(3)) +
+      " " +
+      unit;

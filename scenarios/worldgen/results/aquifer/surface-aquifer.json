@@ -6,7 +6,7 @@
   "title": "含水层 · 默认区域",
   "date": "2027-01-01",
   "component": "aquifer",
-  "method": "在默认区域只切换含水层优化。关闭和开启时各测 3 次，取中位数。",
+  "method": "在默认区域只切换含水层优化。关闭和开启时各测 3 次，取平均值。",
   "source": "scenarios/worldgen/aquifer/README.md",
   "comparison": [
     "关闭",

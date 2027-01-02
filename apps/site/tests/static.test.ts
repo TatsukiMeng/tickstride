@@ -1,6 +1,7 @@
 import { test, expect } from "bun:test";
 import { join, resolve } from "node:path";
 import { existsSync } from "node:fs";
+import { percent } from "../../../tools/results/metrics";
 import type { Summary, Detail } from "../../../tools/results/model";
 
 const site = resolve(import.meta.dir, "..");
@@ -23,8 +24,10 @@ test("每个静态页面都能按目录访问，内部链接和资源沿用前�
     }
   }
   const index = await read("index.html").text();
-  expect(index).toContain("−35.31%");
-  expect(index).toContain("+1.53%");
+  const home: Summary[] = await Bun.file(join(site, ".generated/home.json")).json();
+  for (const set of home)
+    for (const row of set.rows) expect(index).toContain(percent(row.readings[0].percent));
+  expect(index).toContain("平均");
   expect(index).not.toMatch(/<link[^>]+(?:distribution-|mod-list-|search-)/);
   const doc = await read("docs/1.20.1/forge/b5be468/config/worldgen/columns/index.html").text();
   expect(doc).toContain("-Dtickstride.worldgen.columns=false");

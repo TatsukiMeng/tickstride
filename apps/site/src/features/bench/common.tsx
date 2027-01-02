@@ -50,6 +50,7 @@ export function Rows({
           <TableHead>{set.comparison[0]}</TableHead>
           <TableHead>{set.comparison[1]}</TableHead>
           <TableHead>耗时变化</TableHead>
+          <TableHead>加装后更快</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -66,6 +67,13 @@ export function Rows({
               <TableCell>{amount(m.after, m.unit)}</TableCell>
               <TableCell>
                 <Change m={m} />
+              </TableCell>
+              <TableCell>
+                {m.lowerCount === undefined
+                  ? row.count === 1
+                    ? "单次实测"
+                    : "—"
+                  : m.lowerCount + " / " + row.count + " 轮"}
               </TableCell>
             </TableRow>
           );

@@ -87,7 +87,8 @@ export function Overview({ set, row, m }: { set: Summary; row: SummaryRow; m: Re
         </strong>
         <small>
           {sampleCount(row)}
-          {row.count > 1 && (set.kind === "idle" ? "，取平均值" : "，取中位数")}
+          {m.lowerCount !== undefined && " · " + m.lowerCount + " 轮用时缩短"}
+          {row.singleRunReason && " · " + row.singleRunReason}
         </small>
       </div>
       {m.id === "ready" && (

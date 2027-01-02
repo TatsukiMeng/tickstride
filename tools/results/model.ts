@@ -50,6 +50,7 @@ export type Run = {
   environmentId: string;
   pair: number;
   started?: string;
+  power?: string;
   toolRevision?: string;
   dirty?: boolean;
   generationWorkers?: number;
@@ -67,6 +68,7 @@ export type Row = {
   mods: Record<string, string>;
   verification: string[];
   notes?: string;
+  singleRunReason?: string;
   order: string[];
   baseline?: Side;
   candidate: Side;
@@ -119,6 +121,7 @@ export type Reading = Metric & {
   after: number;
   percent?: number;
   difference?: number;
+  lowerCount?: number;
 };
 export type Reference = {
   id: string;
@@ -147,7 +150,10 @@ export type Reference = {
     }[];
   }[];
 };
-export type SummaryRow = Pick<Row, "id" | "label" | "optimizers" | "verification" | "notes"> & {
+export type SummaryRow = Pick<
+  Row,
+  "id" | "label" | "optimizers" | "verification" | "notes" | "singleRunReason"
+> & {
   count: number;
   baselineCount: number;
   artifact?: string;

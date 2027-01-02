@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import type { Dataset, Reading, Summary, Hardware, Reference } from "./model";
+import { requireSamples } from "./stats";
 import { details, readings, workload, queries } from "./metrics";
 
 const quote = (field: unknown) =>
@@ -21,6 +22,9 @@ export function csv(set: Summary, rows = set.rows) {
     "变化 (%)",
     "对照次数",
     "实验次数",
+    "实验值较低的轮数",
+    "统计方式",
+    "单次原因",
   ];
   const records = rows.flatMap((r) =>
     r.readings.map((m) => [
@@ -39,6 +43,9 @@ export function csv(set: Summary, rows = set.rows) {
       m.percent,
       r.baselineCount,
       r.count,
+      m.lowerCount,
+      r.count === 1 ? "单次实测" : "算术平均",
+      r.singleRunReason,
     ]),
   );
   return encode([fields, ...records]);
@@ -61,6 +68,7 @@ export function runsCsv(set: Dataset, row: Dataset["rows"][number]) {
       "工作量",
       "单位",
       "原值",
+      "供电",
     ],
   ];
   for (const [index, side] of [row.baseline, row.candidate].entries())
@@ -87,6 +95,7 @@ export function runsCsv(set: Dataset, row: Dataset["rows"][number]) {
           ops,
           unit,
           value,
+          run.power,
         ]);
       for (const key of ["batchNs", "readyNs"] as const)
         run[key]?.forEach((n, i) =>
@@ -158,7 +167,9 @@ export async function buildCatalog(root: string, dest: string) {
       await file(url, { environment: env, references } satisfies Hardware);
     }
     for (const row of rows) {
-      const { id, label, optimizers, notes, verification, baseline, candidate } = row;
+      requireSamples(row);
+      const { id, label, optimizers, notes, verification, baseline, candidate, singleRunReason } =
+        row;
       const detailUrl = base + "row-" + id + ".json";
       const csvUrl = base + "row-" + id + ".csv";
       const runsUrl = base + "runs-" + id + ".csv";
@@ -172,6 +183,7 @@ export async function buildCatalog(root: string, dest: string) {
         label,
         optimizers,
         notes,
+        singleRunReason,
         verification,
         count: candidate.runs.length,
         baselineCount: baseline?.runs.length ?? 0,

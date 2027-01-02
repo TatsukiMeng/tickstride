@@ -1,4 +1,4 @@
-import { change, median } from "../results/stats";
+import { change, mean } from "../results/stats";
 import { basename } from "node:path";
 import { describeEvidence } from "../worldgen-report";
 import { scenario, type Scenario } from "./options";
@@ -33,7 +33,7 @@ export function comparison(args: string[]) {
   const left: string[] = [];
   let plan = false,
     reuse = false,
-    goal = 1;
+    goal = 3;
   for (let i = 0; i < at; i++) {
     const arg = args[i];
     if (arg === "--plan") plan = true;
@@ -123,10 +123,10 @@ export function summary(pairs: Pair[], groups?: Comparison, elapsedSeconds?: num
     const diffs = pairs.map(({ A, B }) => change(A[k], B[k]));
     const range = (g: Group) => {
       const xs = pairs.map((pair) => pair[g][k]);
-      const mid = median(xs);
+      const average = mean(xs);
       return {
-        mid,
-        text: `${mid.toFixed(3)} s（${Math.min(...xs).toFixed(3)}–${Math.max(...xs).toFixed(3)}）`,
+        average,
+        text: `${average.toFixed(3)} s（${Math.min(...xs).toFixed(3)}–${Math.max(...xs).toFixed(3)}）`,
       };
     };
     const a = range("A"),
@@ -135,10 +135,10 @@ export function summary(pairs: Pair[], groups?: Comparison, elapsedSeconds?: num
       high = Math.max(...diffs);
     lines.push(
       "",
-      `${k === "ready" ? "就绪" : "FULL "}中位耗时变化 ${pct(change(a.mid, b.mid))}，A ${a.text}，B ${b.text}。逐对变化 ${pct(low)} 至 ${pct(high)}。${low < 0 && high > 0 ? "各对收益方向不一致。" : ""}`,
+      `${k === "ready" ? "就绪" : "FULL "}平均耗时变化 ${pct(change(a.average, b.average))}，A ${a.text}，B ${b.text}。逐对变化 ${pct(low)} 至 ${pct(high)}。${low < 0 && high > 0 ? "各对收益方向不一致。" : ""}`,
     );
   }
-  if (pairs.length < 3) lines.push("", "初筛结果。正式对照至少三对。");
+  if (pairs.length < 3) lines.push("", "初筛结果。常规对照至少三对。");
   return lines.join("\n");
 }
 

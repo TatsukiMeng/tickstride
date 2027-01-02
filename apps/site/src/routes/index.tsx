@@ -67,8 +67,8 @@ function Home() {
             {host(Object.values(set.environments)[0])}
           </p>
           <p className="measure-note">
-            {set.input.areas!.length} 个区域各生成 {workload(set).perArea}{" "}
-            个区块，表内为总耗时。每组加装前后各测 {set.rows[0].count} 次。
+            {set.input.areas!.length} 个区域各生成 {workload(set).perArea} 个区块。每组加装前后各测{" "}
+            {set.rows[0].count} 次，取四区总耗时的平均值。
           </p>
           <Rows set={set} />
           {packs

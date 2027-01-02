@@ -5,7 +5,7 @@
   "kind": "queries",
   "title": "地形、群系和方块查询",
   "date": "2027-01-02",
-  "method": "两侧都安装 Tickstride。复用相同出生区，每个进程测 3 次，先取进程内中位数，再取 3 个进程的中位数。",
+  "method": "两侧都安装 Tickstride。复用相同出生区，每个进程预热两批，再测三批。先算每个进程的平均耗时，再对三个进程取平均。",
   "source": "scenarios/worldgen/queries.md#三项一起开启",
   "comparison": [
     "三项优化全关",

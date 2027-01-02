@@ -87,7 +87,7 @@ javap -p -c targets/1.20.1/forge/build/gametest/run/.mixin.out/class/net/minecra
 
 先按 [Bench 指南](../scenarios/README.md)选择负载。对照空服背景开销时，用 `./dev benchmark suite idle --rounds 1` 初筛。默认基线只装探针，候选加装本次构建的正式 JAR。比较两份指定产物见[空服场景](../scenarios/idle/README.md)。
 
-[世界生成指南](../scenarios/worldgen/bench.md)说明如何复用旧数据和补测。用 `./dev benchmark suite worldgen pair --plan --edges --cells --aquifer air --vs --sky` 预览高空截断的增量对照，确认两侧只差 sky 后去掉 `--plan` 执行一对。
+[世界生成指南](../scenarios/worldgen/bench.md)说明如何复用旧数据和补测。用 `./dev benchmark suite worldgen pair --plan --edges --cells --aquifer air --vs --sky` 预览高空截断的增量对照，确认两侧只差 sky 后去掉 `--plan` 测三对。初筛用 `--pairs 1`。
 
 已有诊断目录时用 `./dev benchmark suite worldgen diff "$CANDIDATE" "$BASE" "$REPEAT"` [离线逐格核对](../scenarios/worldgen/bench.md#离线逐格核对)，列出重复基准中未复现的方块坐标。
 

@@ -1,6 +1,6 @@
 import { compare } from "@results/metrics";
-import { median } from "@results/stats";
-import type { Reading, Run, Summary, SummaryRow } from "@results/model";
+export { sampleValue } from "@results/metrics";
+import type { Reading, Summary, SummaryRow } from "@results/model";
 export function metricFor(row: SummaryRow, id?: unknown) {
   return row.readings.find((m) => m.id === id) ?? row.readings[0];
 }
@@ -9,21 +9,7 @@ export function axisMax(n: number) {
   const step = 10 ** Math.floor(Math.log10(n));
   return ([1, 1.25, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].find((v) => v * step >= n) ?? 10) * step;
 }
-export function sampleCount(row: SummaryRow) {
-  if (!row.baselineCount) return "实测 " + row.count + " 次";
-  return row.baselineCount === row.count
-    ? "各测 " + row.count + " 次"
-    : row.baselineCount + " 次 / " + row.count + " 次";
-}
-export function sampleValue(run: Run, metric: Reading) {
-  if (metric.id === "full" || metric.id === "ready") {
-    const times = metric.id === "full" ? run.batchNs : run.readyNs;
-    if (times) return times.reduce((v, t) => v + t, 0) / 1e9;
-  }
-  if (run.idle) return run.idle[metric.id.slice(5) as keyof typeof run.idle];
-  const sample = run.samples?.[metric.label];
-  if (sample) return median(sample.ns) / 1e6;
-}
+export { sampleLabel as sampleCount } from "@results/stats";
 export function reference(set: Summary, reading: Reading) {
   const original = set.rows
     .find((r) => r.optimizers.length === 0)

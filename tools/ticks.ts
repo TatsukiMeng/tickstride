@@ -1,3 +1,5 @@
+import { mean } from "./results/stats";
+
 export type Samples = {
   durationNs: number[];
   startNs: number[];
@@ -9,7 +11,7 @@ function distribution(ns: number[]) {
   const sorted = ns.toSorted((a, b) => a - b);
   const percentile = (p: number) => sorted[Math.ceil((sorted.length * p) / 100) - 1] / 1e6;
   return {
-    mean: ns.reduce((sum, x) => sum + x, 0) / ns.length / 1e6,
+    mean: mean(ns) / 1e6,
     p50: percentile(50),
     p95: percentile(95),
     p99: percentile(99),
@@ -32,11 +34,10 @@ export type Result = ReturnType<typeof measure> & {
   round: number;
   group: "baseline" | "candidate";
 };
-const average = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
 const fmt = (n: number) => n.toFixed(3);
 function range(values: number[]) {
   return (
-    fmt(average(values)) + " [" + fmt(Math.min(...values)) + ", " + fmt(Math.max(...values)) + "]"
+    fmt(mean(values)) + " [" + fmt(Math.min(...values)) + ", " + fmt(Math.max(...values)) + "]"
   );
 }
 export function summary(results: Result[], warmup: number) {
@@ -55,7 +56,7 @@ export function summary(results: Result[], warmup: number) {
   function add(label: string, read: (r: Result) => number) {
     const a = baseline.map(read),
       b = candidate.map(read);
-    rows.push(`| ${label} | ${range(a)} | ${range(b)} | ${fmt(average(b) - average(a))} |`);
+    rows.push(`| ${label} | ${range(a)} | ${range(b)} | ${fmt(mean(b) - mean(a))} |`);
   }
   for (const [field, name] of [
     ["mspt", "Tick 耗时"],

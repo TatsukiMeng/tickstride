@@ -6,7 +6,7 @@
   "title": "地表规则 · 高度判断",
   "date": "2027-01-01",
   "component": "surface",
-  "method": "两侧都开启地表并行。实验组先按高度判断深层方块是否需要执行完整规则。每组取三个进程的中位数。",
+  "method": "两侧都开启地表并行。实验组先按高度判断深层方块是否需要执行完整规则。每组取三个进程的平均值。",
   "source": "scenarios/worldgen/surface/README.md",
   "comparison": [
     "原规则",

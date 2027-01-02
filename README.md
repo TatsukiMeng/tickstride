@@ -7,18 +7,18 @@ Tickstride 是一个 Minecraft 服务端性能优化项目，面向多个 Minecr
 
 Minecraft 1.20.1 · Forge 47.4.32 · Apple M4 · 32 GiB
 
-每组在加装 Tickstride 前后各测 1 次。4 个区域各生成 100 个区块，表中为总耗时。
+每轮在 4 个区域各生成 100 个区块，表中为各轮总耗时的平均值。
 
-| 原有优化模组 | 加装前 | 加装 Tickstride 后 | 耗时变化 |
-| --- | ---: | ---: | ---: |
-| [纯 Forge](scenarios/worldgen/queries-results.md) | 9.063 秒 | 8.110 秒 | −10.51% |
-| [ModernFix](scenarios/worldgen/queries-results.md) | 7.111 秒 | 7.060 秒 | −0.71% |
-| [ModernFix + FerriteCore](scenarios/worldgen/queries-results.md) | 7.801 秒 | 7.097 秒 | −9.02% |
-| [ModernFix + FerriteCore + Noise Boost](scenarios/worldgen/queries-results.md) | 6.662 秒 | 6.765 秒 | +1.53% |
-| [ModernFix + FerriteCore + C2ME Forge](scenarios/worldgen/queries-results.md) | 6.955 秒 | 4.499 秒 | −35.31% |
-| [ModernFix + FerriteCore + ChunkOpt](scenarios/worldgen/queries-results.md) | 5.006 秒 | 4.938 秒 | −1.34% |
+| 原有优化模组 | 加装前 | 加装 Tickstride 后 | 耗时变化 | 加装后更快 |
+| --- | ---: | ---: | ---: | --- |
+| [纯 Forge](scenarios/worldgen/queries-results.md) | 8.943 秒 | 8.230 秒 | −7.97% | 3 / 3 轮 |
+| [ModernFix](scenarios/worldgen/queries-results.md) | 7.060 秒 | 6.927 秒 | −1.88% | 3 / 3 轮 |
+| [ModernFix + FerriteCore](scenarios/worldgen/queries-results.md) | 7.423 秒 | 7.003 秒 | −5.66% | 3 / 3 轮 |
+| [ModernFix + FerriteCore + Noise Boost](scenarios/worldgen/queries-results.md) | 6.596 秒 | 6.411 秒 | −2.80% | 2 / 3 轮 |
+| [ModernFix + FerriteCore + C2ME Forge](scenarios/worldgen/queries-results.md) | 5.431 秒 | 4.818 秒 | −11.30% | 1 / 3 轮 |
+| [ModernFix + FerriteCore + ChunkOpt](scenarios/worldgen/queries-results.md) | 4.960 秒 | 5.461 秒 | +10.10% | 1 / 3 轮 |
 
-[《落幕曲》1.6.8](scenarios/worldgen/queries-results.md) · Forge 47.4.0　原包 32.023 秒，加装 Tickstride 后 26.964 秒（−15.80%）。
+[《落幕曲》1.6.8](scenarios/worldgen/queries-results.md) · Forge 47.4.0 · 各 3 轮均值，其中 3 轮更快　原包 31.576 秒，加装 Tickstride 后 27.003 秒（−14.48%）。
 
 [按模组查找](scenarios/worldgen/queries-results.md) · [服务端安装说明](#独立服务端优化)
 <!-- /site:bench -->

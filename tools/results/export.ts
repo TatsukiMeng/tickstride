@@ -5,9 +5,13 @@ import type { Result } from "../ticks";
 import type { Progress } from "../worldgen/pairs";
 import type { Dataset, Environment, Row, Run, Side } from "./model";
 import { snapshot, type LocalMeta, type VMInfo } from "./environment";
+import { requireSamples } from "./stats";
 import { areas, readStages, workers } from "./worldgen";
 
-type InputRow = Pick<Row, "id" | "label" | "optimizers" | "notes" | "verification"> & {
+type InputRow = Pick<
+  Row,
+  "id" | "label" | "optimizers" | "notes" | "verification" | "singleRunReason"
+> & {
   queue?: string;
   idle?: string;
   pairs?: [string | null, string][];
@@ -94,9 +98,15 @@ export async function collect(plan: Manifest): Promise<Dataset> {
   const recordings = new Map<string, Run>();
   let set: Dataset | undefined;
   const envId = "host";
+  const manualFields = new Set<string>();
   for (const spec of rows) {
     const dirs = await pairs(spec);
     if (!dirs.length) throw Error(spec.id + " 没有已完成的测量");
+    const inputs = dirs
+      .flat()
+      .filter((d): d is string => !!d)
+      .map((d) => resolve(d));
+    if (new Set(inputs).size !== inputs.length) throw Error(spec.id + " 重复使用同一报告目录");
     const sides: Side[] = artifacts.map((artifact) => ({
       artifact: artifact ?? undefined,
       settings: [],
@@ -110,12 +120,18 @@ export async function collect(plan: Manifest): Promise<Dataset> {
         const meta: LocalMeta = await Bun.file(join(spec.idle ?? dir, "environment.json")).json();
         if (spec.idle) meta.resources = await optional(dir, "resources.json");
         const vm = await optional<VMInfo>(dir, "runtime.json");
-        const env = snapshot(meta, machineId, vm, { cpuId, gpuId, ...hardware });
+        const {
+          power,
+          manualFields: manual,
+          ...env
+        } = snapshot(meta, machineId, vm, { cpuId, gpuId, ...hardware });
+        for (const name of manual ?? []) manualFields.add(name);
         const side = sides[slot];
         const run: Run = {
           environmentId: envId,
           pair: index + 1,
           started: meta.resources?.started ?? meta.started,
+          power,
           toolRevision: meta.commit?.slice(0, 7),
           dirty: meta.dirty,
         };
@@ -228,7 +244,7 @@ export async function collect(plan: Manifest): Promise<Dataset> {
         side.runs.push(run);
       }
     }
-    const { label, optimizers, notes, verification } = spec;
+    const { label, optimizers, notes, verification, singleRunReason } = spec;
     if (sides[0].runs.length && sides[0].runs.length !== sides[1].runs.length)
       throw Error(spec.id + " 同时包含成对和单侧实测，请分行导出");
     const order =
@@ -239,6 +255,7 @@ export async function collect(plan: Manifest): Promise<Dataset> {
       label,
       optimizers,
       notes,
+      singleRunReason,
       verification,
       order,
       mods: mods!,
@@ -247,6 +264,7 @@ export async function collect(plan: Manifest): Promise<Dataset> {
     });
   }
   if (!set) throw Error("清单中没有实验");
+  if (manualFields.size) set.environments[envId].manualFields = [...manualFields];
   await readStages(recordings);
   return set;
 }
@@ -259,6 +277,7 @@ if (import.meta.main) {
     if (!Bun.argv[2]) throw Error("用法：./dev benchmark export <本机清单.json>");
     const manifest: Manifest = await Bun.file(Bun.argv[2]).json();
     const data = await collect(manifest);
+    for (const row of data.rows) requireSamples(row);
     const file = join("scenarios", data.module, "results", data.scenario, data.id + ".json");
     await Bun.write(file, JSON.stringify(data, null, 2) + "\n");
     console.log("已导出", file, data.rows.length, "组");

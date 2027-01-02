@@ -60,7 +60,12 @@ export function specifications(set: Summary, env: Environment, detail?: Detail) 
   line("运行环境", env.execution, env.guestOS, env.guestArch, env.vcpus && env.vcpus + " vCPU");
   line("处理器配额", env.cpuQuota && env.cpuQuota + " 核", env.cpuSet && "可用核心 " + env.cpuSet);
   line("内存上限", env.memoryLimitBytes && gib(env.memoryLimitBytes));
-  line("电源", env.power);
+  const power = [
+    ...new Set(
+      [...(baseline?.runs ?? []), ...(candidate?.runs ?? [])].map((r) => r.power).filter(Boolean),
+    ),
+  ];
+  line("电源", env.power ?? power.join("、"));
   line("存储", env.storage);
   line("Java", env.java, env.javaArch);
   line("JVM 可用处理器", env.processors);

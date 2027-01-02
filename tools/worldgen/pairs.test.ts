@@ -7,7 +7,8 @@ import { freeze } from "./queue";
 
 test("先解析真实开关和世界输入，避免无效启动", () => {
   const plan = comparison(["--plan", "--mode", "surface", "--vs", "--sky", "--mode", "surface"]);
-  expect(plan.goal).toBe(1);
+  expect(plan.goal).toBe(3);
+  expect(comparison(["--pairs", "1", "--vs", "--sky"]).goal).toBe(1);
   expect(plan.groups.B.timing).toBe(true);
   expect(describe(plan.groups, 1, false)).toContain("2 次，顺序 AB");
   expect(describe(plan.groups, 3, true)).toContain("7 次（含准备出生区），顺序 AB、BA、AB");
@@ -58,15 +59,15 @@ test("只提交完整配对，失败从断点重做该对，完成后恢复零�
   expect(summary(state.complete)).toContain("各对收益方向不一致");
 });
 
-test("按未舍入的两组中位数算用时变化，保留逐对波动", () => {
+test("按未舍入的两组均值算用时变化，保留逐对波动", () => {
   const run = (full: number, ready = 1) => ({ dir: "run", ready, full, seconds: 20 });
   const report = summary([
     { A: run(6.185036666), B: run(5.190644292, 1.0004) },
     { A: run(6.437599541), B: run(5.188360667, 1.0004) },
     { A: run(6.489308167), B: run(5.337968209) },
   ]);
-  expect(report).toContain("就绪中位耗时变化 0.04%");
-  expect(report).toContain("FULL 中位耗时变化 -19.37%");
+  expect(report).toContain("就绪平均耗时变化 0.03%");
+  expect(report).toContain("FULL 平均耗时变化 -17.76%");
   expect(report).toContain("逐对变化 -19.41% 至 -16.08%");
 });
 
