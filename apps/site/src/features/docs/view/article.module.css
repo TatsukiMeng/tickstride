@@ -1,0 +1,27 @@
+.body {
+  & p {
+    margin-block: 1.15em;
+  }
+  & code {
+    font-size: 0.9em;
+    overflow-wrap: anywhere;
+  }
+  & :is(p, li) code {
+    background: var(--soft);
+    padding: 0.12em 0.22em;
+  }
+  & h2 {
+    font-size: 1.28em;
+    margin: 1.8em 0 0.75em;
+  }
+  & :is(ol, ul) {
+    padding-left: 1.45em;
+    list-style: decimal;
+  }
+  & ul {
+    list-style: disc;
+  }
+  & li + li {
+    margin-top: 0.42em;
+  }
+}

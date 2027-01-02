@@ -1,29 +1,47 @@
 # Tickstride
 
-Tickstride 是一个 Minecraft 服务端性能优化项目，面向多个 Minecraft 版本和模组加载器。
+Tickstride 是 Minecraft 服务端性能优化模组。世界生成时，它会复用建筑选址和群系采样的计算结果，加快区块内的方块读写。
+
+[官网](https://tatsukimeng.github.io/tickstride/) · [安装指南](https://tatsukimeng.github.io/tickstride/docs/) · [配置参考](https://tatsukimeng.github.io/tickstride/config/) · [性能实测](https://tatsukimeng.github.io/tickstride/bench/worldgen/)
+
+## 组件实测
+
+结构选址、群系采样和方块读写只占世界生成的一部分。下面在纯 Forge 上固定输入，对比同一份 JAR 关闭和开启三项优化时的每批耗时。点击组件名可看测试工作量、原值和逐轮结果。
+
+<!-- site:components -->
+Tickstride `b5be468` · Forge 47.4.32 · 每侧 3 轮均值
+
+| 组件 | 各项查询的耗时变化 |
+| --- | --- |
+| [结构选址](https://tatsukimeng.github.io/tickstride/bench/worldgen/components/columns/) | 稀疏高度 −13.75% · 重复高度 −79.78% · 相邻方块列 −90.49% |
+| [群系采样](https://tatsukimeng.github.io/tickstride/bench/worldgen/components/biomes/) | 群系范围 −79.61% · 连续群系 −49.19% · 离散群系 −53.30% |
+| [方块读写](https://tatsukimeng.github.io/tickstride/bench/worldgen/components/blocks/) | 生成区域写入 −24.98% · 生成区域读取 −41.22% · 跨区读取 −16.13% |
+<!-- /site:components -->
 
 <!-- site:bench -->
 ## 400 个新区块的生成耗时
 
-Minecraft 1.20.1 · Forge 47.4.32 · Apple M4 · 32 GiB
+Minecraft 1.20.1 · Forge 47.4.32 · Tickstride b5be468 · Apple M4 · 32 GiB
 
-每轮在 4 个区域各生成 100 个区块，表中为各轮总耗时的平均值。
+空服每轮按顺序生成 4 个区域，每区 100 个区块。加装前后各启动 3 次服务端，表中为每轮总耗时的平均值。
+
+四处坐标沿用《落幕曲》的结构测试路线。纯 Forge 在这些位置生成的是自己的地形和建筑。
 
 | 原有优化模组 | 加装前 | 加装 Tickstride 后 | 耗时变化 | 加装后更快 |
 | --- | ---: | ---: | ---: | --- |
-| [纯 Forge](scenarios/worldgen/queries-results.md) | 8.943 秒 | 8.230 秒 | −7.97% | 3 / 3 轮 |
-| [ModernFix](scenarios/worldgen/queries-results.md) | 7.060 秒 | 6.927 秒 | −1.88% | 3 / 3 轮 |
-| [ModernFix + FerriteCore](scenarios/worldgen/queries-results.md) | 7.423 秒 | 7.003 秒 | −5.66% | 3 / 3 轮 |
-| [ModernFix + FerriteCore + Noise Boost](scenarios/worldgen/queries-results.md) | 6.596 秒 | 6.411 秒 | −2.80% | 2 / 3 轮 |
-| [ModernFix + FerriteCore + C2ME Forge](scenarios/worldgen/queries-results.md) | 5.431 秒 | 4.818 秒 | −11.30% | 1 / 3 轮 |
-| [ModernFix + FerriteCore + ChunkOpt](scenarios/worldgen/queries-results.md) | 4.960 秒 | 5.461 秒 | +10.10% | 1 / 3 轮 |
+| [纯 Forge](https://tatsukimeng.github.io/tickstride/bench/worldgen/runs/forge-sites-b5be468/?row=forge) | 8.330 秒 | 8.145 秒 | −2.22% | 2 / 3 轮 |
+| [ModernFix](https://tatsukimeng.github.io/tickstride/bench/worldgen/runs/forge-sites-b5be468/?row=modernfix) | 6.991 秒 | 6.944 秒 | −0.67% | 1 / 3 轮 |
+| [ModernFix + FerriteCore](https://tatsukimeng.github.io/tickstride/bench/worldgen/runs/forge-sites-b5be468/?row=mf-fc) | 7.126 秒 | 6.923 秒 | −2.85% | 3 / 3 轮 |
+| [ModernFix + FerriteCore + Noise Boost](https://tatsukimeng.github.io/tickstride/bench/worldgen/runs/forge-sites-b5be468/?row=mf-fc-noise) | 6.463 秒 | 6.261 秒 | −3.12% | 3 / 3 轮 |
+| [ModernFix + FerriteCore + C2ME Forge](https://tatsukimeng.github.io/tickstride/bench/worldgen/runs/forge-sites-b5be468/?row=mf-fc-c2me) | 5.055 秒 | 4.592 秒 | −9.17% | 2 / 3 轮 |
+| [ModernFix + FerriteCore + ChunkOpt](https://tatsukimeng.github.io/tickstride/bench/worldgen/runs/forge-sites-b5be468/?row=mf-fc-chunkopt) | 5.645 秒 | 5.656 秒 | +0.19% | 2 / 3 轮 |
 
-[《落幕曲》1.6.8](scenarios/worldgen/queries-results.md) · Forge 47.4.0 · 各 3 轮均值，其中 3 轮更快　原包 31.576 秒，加装 Tickstride 后 27.003 秒（−14.48%）。
+[《落幕曲》1.6.8](https://tatsukimeng.github.io/tickstride/bench/worldgen/runs/closing-song-168-sites/?row=closing-song) · Forge 47.4.0 · 各 3 轮均值，其中 3 轮更快　原包 35.721 秒，加装 Tickstride 后 29.725 秒（−16.79%）。
 
-[按模组查找](scenarios/worldgen/queries-results.md) · [服务端安装说明](#独立服务端优化)
+[按模组查找](https://tatsukimeng.github.io/tickstride/bench/worldgen/) · [服务端安装说明](https://tatsukimeng.github.io/tickstride/docs/)
 <!-- /site:bench -->
 
-在仓库根目录执行 `bun install --frozen-lockfile` 和 `./dev site dev`，可在[本地官网](apps/site/README.md)查看分区耗时、阶段对比、组件测试和配置参考。
+生成新区块还要填充地形、放置建筑和计算光照。[《落幕曲》的分区记录](scenarios/worldgen/queries-results.md#结构选址与放置)里，地下密室反复查询同一列地形，深渊裂谷的大部分时间则花在放置结构。换个种子或地点，各阶段的工作量会变。点击组合名可查各区耗时和每轮差值。
 
 换整合包时，从[性能模组推荐与组合](docs/mod-guide.md)选择服务端和客户端配置。开发优化时，按[优化开发流程](docs/optimization.md)接手已有研究，从[模块索引](docs/research/modules/README.md)查目标版本的调用链。
 
@@ -34,9 +52,9 @@ Minecraft 1.20.1 Forge 的正式 JAR 放入服务端 `mods/`，重启生效。�
 <!-- site:config -->
 | 组件 | 作用 | 关闭参数 |
 | --- | --- | --- |
-| [结构选址优化](docs/research/modules/worldgen/noise/structures.md#独立服的单列路径) | 标准主世界复用相邻地形列和重复高度查询 | `-Dtickstride.worldgen.columns=false` |
-| [群系采样](docs/research/modules/worldgen/biomes/README.md) | 复用气候噪声与水平偏移，缩短方块位置的角点计算 | `-Dtickstride.worldgen.biomes=false` |
-| [方块读写](docs/research/modules/worldgen/blocks/README.md) | 加快区块节调色板读取、生成区域中心定位与高度图更新 | `-Dtickstride.worldgen.blocks=false` |
+| [结构选址优化](https://tatsukimeng.github.io/tickstride/docs/1.20.1/forge/b5be468/config/worldgen/columns/) | 标准主世界复用相邻地形列和重复高度查询 | `-Dtickstride.worldgen.columns=false` |
+| [群系采样](https://tatsukimeng.github.io/tickstride/docs/1.20.1/forge/b5be468/config/worldgen/biomes/) | 复用气候噪声与水平偏移，缩短方块位置的角点计算 | `-Dtickstride.worldgen.biomes=false` |
+| [方块读写](https://tatsukimeng.github.io/tickstride/docs/1.20.1/forge/b5be468/config/worldgen/blocks/) | 加快区块节调色板读取、生成区域中心定位与高度图更新 | `-Dtickstride.worldgen.blocks=false` |
 <!-- /site:config -->
 
 ## 在服务器上识别模组

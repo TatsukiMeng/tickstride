@@ -1,10 +1,10 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
-import { getSummary } from "@/lib/site";
-import { RunPage } from "@/features/bench/run";
+import { getSets } from "@/features/bench/model/catalog";
+import { RunPage } from "@/features/bench/view/run";
 export const Route = createFileRoute("/bench/$module/runs/$setId")({
   loader: async ({ params }) => {
-    const set = await getSummary(params.setId);
-    if (set.module !== params.module) throw notFound();
+    const [set] = await getSets((s) => s.module === params.module && s.id === params.setId);
+    if (!set) throw notFound();
     return set;
   },
   head: ({ loaderData }) => ({ meta: [{ title: loaderData?.title + " · Tickstride 实测" }] }),

@@ -1,9 +1,13 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { getSets } from "@/lib/site";
-import { BenchPage } from "@/features/bench/module";
-import { moduleName } from "@/features/bench/measure";
+import { createFileRoute, notFound } from "@tanstack/react-router";
+import { getSets } from "@/features/bench/model/catalog";
+import { BenchPage } from "@/features/bench/view/module";
+import { moduleName } from "@/features/bench/model/measure";
 export const Route = createFileRoute("/bench/$module/")({
-  loader: ({ params }) => getSets((s) => s.module === params.module),
+  loader: async ({ params }) => {
+    const sets = await getSets((s) => s.module === params.module);
+    if (!sets.length) throw notFound();
+    return sets;
+  },
   head: ({ params }) => ({ meta: [{ title: moduleName(params.module) + "实测 · Tickstride" }] }),
   component: () => <BenchPage sets={Route.useLoaderData()} />,
 });

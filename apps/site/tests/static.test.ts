@@ -28,6 +28,15 @@ test("每个静态页面都能按目录访问，内部链接和资源沿用前�
   for (const set of home)
     for (const row of set.rows) expect(index).toContain(percent(row.readings[0].percent));
   expect(index).toContain("平均");
+  expect(index).toContain("组件实测");
+  const queries: Summary = await Bun.file(join(site, ".generated/queries.json")).json();
+  for (const m of queries.rows[0].readings) {
+    expect(index).toContain(percent(m.percent));
+    expect(index).toContain(m.before!.toFixed(1) + " → " + m.after.toFixed(1) + " 毫秒");
+  }
+  const diagram = await read("bench/worldgen/components/aquifer/index.html").text();
+  expect(diagram).toContain("实验方案");
+  expect(diagram).not.toContain("完整记录与下载");
   expect(index).not.toMatch(/<link[^>]+(?:distribution-|mod-list-|search-)/);
   const doc = await read("docs/1.20.1/forge/b5be468/config/worldgen/columns/index.html").text();
   expect(doc).toContain("-Dtickstride.worldgen.columns=false");
@@ -38,6 +47,8 @@ test("每个静态页面都能按目录访问，内部链接和资源沿用前�
 test("组合、设备、型号资料与整合包清单可以单独取得", async () => {
   for (const path of new Bun.Glob("sets/*.json").scanSync({ cwd: join(site, ".generated") })) {
     const set: Summary = await Bun.file(join(site, ".generated", path)).json();
+    expect(set.artifactType).toBe("mod");
+    if (set.kind === "generation") expect(set.input.measurement).toBe("纯计时");
     for (const row of set.rows) {
       const detail: Detail = await read(row.detailUrl).json();
       expect(detail.row.id).toBe(row.id);

@@ -13,9 +13,9 @@
 
 Forge 1.20.1 探索新区域时，建议保留 ModernFix 的地表补丁。[独立服实测](../scenarios/worldgen/surface/README.md)中，固定地表并行调度，保持其他补丁不变，开启 5.29.2 的 `optimize_surface_rules`，144 个目标区块可 Tick 的耗时降低 18.8%。
 
-在[定点对照](../scenarios/worldgen/queries-results.md#五组优化模组的增量)中，**ModernFix + FerriteCore + C2ME Forge + Tickstride** 生成 400 个新区块的平均用时最短（4.818 秒）。其中 C2ME Forge 使用 0.2.0-forge.9.9.6。加装 Tickstride 后仅第一轮更快，另有一次预热发生区块读取超时。已有这套组合的服主可以先用副本跑自己的路线。纯 Forge、ModernFix、ModernFix + FerriteCore 这三组加装后三轮均缩短。已有 ChunkOpt 时先保留原组合，加入 Tickstride 后平均用时增加 10.10%。
+在[定点对照](../scenarios/worldgen/queries-results.md#各组合的逐轮结果)中找到已有的模组组合，先看加装前后生成同一批新区块的平均耗时，再看三轮中有几轮更快。C2ME Forge 和 ChunkOpt 分别与 ModernFix、FerriteCore 搭配。两种调度模组分开试。
 
-原包带 Noise Boost 1.2.2 时可以保留。它在 [Forge 1.20.1 的独立服对照](../scenarios/worldgen/aquifer/README.md)中与 ModernFix 5.29.2、Tickstride 测试版的地表并行和含水层短路共同生效。已启用含水层短路时，加上 Noise Boost 后后台填充 P50 从 13.004 ms 降至 11.606 ms。
+四处坐标来自《落幕曲》的建筑与特殊群系。重复读取整列时，结构选址可复用较多计算。路线主要耗在放置建筑部件、填充地形或光照时，先看[各阶段记录](../scenarios/worldgen/queries-results.md#阶段耗时)，再决定是否更换搭配。
 
 ## 版本与安装顺序
 

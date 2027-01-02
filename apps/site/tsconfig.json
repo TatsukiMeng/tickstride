@@ -2,36 +2,17 @@
   "extends": "../../tsconfig.json",
   "compilerOptions": {
     "jsx": "react-jsx",
-    "types": [
-      "vite/client",
-      "node",
-      "bun"
-    ],
+    "types": ["vite/client", "node", "bun"],
     "paths": {
-      "@/*": [
-        "./src/*"
-      ],
-      "@data/*": [
-        "./.generated/*"
-      ],
-      "@results/*": [
-        "../../tools/results/*"
-      ]
+      "@/*": ["./src/*"],
+      "@content/*": ["./content/*"],
+      "@data/*": ["./.generated/*"],
+      "@results/*": ["../../tools/results/*"]
     },
     "resolveJsonModule": true,
     "allowImportingTsExtensions": true,
     "verbatimModuleSyntax": true,
-    "lib": [
-      "DOM",
-      "DOM.Iterable",
-      "ESNext"
-    ]
+    "lib": ["DOM", "DOM.Iterable", "ESNext"]
   },
-  "include": [
-    "src",
-    "vite.config.ts",
-    "scripts",
-    "tests",
-    "vite.preview.ts"
-  ]
+  "include": ["src", "vite.config.ts", "scripts", "tests", "vite.preview.ts"]
 }

@@ -2,7 +2,14 @@ import { test, expect } from "bun:test";
 import { resolve } from "node:path";
 import { benchmarkTable, renderHome, section } from "../../../tools/results/readme";
 import { csv, runsCsv, selected } from "../../../tools/results/catalog";
-import { amount, compare, percent, readings, details } from "../../../tools/results/metrics";
+import {
+  amount,
+  compare,
+  percent,
+  readings,
+  details,
+  sampleValue,
+} from "../../../tools/results/metrics";
 import type { Dataset, Summary } from "../../../tools/results/model";
 import {
   accepts,
@@ -10,9 +17,14 @@ import {
   filterFrom,
   filterParams,
   toggleItem,
-} from "../src/features/bench/filters";
-import { axisMax, reference, sampleValue, tableReading } from "../src/features/bench/measure";
-import { optionValue, normalizeKey, resolveArticle, type Article } from "../src/lib/content";
+} from "../src/features/bench/model/filters";
+import { axisMax, reference, tableReading } from "../src/features/bench/model/measure";
+import {
+  optionValue,
+  normalizeKey,
+  resolveArticle,
+  type Article,
+} from "../src/shared/model/content";
 import targets from "../content/targets.json";
 import home from "../content/home.json";
 const root = resolve(import.meta.dir, "../../..");
@@ -37,13 +49,21 @@ test("首页、README、CSV 与同一份运行原值一致", async () => {
   expect(csv(set)).toContain("算术平均");
   expect(csv(set)).toContain(String(value.percent));
   const runs = runsCsv(source, input);
-  expect(runs).toContain('"batchNs",3,100,"ns",1199911917');
+  for (const run of input.candidate.runs) {
+    expect(runs).toContain('"batchNs",3,100,"ns",' + run.batchNs![2]);
+    expect(runs).toContain(run.started!);
+  }
+  expect(runs).toContain('"纯计时"');
+  expect(runs).toContain('"阶段录制"');
   expect(runs).toContain('"minecraft:noise","p95Ns"');
+  const rows = runs.split("\r\n");
+  expect(rows.filter((r) => r.includes('"纯计时"') && r.includes("p95Ns"))).toEqual([]);
+  expect(rows.filter((r) => r.includes('"阶段录制"') && r.includes("batchNs"))).toEqual([]);
   expect(
     input.candidate.runs.map((run) => sampleValue(run, value)!).reduce((a, b) => a + b) / 3,
   ).toBeCloseTo(after, 10);
   const md = await Bun.file(resolve(root, "README.md")).text();
-  expect(md).toContain(renderHome(picks, (process.env.SITE_URL ?? "").replace(/\/$/, "")));
+  expect(md).toContain(renderHome(picks, home.url));
   expect(renderHome(picks, "https://example.org/prefix")).toContain(
     "/prefix/bench/worldgen/runs/forge-sites-b5be468/?row=mf-fc-c2me",
   );
@@ -51,6 +71,34 @@ test("首页、README、CSV 与同一份运行原值一致", async () => {
   expect(() => selected(picks, [{ set: set.id, rows: ["missing"] }])).toThrow("missing");
   expect(selected(picks, home.featured)).toEqual(picks);
 });
+test("每轮分区覆盖时间能核对到阶段，结构放置属于同区的装饰阶段", async () => {
+  const packData = await load<Dataset>(
+    "scenarios/worldgen/results/sites/closing-song-168-sites.json",
+  );
+  for (const set of [source, packData]) {
+    for (const row of set.rows) {
+      const series = row.recording!;
+      for (const run of [...series.baseline!.runs, ...series.candidate.runs]) {
+        const areas = Object.entries(run.areaCoveredNs!);
+        expect(areas).toHaveLength(11);
+        for (const [stage, values] of areas) {
+          expect(values).toHaveLength(set.input.areas!.length);
+          expect(values.reduce((a, b) => a + b, 0)).toBe(run.stages![stage].coveredNs!);
+        }
+        if (!set.pack) continue;
+        expect(run.structurePlacements).toHaveLength(set.input.areas!.length);
+        for (const [index, item] of run.structurePlacements!.entries())
+          expect(item.coveredNs).toBeLessThanOrEqual(
+            run.areaCoveredNs!["minecraft:features"][index],
+          );
+      }
+    }
+  }
+  const csv = runsCsv(packData, packData.rows[0]);
+  expect(csv).toContain('"结构放置","coveredNs"');
+  expect(csv).toContain('"选址查询","distinctColumns"');
+});
+
 test("组合筛选区分完整清单、包含、分别查看和整合包", () => {
   const input = attributes(set, c2me);
   const f = filterFrom({ mods: "C2ME Forge" });
@@ -84,7 +132,7 @@ test("缺测、零值与单侧报告不会显示虚假的改善", () => {
 });
 test("局部查询按进程取平均值，逐轮保留每个批次和实际采样点数", async () => {
   const group = await load<Dataset>(
-    "scenarios/worldgen/results/queries/forge-queries-8d69355.json",
+    "scenarios/worldgen/results/queries/forge-queries-b5be468.json",
   );
   const row = group.rows[0];
   const columns = readings(group, row).find((v) => v.id === "adjacent")!;

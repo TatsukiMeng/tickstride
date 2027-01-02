@@ -41,6 +41,21 @@ function contentUpdates(): Plugin {
 export default defineConfig({
   base,
   publicDir: ".generated/public",
+  environments: {
+    client: {
+      build: {
+        rolldownOptions: {
+          output: {
+            codeSplitting: {
+              groups: [
+                { name: "react", test: /node_modules[\\/](?:react|react-dom|scheduler)[\\/]/ },
+              ],
+            },
+          },
+        },
+      },
+    },
+  },
   resolve: { tsconfigPaths: true },
   plugins: [
     fumadocsMdx(),

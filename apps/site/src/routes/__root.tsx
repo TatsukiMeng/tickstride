@@ -1,7 +1,10 @@
 import { HeadContent, Outlet, Scripts, createRootRoute } from "@tanstack/react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState } from "react";
-import { Footer, Header, Links } from "@/components/navigation";
+import { Footer, Header } from "@/features/navigation/view/header";
+import { Links } from "@/shared/view/navigation";
+import { Button } from "@/components/ui/button";
+import { PageWidth } from "@/shared/view/layout";
 import styles from "@/styles/site.css?url";
 export const Route = createRootRoute({
   validateSearch: (s: Record<string, unknown>) => s,
@@ -29,14 +32,14 @@ export const Route = createRootRoute({
   }),
   component: Root,
   notFoundComponent: () => (
-    <div className="notice">
+    <div className="grid gap-4 py-10 justify-items-start">
       <h1>找不到这个页面</h1>
       <Links path="/">返回首页</Links>
     </div>
   ),
   errorComponent: ({ reset }) => (
-    <div className="notice">
-      页面加载失败。<button onClick={reset}>重试</button>
+    <div className="grid gap-4 py-10 justify-items-start">
+      页面加载失败。<Button onClick={reset}>重试</Button>
     </div>
   ),
 });
@@ -51,13 +54,18 @@ function Root() {
       </head>
       <body>
         <QueryClientProvider client={client}>
-          <a className="skip" href="#main">
+          <a
+            className="sr-only focus:not-sr-only focus:fixed focus:top-0 focus:z-30 focus:bg-background focus:px-6 focus:py-3"
+            href="#main"
+          >
             跳至正文
           </a>
           <Header />
-          <main className="wrap" id="main">
-            <Outlet />
-          </main>
+          <PageWidth>
+            <main className="min-h-[calc(100svh-232px)]" id="main">
+              <Outlet />
+            </main>
+          </PageWidth>
           <Footer />
         </QueryClientProvider>
         <Scripts />

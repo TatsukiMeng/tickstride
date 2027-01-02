@@ -4,8 +4,8 @@ import { join, resolve } from "node:path";
 import { createSearchAPI, type Index } from "fumadocs-core/search/server";
 import { buildCatalog, directory, selected } from "../../../tools/results/catalog";
 import { section, renderHome } from "../../../tools/results/readme";
-import { amount, percent } from "../../../tools/results/metrics";
-import type { Summary } from "../../../tools/results/model";
+import { componentTable, queryReport, sitesReport } from "./worldgen";
+import type { Summary, Detail } from "../../../tools/results/model";
 import {
   articlePath,
   componentPath,
@@ -15,7 +15,7 @@ import {
   runPath,
   targetId,
   type Article,
-} from "../src/lib/content";
+} from "../src/shared/model/content";
 import targets from "../content/targets.json";
 import home from "../content/home.json";
 import worldgen from "../content/worldgen.json";
@@ -107,11 +107,12 @@ async function generateSearch(pages: Pages, sets: Summary[]) {
   }
 }
 
-function syncReadme(sets: Summary[], pages: Article[], write: boolean) {
+function syncReadme(sets: Summary[], queries: Summary, pages: Article[], write: boolean) {
   const file = join(root, "README.md");
   const original = readFileSync(file, "utf8");
-  const origin = (process.env.SITE_URL ?? "").replace(/\/$/, "");
+  const origin = home.url;
   let next = section(original, "site:bench", renderHome(sets, origin));
+  next = section(next, "site:components", componentTable(queries, origin));
   const entries = pages
     .filter((p) => p.id)
     .map((p) => resolveArticle(p, targets[0]))
@@ -139,21 +140,14 @@ function syncReadme(sets: Summary[], pages: Article[], write: boolean) {
   next = section(next, "site:config", table);
   const report = join(root, sets[0].source);
   const text = readFileSync(report, "utf8");
-  const matrix = [
-    "| 原组合 | 可 Tick 原组合 / 加入后 | 耗时变化 | FULL 原组合 / 加入后 | 耗时变化 |",
-    "| --- | ---: | ---: | ---: | ---: |",
-  ];
-  for (const set of sets)
-    for (const row of set.rows) {
-      const cols = ["ready", "full"].map((id) => {
-        const m = row.readings.find((r) => r.id === id)!;
-        return `${amount(m.before, "秒").split(" ")[0]} / ${m.after.toFixed(3)} | ${percent(m.percent)}`;
-      });
-      matrix.push(`| ${row.label} | ${cols.join(" | ")} |`);
-    }
+  const detail = (url: string): Detail =>
+    JSON.parse(readFileSync(join(output, "public", url), "utf8"));
+  const local = join(root, queries.source.split("#")[0]);
+  const queryText = readFileSync(local, "utf8");
   for (const [name, before, after] of [
     [file, original, next],
-    [report, text, section(text, "site:matrix", matrix.join("\n"))],
+    [report, text, sitesReport(text, sets, detail)],
+    [local, queryText, queryReport(queryText, queries, detail(queries.rows[0].detailUrl))],
   ]) {
     if (before === after) continue;
     if (!write) throw Error(name + " 与实测不同，请执行 ./dev site readme");
@@ -164,6 +158,8 @@ export async function generate(mode: string) {
   if (mode === "build" || mode === "check") rmSync(output, { force: true, recursive: true });
   const sets = await buildCatalog(root, output);
   const picks = selected(sets, home.featured);
+  const local = sets.find((s) => s.id === home.queries);
+  if (!local) throw Error("首页缺少组件测试 " + home.queries);
   const pages = loadPages(sets);
   const used = new Map<string, Set<string>>();
   for (const { set, rows } of pages.flatMap((p) => p.refs)) {
@@ -190,7 +186,7 @@ export async function generate(mode: string) {
   }
   for (const c of worldgen.components)
     if (!existsSync(join(root, c.reference))) throw Error(c.reference + " 不存在");
-  if (mode === "readme" || mode === "check") syncReadme(picks, articles, mode === "readme");
+  if (mode === "readme" || mode === "check") syncReadme(picks, local, articles, mode === "readme");
   if (mode === "readme") return;
   for (const [key, value] of Object.entries(illustrations()))
     await Bun.write(join(output, "public/art", key + ".svg"), value);
@@ -210,6 +206,7 @@ export async function generate(mode: string) {
     json("pages", paths),
     json("articles", articles),
     json("home", picks),
+    json("queries", local),
     json("examples", examples),
     json("directory", directory(sets)),
     generateSearch(pages, sets),

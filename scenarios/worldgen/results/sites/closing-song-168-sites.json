@@ -10,7 +10,8 @@
     "title": "落幕曲",
     "version": "1.6.8"
   },
-  "method": "同一种子，四个固定区域。每轮预热一次，再依次生成四批区块。加装前后各启动三个独立服务端，按轮次交替启动顺序。",
+  "method": "空服关闭自然刷怪和随机刻，预热一个区域。每批强加载一个区域，生成完成后才请求下一批。加装前后各启动三次服务端，交替启动顺序，计时期间关闭阶段录制和选址追踪。",
+  "selection": "路线覆盖雪林村庄、地下密室、Void Blossom 地下建筑和深渊裂谷。空服每次请求一个区域，依次生成。",
   "source": "scenarios/worldgen/queries-results.md",
   "comparison": [
     "原包",
@@ -24,7 +25,7 @@
   "input": {
     "view": 4,
     "simulation": 4,
-    "measurement": "阶段录制",
+    "measurement": "纯计时",
     "warmup": "首个区域预热，计时不含预热",
     "seed": "20261231",
     "world": "默认",
@@ -64,11 +65,11 @@
         "FerriteCore",
         "Noise Boost"
       ],
-      "notes": "保留原包配置。保存后移除测试模组，再加载四个区域，抽查的 12 处方块全部一致。",
+      "notes": "使用整合包自带的模组和配置。移除采样探针后重启，四个区域抽查的 12 处方块均与存档一致。",
       "verification": [
         "已加载",
         "三项优化已运行",
-        "地形与结构一致",
+        "地形、群系和结构一致",
         "保存",
         "重进"
       ],
@@ -349,1142 +350,1894 @@
         "zunpet": "1.20.1-1.0.0"
       },
       "baseline": {
-        "settings": [
-          "-Dtickstride.detail=true",
-          "-Dtickstride.verifyCarvers=true",
-          "-Dtickstride.verifyNoise=true",
-          "-Dtickstride.verifySurface=true"
-        ],
+        "settings": [],
         "runs": [
           {
             "environmentId": "host",
             "pair": 1,
-            "toolRevision": "343e0e3",
-            "dirty": false,
+            "started": "2027-01-02T17:13:46.034Z",
+            "power": "电池 · 电源模式 0",
+            "toolRevision": "7225d35",
+            "dirty": true,
             "readyNs": [
-              4582689750,
-              4991455334,
-              3842538209,
-              10340321709
+              5442979250,
+              5394612125,
+              3778304250,
+              11247073042
             ],
             "batchNs": [
-              5983599083,
-              6547544417,
-              4647162209,
-              14844794250
-            ],
-            "stages": {
-              "minecraft:biomes": {
-                "count": 1024,
-                "p50Ns": 3381208,
-                "p95Ns": 7338166,
-                "maxNs": 45415375,
-                "sumNs": 3682846872,
-                "coveredNs": 1241851502,
-                "peak": 9
-              },
-              "minecraft:carvers": {
-                "count": 784,
-                "p50Ns": 492750,
-                "p95Ns": 2256583,
-                "maxNs": 6821084,
-                "sumNs": 595808515,
-                "coveredNs": 595808515,
-                "peak": 1
-              },
-              "minecraft:features": {
-                "count": 576,
-                "p50Ns": 9497167,
-                "p95Ns": 92596250,
-                "maxNs": 254946916,
-                "sumNs": 15187293424,
-                "coveredNs": 15187293424,
-                "peak": 1
-              },
-              "minecraft:full": {
-                "count": 400,
-                "p50Ns": 150250,
-                "p95Ns": 16107750,
-                "maxNs": 37629666,
-                "sumNs": 1099247872,
-                "coveredNs": 526935963,
-                "peak": 9
-              },
-              "minecraft:initialize_light": {
-                "count": 576,
-                "p50Ns": 814750,
-                "p95Ns": 10091958,
-                "maxNs": 31673667,
-                "sumNs": 1196326676,
-                "coveredNs": 563543792,
-                "peak": 10
-              },
-              "minecraft:light": {
-                "count": 400,
-                "p50Ns": 3715500,
-                "p95Ns": 12853667,
-                "maxNs": 58290000,
-                "sumNs": 1883561630,
-                "coveredNs": 772422632,
-                "peak": 9
-              },
-              "minecraft:noise": {
-                "count": 784,
-                "p50Ns": 30851000,
-                "p95Ns": 114348458,
-                "maxNs": 552788542,
-                "sumNs": 35982131336,
-                "coveredNs": 8791809503,
-                "peak": 16
-              },
-              "minecraft:spawn": {
-                "count": 400,
-                "p50Ns": 17125,
-                "p95Ns": 97750,
-                "maxNs": 3963334,
-                "sumNs": 31248583,
-                "coveredNs": 31248583,
-                "peak": 1
-              },
-              "minecraft:structure_references": {
-                "count": 1024,
-                "p50Ns": 16708,
-                "p95Ns": 86666,
-                "maxNs": 1073375,
-                "sumNs": 31141350,
-                "coveredNs": 31141350,
-                "peak": 1
-              },
-              "minecraft:structure_starts": {
-                "count": 4096,
-                "p50Ns": 20625,
-                "p95Ns": 3881041,
-                "maxNs": 975018708,
-                "sumNs": 6457675749,
-                "coveredNs": 6457675749,
-                "peak": 1
-              },
-              "minecraft:surface": {
-                "count": 784,
-                "p50Ns": 9794083,
-                "p95Ns": 15632916,
-                "maxNs": 55898250,
-                "sumNs": 8217061983,
-                "coveredNs": 8217061983,
-                "peak": 1
-              },
-              "切片采样": {
-                "count": 784,
-                "p50Ns": 3706834,
-                "p95Ns": 5836876,
-                "maxNs": 12334333,
-                "sumNs": 3048503789
-              },
-              "单元缓存": {
-                "count": 784,
-                "p50Ns": 2949547,
-                "p95Ns": 8173699,
-                "maxNs": 81671469,
-                "sumNs": 3017814686
-              },
-              "后台填充执行": {
-                "count": 784,
-                "p50Ns": 14560125,
-                "p95Ns": 23590250,
-                "maxNs": 94298751,
-                "sumNs": 12141344034,
-                "coveredNs": 2893862834,
-                "peak": 9
-              },
-              "后台填充排队": {
-                "count": 784,
-                "p50Ns": 3292,
-                "p95Ns": 7875,
-                "maxNs": 889500,
-                "sumNs": 3828261
-              },
-              "地表排队": {
-                "count": 784,
-                "p50Ns": 31296208,
-                "p95Ns": 138279750,
-                "maxNs": 741911042,
-                "sumNs": 38613292801
-              },
-              "填充循环其余工作": {
-                "count": 784,
-                "p50Ns": 7218254,
-                "p95Ns": 11707839,
-                "maxNs": 19790501,
-                "sumNs": 5954932914
-              },
-              "释放执行": {
-                "count": 784,
-                "p50Ns": 4666,
-                "p95Ns": 18084,
-                "maxNs": 54333,
-                "sumNs": 5245470
-              },
-              "释放排队": {
-                "count": 784,
-                "p50Ns": 13607250,
-                "p95Ns": 103431083,
-                "maxNs": 542201042,
-                "sumNs": 23782166531
-              },
-              "雕刻排队": {
-                "count": 784,
-                "p50Ns": 34531834,
-                "p95Ns": 120717042,
-                "maxNs": 855141167,
-                "sumNs": 40468109599
-              }
-            }
+              7089387875,
+              6814238667,
+              4682292500,
+              16199994667
+            ]
           },
           {
             "environmentId": "host",
             "pair": 2,
-            "started": "2027-01-02T16:36:31.926Z",
+            "started": "2027-01-02T17:18:13.386Z",
             "power": "电池 · 电源模式 0",
-            "toolRevision": "9057317",
+            "toolRevision": "7225d35",
             "dirty": true,
             "readyNs": [
-              5030986042,
-              5194084209,
-              3433889334,
-              9998741166
+              5983969458,
+              6091951417,
+              4014230292,
+              11145591708
             ],
             "batchNs": [
-              6385850667,
-              6354516292,
-              4187968042,
-              14348536375
-            ],
-            "stages": {
-              "minecraft:biomes": {
-                "count": 1024,
-                "p50Ns": 3249708,
-                "p95Ns": 7090875,
-                "maxNs": 28656417,
-                "sumNs": 3560579572,
-                "coveredNs": 1280631286,
-                "peak": 9
-              },
-              "minecraft:carvers": {
-                "count": 784,
-                "p50Ns": 515667,
-                "p95Ns": 1993292,
-                "maxNs": 6628917,
-                "sumNs": 547888463,
-                "coveredNs": 547888463,
-                "peak": 1
-              },
-              "minecraft:features": {
-                "count": 576,
-                "p50Ns": 9072875,
-                "p95Ns": 93063583,
-                "maxNs": 236569417,
-                "sumNs": 14732249572,
-                "coveredNs": 14732249572,
-                "peak": 1
-              },
-              "minecraft:full": {
-                "count": 400,
-                "p50Ns": 134833,
-                "p95Ns": 10015917,
-                "maxNs": 24381000,
-                "sumNs": 594248544,
-                "coveredNs": 323410754,
-                "peak": 8
-              },
-              "minecraft:initialize_light": {
-                "count": 576,
-                "p50Ns": 817000,
-                "p95Ns": 5492708,
-                "maxNs": 17278250,
-                "sumNs": 926322797,
-                "coveredNs": 530871756,
-                "peak": 8
-              },
-              "minecraft:light": {
-                "count": 400,
-                "p50Ns": 3040833,
-                "p95Ns": 11065583,
-                "maxNs": 18092000,
-                "sumNs": 1637527672,
-                "coveredNs": 713486006,
-                "peak": 8
-              },
-              "minecraft:noise": {
-                "count": 784,
-                "p50Ns": 30397375,
-                "p95Ns": 121234292,
-                "maxNs": 755297958,
-                "sumNs": 36402739203,
-                "coveredNs": 9235094086,
-                "peak": 15
-              },
-              "minecraft:spawn": {
-                "count": 400,
-                "p50Ns": 21584,
-                "p95Ns": 124833,
-                "maxNs": 4901375,
-                "sumNs": 32993641,
-                "coveredNs": 32993641,
-                "peak": 1
-              },
-              "minecraft:structure_references": {
-                "count": 1024,
-                "p50Ns": 22291,
-                "p95Ns": 96917,
-                "maxNs": 773333,
-                "sumNs": 35773715,
-                "coveredNs": 35773715,
-                "peak": 1
-              },
-              "minecraft:structure_starts": {
-                "count": 4096,
-                "p50Ns": 19625,
-                "p95Ns": 3566417,
-                "maxNs": 1020817916,
-                "sumNs": 6244768828,
-                "coveredNs": 6244768828,
-                "peak": 1
-              },
-              "minecraft:surface": {
-                "count": 784,
-                "p50Ns": 10530375,
-                "p95Ns": 15907291,
-                "maxNs": 33334958,
-                "sumNs": 8452920284,
-                "coveredNs": 8452920284,
-                "peak": 1
-              },
-              "切片采样": {
-                "count": 784,
-                "p50Ns": 3604000,
-                "p95Ns": 5218582,
-                "maxNs": 49327500,
-                "sumNs": 3047960419
-              },
-              "单元缓存": {
-                "count": 784,
-                "p50Ns": 2722756,
-                "p95Ns": 8260744,
-                "maxNs": 70668168,
-                "sumNs": 2845306340
-              },
-              "后台填充执行": {
-                "count": 784,
-                "p50Ns": 13498750,
-                "p95Ns": 22310209,
-                "maxNs": 85803667,
-                "sumNs": 11574952317,
-                "coveredNs": 3114376123,
-                "peak": 9
-              },
-              "后台填充排队": {
-                "count": 784,
-                "p50Ns": 3125,
-                "p95Ns": 7917,
-                "maxNs": 835583,
-                "sumNs": 3686117
-              },
-              "地表排队": {
-                "count": 784,
-                "p50Ns": 29004250,
-                "p95Ns": 172373583,
-                "maxNs": 747856833,
-                "sumNs": 39581887291
-              },
-              "填充循环其余工作": {
-                "count": 784,
-                "p50Ns": 6566627,
-                "p95Ns": 10427783,
-                "maxNs": 18820030,
-                "sumNs": 5551832154
-              },
-              "释放执行": {
-                "count": 784,
-                "p50Ns": 4875,
-                "p95Ns": 18250,
-                "maxNs": 292417,
-                "sumNs": 5890351
-              },
-              "释放排队": {
-                "count": 784,
-                "p50Ns": 14841208,
-                "p95Ns": 104884084,
-                "maxNs": 745615667,
-                "sumNs": 24766769405
-              },
-              "雕刻排队": {
-                "count": 784,
-                "p50Ns": 27807708,
-                "p95Ns": 184894667,
-                "maxNs": 643130250,
-                "sumNs": 37546146829
-              }
-            }
+              7595145750,
+              7476777250,
+              4968210125,
+              16148058958
+            ]
           },
           {
             "environmentId": "host",
             "pair": 3,
-            "started": "2027-01-02T16:38:00.543Z",
+            "started": "2027-01-02T17:19:51.884Z",
             "power": "电池 · 电源模式 0",
-            "toolRevision": "9057317",
+            "toolRevision": "7225d35",
             "dirty": true,
             "readyNs": [
-              4825822292,
-              5186887709,
-              3490564209,
-              9995116958
+              5634653667,
+              5840669833,
+              4285744250,
+              11398598458
             ],
             "batchNs": [
-              6487857250,
-              6345250042,
-              4242505459,
-              14352884458
-            ],
-            "stages": {
-              "minecraft:biomes": {
-                "count": 1024,
-                "p50Ns": 3394208,
-                "p95Ns": 7438625,
-                "maxNs": 50139625,
-                "sumNs": 3881739954,
-                "coveredNs": 1245019784,
-                "peak": 9
-              },
-              "minecraft:carvers": {
-                "count": 784,
-                "p50Ns": 513084,
-                "p95Ns": 2036291,
-                "maxNs": 7583875,
-                "sumNs": 568307659,
-                "coveredNs": 568307659,
-                "peak": 1
-              },
-              "minecraft:features": {
-                "count": 576,
-                "p50Ns": 8978209,
-                "p95Ns": 94720666,
-                "maxNs": 223732000,
-                "sumNs": 14611931671,
-                "coveredNs": 14611931671,
-                "peak": 1
-              },
-              "minecraft:full": {
-                "count": 400,
-                "p50Ns": 168167,
-                "p95Ns": 14599375,
-                "maxNs": 38437208,
-                "sumNs": 992824081,
-                "coveredNs": 467980251,
-                "peak": 13
-              },
-              "minecraft:initialize_light": {
-                "count": 576,
-                "p50Ns": 842875,
-                "p95Ns": 7735084,
-                "maxNs": 24158750,
-                "sumNs": 1065913077,
-                "coveredNs": 558375004,
-                "peak": 14
-              },
-              "minecraft:light": {
-                "count": 400,
-                "p50Ns": 3140125,
-                "p95Ns": 9085333,
-                "maxNs": 30357041,
-                "sumNs": 1846356089,
-                "coveredNs": 716396462,
-                "peak": 13
-              },
-              "minecraft:noise": {
-                "count": 784,
-                "p50Ns": 31790291,
-                "p95Ns": 104893625,
-                "maxNs": 1026842458,
-                "sumNs": 35685567166,
-                "coveredNs": 9587474807,
-                "peak": 26
-              },
-              "minecraft:spawn": {
-                "count": 400,
-                "p50Ns": 19042,
-                "p95Ns": 106917,
-                "maxNs": 5824167,
-                "sumNs": 33255197,
-                "coveredNs": 33255197,
-                "peak": 1
-              },
-              "minecraft:structure_references": {
-                "count": 1024,
-                "p50Ns": 17667,
-                "p95Ns": 84917,
-                "maxNs": 703250,
-                "sumNs": 29979998,
-                "coveredNs": 29979998,
-                "peak": 1
-              },
-              "minecraft:structure_starts": {
-                "count": 4096,
-                "p50Ns": 19875,
-                "p95Ns": 3928750,
-                "maxNs": 1013318125,
-                "sumNs": 6310649936,
-                "coveredNs": 6310649936,
-                "peak": 1
-              },
-              "minecraft:surface": {
-                "count": 784,
-                "p50Ns": 10494583,
-                "p95Ns": 15952833,
-                "maxNs": 30170625,
-                "sumNs": 8482252149,
-                "coveredNs": 8482252149,
-                "peak": 1
-              },
-              "切片采样": {
-                "count": 784,
-                "p50Ns": 3761167,
-                "p95Ns": 5325000,
-                "maxNs": 11841750,
-                "sumNs": 3087882295
-              },
-              "单元缓存": {
-                "count": 784,
-                "p50Ns": 2840836,
-                "p95Ns": 7420257,
-                "maxNs": 85326471,
-                "sumNs": 3006190826
-              },
-              "后台填充执行": {
-                "count": 784,
-                "p50Ns": 14567917,
-                "p95Ns": 22923917,
-                "maxNs": 97232083,
-                "sumNs": 12299733982,
-                "coveredNs": 3145440375,
-                "peak": 9
-              },
-              "后台填充排队": {
-                "count": 784,
-                "p50Ns": 3208,
-                "p95Ns": 7833,
-                "maxNs": 787208,
-                "sumNs": 3673735
-              },
-              "地表排队": {
-                "count": 784,
-                "p50Ns": 27525291,
-                "p95Ns": 207594500,
-                "maxNs": 1012992625,
-                "sumNs": 40608445477
-              },
-              "填充循环其余工作": {
-                "count": 784,
-                "p50Ns": 7336977,
-                "p95Ns": 11076667,
-                "maxNs": 19059460,
-                "sumNs": 6065109743
-              },
-              "释放执行": {
-                "count": 784,
-                "p50Ns": 5083,
-                "p95Ns": 21167,
-                "maxNs": 55001,
-                "sumNs": 5579313
-              },
-              "释放排队": {
-                "count": 784,
-                "p50Ns": 15411125,
-                "p95Ns": 90062667,
-                "maxNs": 1016907875,
-                "sumNs": 23327136669
-              },
-              "雕刻排队": {
-                "count": 784,
-                "p50Ns": 30069375,
-                "p95Ns": 212417042,
-                "maxNs": 565140833,
-                "sumNs": 40744577757
-              }
-            }
+              7294628709,
+              7204656333,
+              5189245791,
+              16501110167
+            ]
           }
         ]
       },
       "candidate": {
         "artifact": "b5be468",
-        "settings": [
-          "-Dtickstride.detail=true",
-          "-Dtickstride.verifyCarvers=true",
-          "-Dtickstride.verifyNoise=true",
-          "-Dtickstride.verifySurface=true"
-        ],
+        "settings": [],
         "runs": [
           {
             "environmentId": "host",
             "pair": 1,
-            "toolRevision": "b5be468",
-            "dirty": false,
+            "started": "2027-01-02T17:15:20.976Z",
+            "power": "电池 · 电源模式 0",
+            "toolRevision": "7225d35",
+            "dirty": true,
             "readyNs": [
-              3765560959,
-              3441247041,
-              2635107916,
-              9898668750
+              4320148542,
+              3982011458,
+              3087875791,
+              9749429833
             ],
             "batchNs": [
-              4872775459,
-              4399184833,
-              3337794750,
-              14354003750
-            ],
-            "stages": {
-              "minecraft:biomes": {
-                "count": 1024,
-                "p50Ns": 2653084,
-                "p95Ns": 5886500,
-                "maxNs": 29268334,
-                "sumNs": 3170811777,
-                "coveredNs": 1026027878,
-                "peak": 9
-              },
-              "minecraft:carvers": {
-                "count": 784,
-                "p50Ns": 475417,
-                "p95Ns": 1757500,
-                "maxNs": 5455083,
-                "sumNs": 491624565,
-                "coveredNs": 491624565,
-                "peak": 1
-              },
-              "minecraft:features": {
-                "count": 576,
-                "p50Ns": 8206875,
-                "p95Ns": 95535333,
-                "maxNs": 216457250,
-                "sumNs": 15202663626,
-                "coveredNs": 15202663626,
-                "peak": 1
-              },
-              "minecraft:full": {
-                "count": 400,
-                "p50Ns": 195125,
-                "p95Ns": 12697125,
-                "maxNs": 46772459,
-                "sumNs": 1001216886,
-                "coveredNs": 558324554,
-                "peak": 10
-              },
-              "minecraft:initialize_light": {
-                "count": 576,
-                "p50Ns": 1136250,
-                "p95Ns": 8838625,
-                "maxNs": 27415458,
-                "sumNs": 1460906871,
-                "coveredNs": 668879459,
-                "peak": 11
-              },
-              "minecraft:light": {
-                "count": 400,
-                "p50Ns": 3982083,
-                "p95Ns": 16678292,
-                "maxNs": 30597958,
-                "sumNs": 2350662807,
-                "coveredNs": 790217382,
-                "peak": 11
-              },
-              "minecraft:noise": {
-                "count": 784,
-                "p50Ns": 29615542,
-                "p95Ns": 133147709,
-                "maxNs": 759585583,
-                "sumNs": 42065233877,
-                "coveredNs": 8917230461,
-                "peak": 24
-              },
-              "minecraft:spawn": {
-                "count": 400,
-                "p50Ns": 13084,
-                "p95Ns": 96417,
-                "maxNs": 4618875,
-                "sumNs": 32615248,
-                "coveredNs": 32615248,
-                "peak": 1
-              },
-              "minecraft:structure_references": {
-                "count": 1024,
-                "p50Ns": 17084,
-                "p95Ns": 96625,
-                "maxNs": 939792,
-                "sumNs": 33764122,
-                "coveredNs": 33764122,
-                "peak": 1
-              },
-              "minecraft:structure_starts": {
-                "count": 4096,
-                "p50Ns": 15375,
-                "p95Ns": 2079667,
-                "maxNs": 399266208,
-                "sumNs": 2591169756,
-                "coveredNs": 2591169756,
-                "peak": 1
-              },
-              "minecraft:surface": {
-                "count": 784,
-                "p50Ns": 8703250,
-                "p95Ns": 13433875,
-                "maxNs": 24475542,
-                "sumNs": 7025461551,
-                "coveredNs": 7025461551,
-                "peak": 1
-              },
-              "切片采样": {
-                "count": 784,
-                "p50Ns": 3962292,
-                "p95Ns": 6064292,
-                "maxNs": 48277416,
-                "sumNs": 3270473652
-              },
-              "单元缓存": {
-                "count": 784,
-                "p50Ns": 3069060,
-                "p95Ns": 8103251,
-                "maxNs": 90271082,
-                "sumNs": 3322772048
-              },
-              "后台填充执行": {
-                "count": 784,
-                "p50Ns": 15617375,
-                "p95Ns": 24990792,
-                "maxNs": 100881708,
-                "sumNs": 13188644271,
-                "coveredNs": 2905797324,
-                "peak": 9
-              },
-              "后台填充排队": {
-                "count": 784,
-                "p50Ns": 3458,
-                "p95Ns": 9209,
-                "maxNs": 842666,
-                "sumNs": 3948427
-              },
-              "地表排队": {
-                "count": 784,
-                "p50Ns": 32322750,
-                "p95Ns": 177790667,
-                "maxNs": 818199958,
-                "sumNs": 43098782177
-              },
-              "填充循环其余工作": {
-                "count": 784,
-                "p50Ns": 7734419,
-                "p95Ns": 12164954,
-                "maxNs": 49499726,
-                "sumNs": 6461268724
-              },
-              "释放执行": {
-                "count": 784,
-                "p50Ns": 5083,
-                "p95Ns": 20500,
-                "maxNs": 415583,
-                "sumNs": 5951450
-              },
-              "释放排队": {
-                "count": 784,
-                "p50Ns": 13202333,
-                "p95Ns": 114438291,
-                "maxNs": 749473834,
-                "sumNs": 28816047030
-              },
-              "雕刻排队": {
-                "count": 784,
-                "p50Ns": 31970459,
-                "p95Ns": 182844083,
-                "maxNs": 752829417,
-                "sumNs": 41693080862
-              }
-            }
+              5701228209,
+              5093248458,
+              3891490291,
+              14198192417
+            ]
           },
           {
             "environmentId": "host",
             "pair": 2,
-            "started": "2027-01-02T16:35:08.959Z",
+            "started": "2027-01-02T17:16:47.527Z",
             "power": "电池 · 电源模式 0",
-            "toolRevision": "9057317",
+            "toolRevision": "7225d35",
             "dirty": true,
             "readyNs": [
-              4045118917,
-              3637894250,
-              2780747542,
-              9445058459
+              4654872958,
+              3933245042,
+              3130417083,
+              10001180875
             ],
             "batchNs": [
-              5252482084,
-              4656727041,
-              3583700375,
-              13699463167
-            ],
-            "stages": {
-              "minecraft:biomes": {
-                "count": 1024,
-                "p50Ns": 2810834,
-                "p95Ns": 5850709,
-                "maxNs": 55216750,
-                "sumNs": 3281414426,
-                "coveredNs": 1189997716,
-                "peak": 9
-              },
-              "minecraft:carvers": {
-                "count": 784,
-                "p50Ns": 543625,
-                "p95Ns": 1890292,
-                "maxNs": 5938584,
-                "sumNs": 539829781,
-                "coveredNs": 539829781,
-                "peak": 1
-              },
-              "minecraft:features": {
-                "count": 576,
-                "p50Ns": 8672375,
-                "p95Ns": 92175250,
-                "maxNs": 216711625,
-                "sumNs": 14634028046,
-                "coveredNs": 14634028046,
-                "peak": 1
-              },
-              "minecraft:full": {
-                "count": 400,
-                "p50Ns": 177458,
-                "p95Ns": 13597875,
-                "maxNs": 46189584,
-                "sumNs": 944687290,
-                "coveredNs": 646219626,
-                "peak": 8
-              },
-              "minecraft:initialize_light": {
-                "count": 576,
-                "p50Ns": 1405875,
-                "p95Ns": 7867125,
-                "maxNs": 15859250,
-                "sumNs": 1252018473,
-                "coveredNs": 602268586,
-                "peak": 10
-              },
-              "minecraft:light": {
-                "count": 400,
-                "p50Ns": 3526292,
-                "p95Ns": 11355959,
-                "maxNs": 38223208,
-                "sumNs": 1847076624,
-                "coveredNs": 802318408,
-                "peak": 8
-              },
-              "minecraft:noise": {
-                "count": 784,
-                "p50Ns": 32254291,
-                "p95Ns": 128381083,
-                "maxNs": 508957125,
-                "sumNs": 36589565701,
-                "coveredNs": 9016452667,
-                "peak": 20
-              },
-              "minecraft:spawn": {
-                "count": 400,
-                "p50Ns": 14458,
-                "p95Ns": 100333,
-                "maxNs": 6229958,
-                "sumNs": 34185459,
-                "coveredNs": 34185459,
-                "peak": 1
-              },
-              "minecraft:structure_references": {
-                "count": 1024,
-                "p50Ns": 19209,
-                "p95Ns": 94291,
-                "maxNs": 792250,
-                "sumNs": 32114537,
-                "coveredNs": 32114537,
-                "peak": 1
-              },
-              "minecraft:structure_starts": {
-                "count": 4096,
-                "p50Ns": 17042,
-                "p95Ns": 2250750,
-                "maxNs": 465123167,
-                "sumNs": 2814340886,
-                "coveredNs": 2814340886,
-                "peak": 1
-              },
-              "minecraft:surface": {
-                "count": 784,
-                "p50Ns": 9294166,
-                "p95Ns": 14191792,
-                "maxNs": 27180833,
-                "sumNs": 7469752414,
-                "coveredNs": 7469752414,
-                "peak": 1
-              },
-              "切片采样": {
-                "count": 784,
-                "p50Ns": 4283291,
-                "p95Ns": 5912708,
-                "maxNs": 50594500,
-                "sumNs": 3591194924
-              },
-              "单元缓存": {
-                "count": 784,
-                "p50Ns": 3095509,
-                "p95Ns": 10101812,
-                "maxNs": 90653712,
-                "sumNs": 3540481557
-              },
-              "后台填充执行": {
-                "count": 784,
-                "p50Ns": 16008208,
-                "p95Ns": 29137708,
-                "maxNs": 104278792,
-                "sumNs": 13870258475,
-                "coveredNs": 3160310867,
-                "peak": 9
-              },
-              "后台填充排队": {
-                "count": 784,
-                "p50Ns": 3333,
-                "p95Ns": 8417,
-                "maxNs": 1321333,
-                "sumNs": 5696460
-              },
-              "地表排队": {
-                "count": 784,
-                "p50Ns": 31685541,
-                "p95Ns": 192996583,
-                "maxNs": 586228709,
-                "sumNs": 45208116218
-              },
-              "填充循环其余工作": {
-                "count": 784,
-                "p50Ns": 7822034,
-                "p95Ns": 12576244,
-                "maxNs": 53542793,
-                "sumNs": 6608481489
-              },
-              "释放执行": {
-                "count": 784,
-                "p50Ns": 5376,
-                "p95Ns": 24041,
-                "maxNs": 207874,
-                "sumNs": 6862794
-              },
-              "释放排队": {
-                "count": 784,
-                "p50Ns": 15092917,
-                "p95Ns": 103600709,
-                "maxNs": 497116375,
-                "sumNs": 22652977990
-              },
-              "雕刻排队": {
-                "count": 784,
-                "p50Ns": 30762125,
-                "p95Ns": 159432125,
-                "maxNs": 451715125,
-                "sumNs": 38714767932
-              }
-            }
+              5971501416,
+              5103400875,
+              3926607792,
+              14398272834
+            ]
           },
           {
             "environmentId": "host",
             "pair": 3,
-            "started": "2027-01-02T16:39:29.275Z",
+            "started": "2027-01-02T17:21:29.890Z",
             "power": "电池 · 电源模式 0",
-            "toolRevision": "9057317",
+            "toolRevision": "7225d35",
             "dirty": true,
             "readyNs": [
-              3955993250,
-              3537096875,
-              2795102000,
-              9350471750
+              4891211833,
+              4035631083,
+              3281136125,
+              10445807875
             ],
             "batchNs": [
-              5215208250,
-              4502091083,
-              3589234625,
-              13546454500
-            ],
-            "stages": {
-              "minecraft:biomes": {
-                "count": 1024,
-                "p50Ns": 2888041,
-                "p95Ns": 5953250,
-                "maxNs": 33734625,
-                "sumNs": 3303412904,
-                "coveredNs": 1101884126,
-                "peak": 9
+              6552086583,
+              5150842750,
+              4087213917,
+              15100291542
+            ]
+          }
+        ]
+      },
+      "recording": {
+        "method": "每侧另录三轮 JFR，停表后核对地形快照。整合包同时记录高度和整列查询。",
+        "baseline": {
+          "settings": [
+            "-Dtickstride.detail=true",
+            "-Dtickstride.verifyCarvers=true",
+            "-Dtickstride.verifyNoise=true",
+            "-Dtickstride.verifySurface=true"
+          ],
+          "runs": [
+            {
+              "environmentId": "recording",
+              "pair": 1,
+              "started": "2027-01-02T16:36:31.926Z",
+              "power": "电池 · 电源模式 0",
+              "toolRevision": "9057317",
+              "dirty": true,
+              "structureQueries": [
+                {
+                  "heights": 616,
+                  "columns": 236,
+                  "distinctColumns": 236
+                },
+                {
+                  "heights": 348,
+                  "columns": 717,
+                  "distinctColumns": 339
+                },
+                {
+                  "heights": 477,
+                  "columns": 180,
+                  "distinctColumns": 124
+                },
+                {
+                  "heights": 335,
+                  "columns": 3,
+                  "distinctColumns": 3
+                }
+              ],
+              "structurePlacements": [
+                {
+                  "count": 153,
+                  "coveredNs": 99905454
+                },
+                {
+                  "count": 138,
+                  "coveredNs": 10698000
+                },
+                {
+                  "count": 138,
+                  "coveredNs": 363021670
+                },
+                {
+                  "count": 10559,
+                  "coveredNs": 11185671481
+                }
+              ],
+              "stages": {
+                "minecraft:biomes": {
+                  "count": 1024,
+                  "p50Ns": 3249708,
+                  "p95Ns": 7090875,
+                  "maxNs": 28656417,
+                  "sumNs": 3560579572,
+                  "coveredNs": 1280631286,
+                  "peak": 9
+                },
+                "minecraft:carvers": {
+                  "count": 784,
+                  "p50Ns": 515667,
+                  "p95Ns": 1993292,
+                  "maxNs": 6628917,
+                  "sumNs": 547888463,
+                  "coveredNs": 547888463,
+                  "peak": 1
+                },
+                "minecraft:features": {
+                  "count": 576,
+                  "p50Ns": 9072875,
+                  "p95Ns": 93063583,
+                  "maxNs": 236569417,
+                  "sumNs": 14732249572,
+                  "coveredNs": 14732249572,
+                  "peak": 1
+                },
+                "minecraft:full": {
+                  "count": 400,
+                  "p50Ns": 134833,
+                  "p95Ns": 10015917,
+                  "maxNs": 24381000,
+                  "sumNs": 594248544,
+                  "coveredNs": 323410754,
+                  "peak": 8
+                },
+                "minecraft:initialize_light": {
+                  "count": 576,
+                  "p50Ns": 817000,
+                  "p95Ns": 5492708,
+                  "maxNs": 17278250,
+                  "sumNs": 926322797,
+                  "coveredNs": 530871756,
+                  "peak": 8
+                },
+                "minecraft:light": {
+                  "count": 400,
+                  "p50Ns": 3040833,
+                  "p95Ns": 11065583,
+                  "maxNs": 18092000,
+                  "sumNs": 1637527672,
+                  "coveredNs": 713486006,
+                  "peak": 8
+                },
+                "minecraft:noise": {
+                  "count": 784,
+                  "p50Ns": 30397375,
+                  "p95Ns": 121234292,
+                  "maxNs": 755297958,
+                  "sumNs": 36402739203,
+                  "coveredNs": 9235094086,
+                  "peak": 15
+                },
+                "minecraft:spawn": {
+                  "count": 400,
+                  "p50Ns": 21584,
+                  "p95Ns": 124833,
+                  "maxNs": 4901375,
+                  "sumNs": 32993641,
+                  "coveredNs": 32993641,
+                  "peak": 1
+                },
+                "minecraft:structure_references": {
+                  "count": 1024,
+                  "p50Ns": 22291,
+                  "p95Ns": 96917,
+                  "maxNs": 773333,
+                  "sumNs": 35773715,
+                  "coveredNs": 35773715,
+                  "peak": 1
+                },
+                "minecraft:structure_starts": {
+                  "count": 4096,
+                  "p50Ns": 19625,
+                  "p95Ns": 3566417,
+                  "maxNs": 1020817916,
+                  "sumNs": 6244768828,
+                  "coveredNs": 6244768828,
+                  "peak": 1
+                },
+                "minecraft:surface": {
+                  "count": 784,
+                  "p50Ns": 10530375,
+                  "p95Ns": 15907291,
+                  "maxNs": 33334958,
+                  "sumNs": 8452920284,
+                  "coveredNs": 8452920284,
+                  "peak": 1
+                },
+                "切片采样": {
+                  "count": 784,
+                  "p50Ns": 3604000,
+                  "p95Ns": 5218582,
+                  "maxNs": 49327500,
+                  "sumNs": 3047960419
+                },
+                "单元缓存": {
+                  "count": 784,
+                  "p50Ns": 2722756,
+                  "p95Ns": 8260744,
+                  "maxNs": 70668168,
+                  "sumNs": 2845306340
+                },
+                "后台填充执行": {
+                  "count": 784,
+                  "p50Ns": 13498750,
+                  "p95Ns": 22310209,
+                  "maxNs": 85803667,
+                  "sumNs": 11574952317,
+                  "coveredNs": 3114376123,
+                  "peak": 9
+                },
+                "后台填充排队": {
+                  "count": 784,
+                  "p50Ns": 3125,
+                  "p95Ns": 7917,
+                  "maxNs": 835583,
+                  "sumNs": 3686117
+                },
+                "地表排队": {
+                  "count": 784,
+                  "p50Ns": 29004250,
+                  "p95Ns": 172373583,
+                  "maxNs": 747856833,
+                  "sumNs": 39581887291
+                },
+                "填充循环其余工作": {
+                  "count": 784,
+                  "p50Ns": 6566627,
+                  "p95Ns": 10427783,
+                  "maxNs": 18820030,
+                  "sumNs": 5551832154
+                },
+                "释放执行": {
+                  "count": 784,
+                  "p50Ns": 4875,
+                  "p95Ns": 18250,
+                  "maxNs": 292417,
+                  "sumNs": 5890351
+                },
+                "释放排队": {
+                  "count": 784,
+                  "p50Ns": 14841208,
+                  "p95Ns": 104884084,
+                  "maxNs": 745615667,
+                  "sumNs": 24766769405
+                },
+                "雕刻排队": {
+                  "count": 784,
+                  "p50Ns": 27807708,
+                  "p95Ns": 184894667,
+                  "maxNs": 643130250,
+                  "sumNs": 37546146829
+                }
               },
-              "minecraft:carvers": {
-                "count": 784,
-                "p50Ns": 554875,
-                "p95Ns": 1968375,
-                "maxNs": 5643125,
-                "sumNs": 550867261,
-                "coveredNs": 550867261,
-                "peak": 1
+              "areaCoveredNs": {
+                "minecraft:biomes": [
+                  279746660,
+                  295778836,
+                  300713748,
+                  404392042
+                ],
+                "minecraft:carvers": [
+                  198810130,
+                  188694755,
+                  110368955,
+                  50014623
+                ],
+                "minecraft:features": [
+                  1550427041,
+                  963329252,
+                  736575368,
+                  11481917911
+                ],
+                "minecraft:full": [
+                  145855081,
+                  27885879,
+                  65831169,
+                  83838625
+                ],
+                "minecraft:initialize_light": [
+                  208254714,
+                  156294040,
+                  114181379,
+                  52141623
+                ],
+                "minecraft:light": [
+                  245028916,
+                  193696709,
+                  155143878,
+                  119616503
+                ],
+                "minecraft:noise": [
+                  2707629711,
+                  2344650292,
+                  1527445583,
+                  2655368500
+                ],
+                "minecraft:spawn": [
+                  15513670,
+                  8384005,
+                  5271220,
+                  3824746
+                ],
+                "minecraft:structure_references": [
+                  8342491,
+                  7054712,
+                  7287962,
+                  13088550
+                ],
+                "minecraft:structure_starts": [
+                  1902594212,
+                  2085688212,
+                  1248195614,
+                  1008290790
+                ],
+                "minecraft:surface": [
+                  2311118159,
+                  2812566627,
+                  1818907749,
+                  1510327749
+                ]
+              }
+            },
+            {
+              "environmentId": "recording",
+              "pair": 2,
+              "started": "2027-01-02T16:38:00.543Z",
+              "power": "电池 · 电源模式 0",
+              "toolRevision": "9057317",
+              "dirty": true,
+              "structureQueries": [
+                {
+                  "heights": 616,
+                  "columns": 236,
+                  "distinctColumns": 236
+                },
+                {
+                  "heights": 348,
+                  "columns": 717,
+                  "distinctColumns": 339
+                },
+                {
+                  "heights": 477,
+                  "columns": 180,
+                  "distinctColumns": 124
+                },
+                {
+                  "heights": 335,
+                  "columns": 3,
+                  "distinctColumns": 3
+                }
+              ],
+              "structurePlacements": [
+                {
+                  "count": 153,
+                  "coveredNs": 121091582
+                },
+                {
+                  "count": 138,
+                  "coveredNs": 10792750
+                },
+                {
+                  "count": 138,
+                  "coveredNs": 369933629
+                },
+                {
+                  "count": 10559,
+                  "coveredNs": 11066348722
+                }
+              ],
+              "stages": {
+                "minecraft:biomes": {
+                  "count": 1024,
+                  "p50Ns": 3394208,
+                  "p95Ns": 7438625,
+                  "maxNs": 50139625,
+                  "sumNs": 3881739954,
+                  "coveredNs": 1245019784,
+                  "peak": 9
+                },
+                "minecraft:carvers": {
+                  "count": 784,
+                  "p50Ns": 513084,
+                  "p95Ns": 2036291,
+                  "maxNs": 7583875,
+                  "sumNs": 568307659,
+                  "coveredNs": 568307659,
+                  "peak": 1
+                },
+                "minecraft:features": {
+                  "count": 576,
+                  "p50Ns": 8978209,
+                  "p95Ns": 94720666,
+                  "maxNs": 223732000,
+                  "sumNs": 14611931671,
+                  "coveredNs": 14611931671,
+                  "peak": 1
+                },
+                "minecraft:full": {
+                  "count": 400,
+                  "p50Ns": 168167,
+                  "p95Ns": 14599375,
+                  "maxNs": 38437208,
+                  "sumNs": 992824081,
+                  "coveredNs": 467980251,
+                  "peak": 13
+                },
+                "minecraft:initialize_light": {
+                  "count": 576,
+                  "p50Ns": 842875,
+                  "p95Ns": 7735084,
+                  "maxNs": 24158750,
+                  "sumNs": 1065913077,
+                  "coveredNs": 558375004,
+                  "peak": 14
+                },
+                "minecraft:light": {
+                  "count": 400,
+                  "p50Ns": 3140125,
+                  "p95Ns": 9085333,
+                  "maxNs": 30357041,
+                  "sumNs": 1846356089,
+                  "coveredNs": 716396462,
+                  "peak": 13
+                },
+                "minecraft:noise": {
+                  "count": 784,
+                  "p50Ns": 31790291,
+                  "p95Ns": 104893625,
+                  "maxNs": 1026842458,
+                  "sumNs": 35685567166,
+                  "coveredNs": 9587474807,
+                  "peak": 26
+                },
+                "minecraft:spawn": {
+                  "count": 400,
+                  "p50Ns": 19042,
+                  "p95Ns": 106917,
+                  "maxNs": 5824167,
+                  "sumNs": 33255197,
+                  "coveredNs": 33255197,
+                  "peak": 1
+                },
+                "minecraft:structure_references": {
+                  "count": 1024,
+                  "p50Ns": 17667,
+                  "p95Ns": 84917,
+                  "maxNs": 703250,
+                  "sumNs": 29979998,
+                  "coveredNs": 29979998,
+                  "peak": 1
+                },
+                "minecraft:structure_starts": {
+                  "count": 4096,
+                  "p50Ns": 19875,
+                  "p95Ns": 3928750,
+                  "maxNs": 1013318125,
+                  "sumNs": 6310649936,
+                  "coveredNs": 6310649936,
+                  "peak": 1
+                },
+                "minecraft:surface": {
+                  "count": 784,
+                  "p50Ns": 10494583,
+                  "p95Ns": 15952833,
+                  "maxNs": 30170625,
+                  "sumNs": 8482252149,
+                  "coveredNs": 8482252149,
+                  "peak": 1
+                },
+                "切片采样": {
+                  "count": 784,
+                  "p50Ns": 3761167,
+                  "p95Ns": 5325000,
+                  "maxNs": 11841750,
+                  "sumNs": 3087882295
+                },
+                "单元缓存": {
+                  "count": 784,
+                  "p50Ns": 2840836,
+                  "p95Ns": 7420257,
+                  "maxNs": 85326471,
+                  "sumNs": 3006190826
+                },
+                "后台填充执行": {
+                  "count": 784,
+                  "p50Ns": 14567917,
+                  "p95Ns": 22923917,
+                  "maxNs": 97232083,
+                  "sumNs": 12299733982,
+                  "coveredNs": 3145440375,
+                  "peak": 9
+                },
+                "后台填充排队": {
+                  "count": 784,
+                  "p50Ns": 3208,
+                  "p95Ns": 7833,
+                  "maxNs": 787208,
+                  "sumNs": 3673735
+                },
+                "地表排队": {
+                  "count": 784,
+                  "p50Ns": 27525291,
+                  "p95Ns": 207594500,
+                  "maxNs": 1012992625,
+                  "sumNs": 40608445477
+                },
+                "填充循环其余工作": {
+                  "count": 784,
+                  "p50Ns": 7336977,
+                  "p95Ns": 11076667,
+                  "maxNs": 19059460,
+                  "sumNs": 6065109743
+                },
+                "释放执行": {
+                  "count": 784,
+                  "p50Ns": 5083,
+                  "p95Ns": 21167,
+                  "maxNs": 55001,
+                  "sumNs": 5579313
+                },
+                "释放排队": {
+                  "count": 784,
+                  "p50Ns": 15411125,
+                  "p95Ns": 90062667,
+                  "maxNs": 1016907875,
+                  "sumNs": 23327136669
+                },
+                "雕刻排队": {
+                  "count": 784,
+                  "p50Ns": 30069375,
+                  "p95Ns": 212417042,
+                  "maxNs": 565140833,
+                  "sumNs": 40744577757
+                }
               },
-              "minecraft:features": {
-                "count": 576,
-                "p50Ns": 8400917,
-                "p95Ns": 92252667,
-                "maxNs": 215750792,
-                "sumNs": 14320548593,
-                "coveredNs": 14320548593,
-                "peak": 1
+              "areaCoveredNs": {
+                "minecraft:biomes": [
+                  281296288,
+                  305198580,
+                  264623790,
+                  393901126
+                ],
+                "minecraft:carvers": [
+                  209231080,
+                  195226661,
+                  119294960,
+                  44554958
+                ],
+                "minecraft:features": [
+                  1530773165,
+                  953790872,
+                  743623459,
+                  11383744175
+                ],
+                "minecraft:full": [
+                  152530291,
+                  50776166,
+                  68870419,
+                  195803375
+                ],
+                "minecraft:initialize_light": [
+                  226467582,
+                  114775166,
+                  123002669,
+                  94129587
+                ],
+                "minecraft:light": [
+                  246962122,
+                  173255841,
+                  146625040,
+                  149553459
+                ],
+                "minecraft:noise": [
+                  2810493836,
+                  2960245755,
+                  1819357297,
+                  1997377919
+                ],
+                "minecraft:spawn": [
+                  17255911,
+                  7841160,
+                  5082455,
+                  3075671
+                ],
+                "minecraft:structure_references": [
+                  6004919,
+                  6366414,
+                  5955248,
+                  11653417
+                ],
+                "minecraft:structure_starts": [
+                  1912710875,
+                  2107163663,
+                  1238915117,
+                  1051860281
+                ],
+                "minecraft:surface": [
+                  2311617426,
+                  2782237443,
+                  1843555003,
+                  1544842277
+                ]
+              }
+            },
+            {
+              "environmentId": "recording",
+              "pair": 3,
+              "started": "2027-01-02T17:34:02.716Z",
+              "power": "电池 · 电源模式 0",
+              "toolRevision": "e967e9a",
+              "dirty": true,
+              "structureQueries": [
+                {
+                  "heights": 616,
+                  "columns": 236,
+                  "distinctColumns": 236
+                },
+                {
+                  "heights": 348,
+                  "columns": 717,
+                  "distinctColumns": 339
+                },
+                {
+                  "heights": 477,
+                  "columns": 180,
+                  "distinctColumns": 124
+                },
+                {
+                  "heights": 335,
+                  "columns": 3,
+                  "distinctColumns": 3
+                }
+              ],
+              "structurePlacements": [
+                {
+                  "count": 153,
+                  "coveredNs": 133116007
+                },
+                {
+                  "count": 138,
+                  "coveredNs": 11979666
+                },
+                {
+                  "count": 138,
+                  "coveredNs": 420480334
+                },
+                {
+                  "count": 10559,
+                  "coveredNs": 12226744564
+                }
+              ],
+              "stages": {
+                "minecraft:biomes": {
+                  "count": 1024,
+                  "p50Ns": 3530833,
+                  "p95Ns": 7200750,
+                  "maxNs": 51838083,
+                  "sumNs": 4099155165,
+                  "coveredNs": 1424971211,
+                  "peak": 9
+                },
+                "minecraft:carvers": {
+                  "count": 784,
+                  "p50Ns": 588125,
+                  "p95Ns": 2649083,
+                  "maxNs": 8672125,
+                  "sumNs": 709830341,
+                  "coveredNs": 709830341,
+                  "peak": 1
+                },
+                "minecraft:features": {
+                  "count": 576,
+                  "p50Ns": 10775333,
+                  "p95Ns": 100878292,
+                  "maxNs": 233010250,
+                  "sumNs": 16431180547,
+                  "coveredNs": 16431180547,
+                  "peak": 1
+                },
+                "minecraft:full": {
+                  "count": 400,
+                  "p50Ns": 175166,
+                  "p95Ns": 11877667,
+                  "maxNs": 26879750,
+                  "sumNs": 793784166,
+                  "coveredNs": 444434370,
+                  "peak": 7
+                },
+                "minecraft:initialize_light": {
+                  "count": 576,
+                  "p50Ns": 1217292,
+                  "p95Ns": 6125459,
+                  "maxNs": 12340250,
+                  "sumNs": 1081380829,
+                  "coveredNs": 527056493,
+                  "peak": 7
+                },
+                "minecraft:light": {
+                  "count": 400,
+                  "p50Ns": 3727167,
+                  "p95Ns": 10266375,
+                  "maxNs": 29462333,
+                  "sumNs": 1907786458,
+                  "coveredNs": 837479960,
+                  "peak": 7
+                },
+                "minecraft:noise": {
+                  "count": 784,
+                  "p50Ns": 31488500,
+                  "p95Ns": 145314125,
+                  "maxNs": 1218986375,
+                  "sumNs": 41594995792,
+                  "coveredNs": 12460787964,
+                  "peak": 21
+                },
+                "minecraft:spawn": {
+                  "count": 400,
+                  "p50Ns": 19750,
+                  "p95Ns": 137834,
+                  "maxNs": 5493584,
+                  "sumNs": 37666081,
+                  "coveredNs": 37666081,
+                  "peak": 1
+                },
+                "minecraft:structure_references": {
+                  "count": 1024,
+                  "p50Ns": 21250,
+                  "p95Ns": 99250,
+                  "maxNs": 946458,
+                  "sumNs": 34643119,
+                  "coveredNs": 34643119,
+                  "peak": 1
+                },
+                "minecraft:structure_starts": {
+                  "count": 4096,
+                  "p50Ns": 20250,
+                  "p95Ns": 3945792,
+                  "maxNs": 1215596583,
+                  "sumNs": 7238838169,
+                  "coveredNs": 7238838169,
+                  "peak": 1
+                },
+                "minecraft:surface": {
+                  "count": 784,
+                  "p50Ns": 12473000,
+                  "p95Ns": 17748125,
+                  "maxNs": 37222125,
+                  "sumNs": 9607549084,
+                  "coveredNs": 9607549084,
+                  "peak": 1
+                },
+                "切片采样": {
+                  "count": 784,
+                  "p50Ns": 4009874,
+                  "p95Ns": 5287002,
+                  "maxNs": 19408667,
+                  "sumNs": 3218578897
+                },
+                "单元缓存": {
+                  "count": 784,
+                  "p50Ns": 2978720,
+                  "p95Ns": 9144781,
+                  "maxNs": 85064578,
+                  "sumNs": 3201951393
+                },
+                "后台填充执行": {
+                  "count": 784,
+                  "p50Ns": 15008749,
+                  "p95Ns": 24749250,
+                  "maxNs": 95695292,
+                  "sumNs": 12629921155,
+                  "coveredNs": 3362195661,
+                  "peak": 9
+                },
+                "后台填充排队": {
+                  "count": 784,
+                  "p50Ns": 3833,
+                  "p95Ns": 9083,
+                  "maxNs": 850958,
+                  "sumNs": 4265916
+                },
+                "地表排队": {
+                  "count": 784,
+                  "p50Ns": 34050209,
+                  "p95Ns": 209739792,
+                  "maxNs": 508727334,
+                  "sumNs": 46603749727
+                },
+                "填充循环其余工作": {
+                  "count": 784,
+                  "p50Ns": 7264858,
+                  "p95Ns": 11255195,
+                  "maxNs": 55253727,
+                  "sumNs": 6068529057
+                },
+                "释放执行": {
+                  "count": 784,
+                  "p50Ns": 5209,
+                  "p95Ns": 21291,
+                  "maxNs": 145084,
+                  "sumNs": 6197105
+                },
+                "释放排队": {
+                  "count": 784,
+                  "p50Ns": 14941583,
+                  "p95Ns": 124534667,
+                  "maxNs": 1207340250,
+                  "sumNs": 28897244172
+                },
+                "雕刻排队": {
+                  "count": 784,
+                  "p50Ns": 33061208,
+                  "p95Ns": 160611292,
+                  "maxNs": 448508834,
+                  "sumNs": 39460326546
+                }
               },
-              "minecraft:full": {
-                "count": 400,
-                "p50Ns": 168042,
-                "p95Ns": 12060458,
-                "maxNs": 50353750,
-                "sumNs": 910296206,
-                "coveredNs": 483543753,
-                "peak": 7
-              },
-              "minecraft:initialize_light": {
-                "count": 576,
-                "p50Ns": 1070875,
-                "p95Ns": 9963708,
-                "maxNs": 34002834,
-                "sumNs": 1410215616,
-                "coveredNs": 648364624,
-                "peak": 8
-              },
-              "minecraft:light": {
-                "count": 400,
-                "p50Ns": 3474542,
-                "p95Ns": 15605041,
-                "maxNs": 31821750,
-                "sumNs": 1958543550,
-                "coveredNs": 880668379,
-                "peak": 7
-              },
-              "minecraft:noise": {
-                "count": 784,
-                "p50Ns": 29618375,
-                "p95Ns": 113425834,
-                "maxNs": 708124583,
-                "sumNs": 36086044295,
-                "coveredNs": 8105705959,
-                "peak": 17
-              },
-              "minecraft:spawn": {
-                "count": 400,
-                "p50Ns": 16500,
-                "p95Ns": 106458,
-                "maxNs": 4918167,
-                "sumNs": 35271209,
-                "coveredNs": 35271209,
-                "peak": 1
-              },
-              "minecraft:structure_references": {
-                "count": 1024,
-                "p50Ns": 20084,
-                "p95Ns": 96500,
-                "maxNs": 763916,
-                "sumNs": 34717839,
-                "coveredNs": 34717839,
-                "peak": 1
-              },
-              "minecraft:structure_starts": {
-                "count": 4096,
-                "p50Ns": 17375,
-                "p95Ns": 2228125,
-                "maxNs": 419797792,
-                "sumNs": 2944614561,
-                "coveredNs": 2944614561,
-                "peak": 1
-              },
-              "minecraft:surface": {
-                "count": 784,
-                "p50Ns": 9248083,
-                "p95Ns": 13894917,
-                "maxNs": 55897875,
-                "sumNs": 7392899922,
-                "coveredNs": 7392899922,
-                "peak": 1
-              },
-              "切片采样": {
-                "count": 784,
-                "p50Ns": 4179126,
-                "p95Ns": 6078375,
-                "maxNs": 50366291,
-                "sumNs": 3605065376
-              },
-              "单元缓存": {
-                "count": 784,
-                "p50Ns": 3063246,
-                "p95Ns": 8512284,
-                "maxNs": 89814616,
-                "sumNs": 3247493977
-              },
-              "后台填充执行": {
-                "count": 784,
-                "p50Ns": 16105417,
-                "p95Ns": 27710167,
-                "maxNs": 103293209,
-                "sumNs": 13874682152,
-                "coveredNs": 3026663167,
-                "peak": 9
-              },
-              "后台填充排队": {
-                "count": 784,
-                "p50Ns": 3167,
-                "p95Ns": 8666,
-                "maxNs": 992167,
-                "sumNs": 3906506
-              },
-              "地表排队": {
-                "count": 784,
-                "p50Ns": 29458250,
-                "p95Ns": 250065791,
-                "maxNs": 531378958,
-                "sumNs": 44244386372
-              },
-              "填充循环其余工作": {
-                "count": 784,
-                "p50Ns": 8088191,
-                "p95Ns": 12674997,
-                "maxNs": 54064905,
-                "sumNs": 6883282497
-              },
-              "释放执行": {
-                "count": 784,
-                "p50Ns": 4875,
-                "p95Ns": 18625,
-                "maxNs": 104293,
-                "sumNs": 5589352
-              },
-              "释放排队": {
-                "count": 784,
-                "p50Ns": 12252125,
-                "p95Ns": 87651500,
-                "maxNs": 696701792,
-                "sumNs": 22151882652
-              },
-              "雕刻排队": {
-                "count": 784,
-                "p50Ns": 31707375,
-                "p95Ns": 183828500,
-                "maxNs": 581703917,
-                "sumNs": 40949221871
+              "areaCoveredNs": {
+                "minecraft:biomes": [
+                  335770083,
+                  337876335,
+                  332885543,
+                  418439250
+                ],
+                "minecraft:carvers": [
+                  263601005,
+                  224967749,
+                  148273289,
+                  72988298
+                ],
+                "minecraft:features": [
+                  1879344196,
+                  1118316294,
+                  867738757,
+                  12565781300
+                ],
+                "minecraft:full": [
+                  141456457,
+                  60425122,
+                  118402624,
+                  124150167
+                ],
+                "minecraft:initialize_light": [
+                  199536500,
+                  129548459,
+                  132099455,
+                  65872079
+                ],
+                "minecraft:light": [
+                  316199123,
+                  213075960,
+                  177187460,
+                  131017417
+                ],
+                "minecraft:noise": [
+                  2838178000,
+                  3525031669,
+                  1915753585,
+                  4181824710
+                ],
+                "minecraft:spawn": [
+                  18656624,
+                  9906288,
+                  6102043,
+                  3001126
+                ],
+                "minecraft:structure_references": [
+                  7159630,
+                  8270159,
+                  6984828,
+                  12228502
+                ],
+                "minecraft:structure_starts": [
+                  2333548936,
+                  2405283392,
+                  1363852501,
+                  1136153340
+                ],
+                "minecraft:surface": [
+                  2814624125,
+                  3024707338,
+                  2106359454,
+                  1661858167
+                ]
               }
             }
-          }
+          ]
+        },
+        "candidate": {
+          "artifact": "b5be468",
+          "settings": [
+            "-Dtickstride.detail=true",
+            "-Dtickstride.verifyCarvers=true",
+            "-Dtickstride.verifyNoise=true",
+            "-Dtickstride.verifySurface=true"
+          ],
+          "runs": [
+            {
+              "environmentId": "recording",
+              "pair": 1,
+              "started": "2027-01-02T16:35:08.959Z",
+              "power": "电池 · 电源模式 0",
+              "toolRevision": "9057317",
+              "dirty": true,
+              "structureQueries": [
+                {
+                  "heights": 616,
+                  "columns": 236,
+                  "distinctColumns": 236
+                },
+                {
+                  "heights": 348,
+                  "columns": 717,
+                  "distinctColumns": 339
+                },
+                {
+                  "heights": 477,
+                  "columns": 180,
+                  "distinctColumns": 124
+                },
+                {
+                  "heights": 335,
+                  "columns": 3,
+                  "distinctColumns": 3
+                }
+              ],
+              "structurePlacements": [
+                {
+                  "count": 153,
+                  "coveredNs": 115193949
+                },
+                {
+                  "count": 138,
+                  "coveredNs": 16328501
+                },
+                {
+                  "count": 138,
+                  "coveredNs": 372973346
+                },
+                {
+                  "count": 10559,
+                  "coveredNs": 11049159296
+                }
+              ],
+              "stages": {
+                "minecraft:biomes": {
+                  "count": 1024,
+                  "p50Ns": 2810834,
+                  "p95Ns": 5850709,
+                  "maxNs": 55216750,
+                  "sumNs": 3281414426,
+                  "coveredNs": 1189997716,
+                  "peak": 9
+                },
+                "minecraft:carvers": {
+                  "count": 784,
+                  "p50Ns": 543625,
+                  "p95Ns": 1890292,
+                  "maxNs": 5938584,
+                  "sumNs": 539829781,
+                  "coveredNs": 539829781,
+                  "peak": 1
+                },
+                "minecraft:features": {
+                  "count": 576,
+                  "p50Ns": 8672375,
+                  "p95Ns": 92175250,
+                  "maxNs": 216711625,
+                  "sumNs": 14634028046,
+                  "coveredNs": 14634028046,
+                  "peak": 1
+                },
+                "minecraft:full": {
+                  "count": 400,
+                  "p50Ns": 177458,
+                  "p95Ns": 13597875,
+                  "maxNs": 46189584,
+                  "sumNs": 944687290,
+                  "coveredNs": 646219626,
+                  "peak": 8
+                },
+                "minecraft:initialize_light": {
+                  "count": 576,
+                  "p50Ns": 1405875,
+                  "p95Ns": 7867125,
+                  "maxNs": 15859250,
+                  "sumNs": 1252018473,
+                  "coveredNs": 602268586,
+                  "peak": 10
+                },
+                "minecraft:light": {
+                  "count": 400,
+                  "p50Ns": 3526292,
+                  "p95Ns": 11355959,
+                  "maxNs": 38223208,
+                  "sumNs": 1847076624,
+                  "coveredNs": 802318408,
+                  "peak": 8
+                },
+                "minecraft:noise": {
+                  "count": 784,
+                  "p50Ns": 32254291,
+                  "p95Ns": 128381083,
+                  "maxNs": 508957125,
+                  "sumNs": 36589565701,
+                  "coveredNs": 9016452667,
+                  "peak": 20
+                },
+                "minecraft:spawn": {
+                  "count": 400,
+                  "p50Ns": 14458,
+                  "p95Ns": 100333,
+                  "maxNs": 6229958,
+                  "sumNs": 34185459,
+                  "coveredNs": 34185459,
+                  "peak": 1
+                },
+                "minecraft:structure_references": {
+                  "count": 1024,
+                  "p50Ns": 19209,
+                  "p95Ns": 94291,
+                  "maxNs": 792250,
+                  "sumNs": 32114537,
+                  "coveredNs": 32114537,
+                  "peak": 1
+                },
+                "minecraft:structure_starts": {
+                  "count": 4096,
+                  "p50Ns": 17042,
+                  "p95Ns": 2250750,
+                  "maxNs": 465123167,
+                  "sumNs": 2814340886,
+                  "coveredNs": 2814340886,
+                  "peak": 1
+                },
+                "minecraft:surface": {
+                  "count": 784,
+                  "p50Ns": 9294166,
+                  "p95Ns": 14191792,
+                  "maxNs": 27180833,
+                  "sumNs": 7469752414,
+                  "coveredNs": 7469752414,
+                  "peak": 1
+                },
+                "切片采样": {
+                  "count": 784,
+                  "p50Ns": 4283291,
+                  "p95Ns": 5912708,
+                  "maxNs": 50594500,
+                  "sumNs": 3591194924
+                },
+                "单元缓存": {
+                  "count": 784,
+                  "p50Ns": 3095509,
+                  "p95Ns": 10101812,
+                  "maxNs": 90653712,
+                  "sumNs": 3540481557
+                },
+                "后台填充执行": {
+                  "count": 784,
+                  "p50Ns": 16008208,
+                  "p95Ns": 29137708,
+                  "maxNs": 104278792,
+                  "sumNs": 13870258475,
+                  "coveredNs": 3160310867,
+                  "peak": 9
+                },
+                "后台填充排队": {
+                  "count": 784,
+                  "p50Ns": 3333,
+                  "p95Ns": 8417,
+                  "maxNs": 1321333,
+                  "sumNs": 5696460
+                },
+                "地表排队": {
+                  "count": 784,
+                  "p50Ns": 31685541,
+                  "p95Ns": 192996583,
+                  "maxNs": 586228709,
+                  "sumNs": 45208116218
+                },
+                "填充循环其余工作": {
+                  "count": 784,
+                  "p50Ns": 7822034,
+                  "p95Ns": 12576244,
+                  "maxNs": 53542793,
+                  "sumNs": 6608481489
+                },
+                "释放执行": {
+                  "count": 784,
+                  "p50Ns": 5376,
+                  "p95Ns": 24041,
+                  "maxNs": 207874,
+                  "sumNs": 6862794
+                },
+                "释放排队": {
+                  "count": 784,
+                  "p50Ns": 15092917,
+                  "p95Ns": 103600709,
+                  "maxNs": 497116375,
+                  "sumNs": 22652977990
+                },
+                "雕刻排队": {
+                  "count": 784,
+                  "p50Ns": 30762125,
+                  "p95Ns": 159432125,
+                  "maxNs": 451715125,
+                  "sumNs": 38714767932
+                }
+              },
+              "areaCoveredNs": {
+                "minecraft:biomes": [
+                  234962628,
+                  287070087,
+                  272760837,
+                  395204164
+                ],
+                "minecraft:carvers": [
+                  190806462,
+                  196075654,
+                  116937874,
+                  36009791
+                ],
+                "minecraft:features": [
+                  1490292458,
+                  1022656800,
+                  774296412,
+                  11346782376
+                ],
+                "minecraft:full": [
+                  298872629,
+                  80026999,
+                  125461543,
+                  141858455
+                ],
+                "minecraft:initialize_light": [
+                  237291586,
+                  147026332,
+                  129171919,
+                  88778749
+                ],
+                "minecraft:light": [
+                  292579127,
+                  221870910,
+                  175607750,
+                  112260621
+                ],
+                "minecraft:noise": [
+                  1918017166,
+                  2072640875,
+                  1514491461,
+                  3511303165
+                ],
+                "minecraft:spawn": [
+                  15416331,
+                  11039503,
+                  5633709,
+                  2095916
+                ],
+                "minecraft:structure_references": [
+                  6918461,
+                  7800826,
+                  5944129,
+                  11451121
+                ],
+                "minecraft:structure_starts": [
+                  1022193123,
+                  557375564,
+                  608964161,
+                  625808038
+                ],
+                "minecraft:surface": [
+                  2012263838,
+                  2477788124,
+                  1650901831,
+                  1328798621
+                ]
+              }
+            },
+            {
+              "environmentId": "recording",
+              "pair": 2,
+              "started": "2027-01-02T16:39:29.275Z",
+              "power": "电池 · 电源模式 0",
+              "toolRevision": "9057317",
+              "dirty": true,
+              "structureQueries": [
+                {
+                  "heights": 616,
+                  "columns": 236,
+                  "distinctColumns": 236
+                },
+                {
+                  "heights": 348,
+                  "columns": 717,
+                  "distinctColumns": 339
+                },
+                {
+                  "heights": 477,
+                  "columns": 180,
+                  "distinctColumns": 124
+                },
+                {
+                  "heights": 335,
+                  "columns": 3,
+                  "distinctColumns": 3
+                }
+              ],
+              "structurePlacements": [
+                {
+                  "count": 153,
+                  "coveredNs": 108477823
+                },
+                {
+                  "count": 138,
+                  "coveredNs": 11037876
+                },
+                {
+                  "count": 138,
+                  "coveredNs": 379679671
+                },
+                {
+                  "count": 10559,
+                  "coveredNs": 10915286322
+                }
+              ],
+              "stages": {
+                "minecraft:biomes": {
+                  "count": 1024,
+                  "p50Ns": 2888041,
+                  "p95Ns": 5953250,
+                  "maxNs": 33734625,
+                  "sumNs": 3303412904,
+                  "coveredNs": 1101884126,
+                  "peak": 9
+                },
+                "minecraft:carvers": {
+                  "count": 784,
+                  "p50Ns": 554875,
+                  "p95Ns": 1968375,
+                  "maxNs": 5643125,
+                  "sumNs": 550867261,
+                  "coveredNs": 550867261,
+                  "peak": 1
+                },
+                "minecraft:features": {
+                  "count": 576,
+                  "p50Ns": 8400917,
+                  "p95Ns": 92252667,
+                  "maxNs": 215750792,
+                  "sumNs": 14320548593,
+                  "coveredNs": 14320548593,
+                  "peak": 1
+                },
+                "minecraft:full": {
+                  "count": 400,
+                  "p50Ns": 168042,
+                  "p95Ns": 12060458,
+                  "maxNs": 50353750,
+                  "sumNs": 910296206,
+                  "coveredNs": 483543753,
+                  "peak": 7
+                },
+                "minecraft:initialize_light": {
+                  "count": 576,
+                  "p50Ns": 1070875,
+                  "p95Ns": 9963708,
+                  "maxNs": 34002834,
+                  "sumNs": 1410215616,
+                  "coveredNs": 648364624,
+                  "peak": 8
+                },
+                "minecraft:light": {
+                  "count": 400,
+                  "p50Ns": 3474542,
+                  "p95Ns": 15605041,
+                  "maxNs": 31821750,
+                  "sumNs": 1958543550,
+                  "coveredNs": 880668379,
+                  "peak": 7
+                },
+                "minecraft:noise": {
+                  "count": 784,
+                  "p50Ns": 29618375,
+                  "p95Ns": 113425834,
+                  "maxNs": 708124583,
+                  "sumNs": 36086044295,
+                  "coveredNs": 8105705959,
+                  "peak": 17
+                },
+                "minecraft:spawn": {
+                  "count": 400,
+                  "p50Ns": 16500,
+                  "p95Ns": 106458,
+                  "maxNs": 4918167,
+                  "sumNs": 35271209,
+                  "coveredNs": 35271209,
+                  "peak": 1
+                },
+                "minecraft:structure_references": {
+                  "count": 1024,
+                  "p50Ns": 20084,
+                  "p95Ns": 96500,
+                  "maxNs": 763916,
+                  "sumNs": 34717839,
+                  "coveredNs": 34717839,
+                  "peak": 1
+                },
+                "minecraft:structure_starts": {
+                  "count": 4096,
+                  "p50Ns": 17375,
+                  "p95Ns": 2228125,
+                  "maxNs": 419797792,
+                  "sumNs": 2944614561,
+                  "coveredNs": 2944614561,
+                  "peak": 1
+                },
+                "minecraft:surface": {
+                  "count": 784,
+                  "p50Ns": 9248083,
+                  "p95Ns": 13894917,
+                  "maxNs": 55897875,
+                  "sumNs": 7392899922,
+                  "coveredNs": 7392899922,
+                  "peak": 1
+                },
+                "切片采样": {
+                  "count": 784,
+                  "p50Ns": 4179126,
+                  "p95Ns": 6078375,
+                  "maxNs": 50366291,
+                  "sumNs": 3605065376
+                },
+                "单元缓存": {
+                  "count": 784,
+                  "p50Ns": 3063246,
+                  "p95Ns": 8512284,
+                  "maxNs": 89814616,
+                  "sumNs": 3247493977
+                },
+                "后台填充执行": {
+                  "count": 784,
+                  "p50Ns": 16105417,
+                  "p95Ns": 27710167,
+                  "maxNs": 103293209,
+                  "sumNs": 13874682152,
+                  "coveredNs": 3026663167,
+                  "peak": 9
+                },
+                "后台填充排队": {
+                  "count": 784,
+                  "p50Ns": 3167,
+                  "p95Ns": 8666,
+                  "maxNs": 992167,
+                  "sumNs": 3906506
+                },
+                "地表排队": {
+                  "count": 784,
+                  "p50Ns": 29458250,
+                  "p95Ns": 250065791,
+                  "maxNs": 531378958,
+                  "sumNs": 44244386372
+                },
+                "填充循环其余工作": {
+                  "count": 784,
+                  "p50Ns": 8088191,
+                  "p95Ns": 12674997,
+                  "maxNs": 54064905,
+                  "sumNs": 6883282497
+                },
+                "释放执行": {
+                  "count": 784,
+                  "p50Ns": 4875,
+                  "p95Ns": 18625,
+                  "maxNs": 104293,
+                  "sumNs": 5589352
+                },
+                "释放排队": {
+                  "count": 784,
+                  "p50Ns": 12252125,
+                  "p95Ns": 87651500,
+                  "maxNs": 696701792,
+                  "sumNs": 22151882652
+                },
+                "雕刻排队": {
+                  "count": 784,
+                  "p50Ns": 31707375,
+                  "p95Ns": 183828500,
+                  "maxNs": 581703917,
+                  "sumNs": 40949221871
+                }
+              },
+              "areaCoveredNs": {
+                "minecraft:biomes": [
+                  241421793,
+                  280424208,
+                  242037586,
+                  338000539
+                ],
+                "minecraft:carvers": [
+                  190458040,
+                  202844966,
+                  114449955,
+                  43114300
+                ],
+                "minecraft:features": [
+                  1428270378,
+                  942889545,
+                  745995124,
+                  11203393546
+                ],
+                "minecraft:full": [
+                  193330877,
+                  60183046,
+                  88738455,
+                  141291375
+                ],
+                "minecraft:initialize_light": [
+                  270630961,
+                  186980457,
+                  122641913,
+                  68111293
+                ],
+                "minecraft:light": [
+                  290077171,
+                  265637790,
+                  165694752,
+                  159258666
+                ],
+                "minecraft:noise": [
+                  1845380670,
+                  1934743042,
+                  1485982999,
+                  2839599248
+                ],
+                "minecraft:spawn": [
+                  17573956,
+                  8500457,
+                  6801667,
+                  2395129
+                ],
+                "minecraft:structure_references": [
+                  8087502,
+                  7625207,
+                  6042380,
+                  12962750
+                ],
+                "minecraft:structure_starts": [
+                  1065754738,
+                  590629982,
+                  643384385,
+                  644845456
+                ],
+                "minecraft:surface": [
+                  2069854592,
+                  2370757165,
+                  1640790497,
+                  1311497668
+                ]
+              }
+            },
+            {
+              "environmentId": "recording",
+              "pair": 3,
+              "started": "2027-01-02T17:32:28.552Z",
+              "power": "电池 · 电源模式 0",
+              "toolRevision": "e967e9a",
+              "dirty": true,
+              "structureQueries": [
+                {
+                  "heights": 616,
+                  "columns": 236,
+                  "distinctColumns": 236
+                },
+                {
+                  "heights": 348,
+                  "columns": 717,
+                  "distinctColumns": 339
+                },
+                {
+                  "heights": 477,
+                  "columns": 180,
+                  "distinctColumns": 124
+                },
+                {
+                  "heights": 335,
+                  "columns": 3,
+                  "distinctColumns": 3
+                }
+              ],
+              "structurePlacements": [
+                {
+                  "count": 153,
+                  "coveredNs": 139308087
+                },
+                {
+                  "count": 138,
+                  "coveredNs": 11232874
+                },
+                {
+                  "count": 138,
+                  "coveredNs": 421991620
+                },
+                {
+                  "count": 10559,
+                  "coveredNs": 12378034593
+                }
+              ],
+              "stages": {
+                "minecraft:biomes": {
+                  "count": 1024,
+                  "p50Ns": 2867333,
+                  "p95Ns": 5797458,
+                  "maxNs": 66738750,
+                  "sumNs": 3364080694,
+                  "coveredNs": 1151626697,
+                  "peak": 9
+                },
+                "minecraft:carvers": {
+                  "count": 784,
+                  "p50Ns": 629709,
+                  "p95Ns": 2153292,
+                  "maxNs": 6172250,
+                  "sumNs": 609067798,
+                  "coveredNs": 609067798,
+                  "peak": 1
+                },
+                "minecraft:features": {
+                  "count": 576,
+                  "p50Ns": 9660125,
+                  "p95Ns": 101070375,
+                  "maxNs": 330470042,
+                  "sumNs": 16283609663,
+                  "coveredNs": 16283609663,
+                  "peak": 1
+                },
+                "minecraft:full": {
+                  "count": 400,
+                  "p50Ns": 219333,
+                  "p95Ns": 20365458,
+                  "maxNs": 80070042,
+                  "sumNs": 1520840643,
+                  "coveredNs": 591710550,
+                  "peak": 13
+                },
+                "minecraft:initialize_light": {
+                  "count": 576,
+                  "p50Ns": 1160833,
+                  "p95Ns": 7436583,
+                  "maxNs": 30127292,
+                  "sumNs": 1331758363,
+                  "coveredNs": 563196961,
+                  "peak": 19
+                },
+                "minecraft:light": {
+                  "count": 400,
+                  "p50Ns": 4686500,
+                  "p95Ns": 21479417,
+                  "maxNs": 28620125,
+                  "sumNs": 2671798539,
+                  "coveredNs": 882228414,
+                  "peak": 14
+                },
+                "minecraft:noise": {
+                  "count": 784,
+                  "p50Ns": 33243541,
+                  "p95Ns": 124726709,
+                  "maxNs": 721142333,
+                  "sumNs": 39513622204,
+                  "coveredNs": 8676907627,
+                  "peak": 36
+                },
+                "minecraft:spawn": {
+                  "count": 400,
+                  "p50Ns": 15541,
+                  "p95Ns": 94500,
+                  "maxNs": 6492000,
+                  "sumNs": 37047086,
+                  "coveredNs": 37047086,
+                  "peak": 1
+                },
+                "minecraft:structure_references": {
+                  "count": 1024,
+                  "p50Ns": 21041,
+                  "p95Ns": 98833,
+                  "maxNs": 961292,
+                  "sumNs": 36667833,
+                  "coveredNs": 36667833,
+                  "peak": 1
+                },
+                "minecraft:structure_starts": {
+                  "count": 4096,
+                  "p50Ns": 18625,
+                  "p95Ns": 2398583,
+                  "maxNs": 501378375,
+                  "sumNs": 3172718159,
+                  "coveredNs": 3172718159,
+                  "peak": 1
+                },
+                "minecraft:surface": {
+                  "count": 784,
+                  "p50Ns": 10659833,
+                  "p95Ns": 15420875,
+                  "maxNs": 39608250,
+                  "sumNs": 8292716760,
+                  "coveredNs": 8292716760,
+                  "peak": 1
+                },
+                "切片采样": {
+                  "count": 784,
+                  "p50Ns": 4340999,
+                  "p95Ns": 5869792,
+                  "maxNs": 27677332,
+                  "sumNs": 3543199161
+                },
+                "单元缓存": {
+                  "count": 784,
+                  "p50Ns": 3161674,
+                  "p95Ns": 9242717,
+                  "maxNs": 108308806,
+                  "sumNs": 3640150120
+                },
+                "后台填充执行": {
+                  "count": 784,
+                  "p50Ns": 16730416,
+                  "p95Ns": 30686917,
+                  "maxNs": 122035167,
+                  "sumNs": 14534999262,
+                  "coveredNs": 3179797704,
+                  "peak": 9
+                },
+                "后台填充排队": {
+                  "count": 784,
+                  "p50Ns": 3583,
+                  "p95Ns": 9000,
+                  "maxNs": 983209,
+                  "sumNs": 4325146
+                },
+                "地表排队": {
+                  "count": 784,
+                  "p50Ns": 32754916,
+                  "p95Ns": 231936083,
+                  "maxNs": 888616750,
+                  "sumNs": 48369566235
+                },
+                "填充循环其余工作": {
+                  "count": 784,
+                  "p50Ns": 8477790,
+                  "p95Ns": 12686110,
+                  "maxNs": 62098250,
+                  "sumNs": 7190799000
+                },
+                "释放执行": {
+                  "count": 784,
+                  "p50Ns": 5334,
+                  "p95Ns": 23667,
+                  "maxNs": 59626,
+                  "sumNs": 6177394
+                },
+                "释放排队": {
+                  "count": 784,
+                  "p50Ns": 14755416,
+                  "p95Ns": 91194583,
+                  "maxNs": 710576917,
+                  "sumNs": 24897245365
+                },
+                "雕刻排队": {
+                  "count": 784,
+                  "p50Ns": 37247833,
+                  "p95Ns": 265152250,
+                  "maxNs": 888599042,
+                  "sumNs": 50942630373
+                }
+              },
+              "areaCoveredNs": {
+                "minecraft:biomes": [
+                  219007247,
+                  277549704,
+                  247686537,
+                  407383209
+                ],
+                "minecraft:carvers": [
+                  222521628,
+                  217979875,
+                  130130379,
+                  38435916
+                ],
+                "minecraft:features": [
+                  1702106459,
+                  1060596745,
+                  851071668,
+                  12669834791
+                ],
+                "minecraft:full": [
+                  229883960,
+                  45690418,
+                  60035921,
+                  256100251
+                ],
+                "minecraft:initialize_light": [
+                  241009461,
+                  130270295,
+                  140534035,
+                  51383170
+                ],
+                "minecraft:light": [
+                  306113000,
+                  240282870,
+                  191051917,
+                  144780627
+                ],
+                "minecraft:noise": [
+                  2078666127,
+                  1773403502,
+                  1677411083,
+                  3147426915
+                ],
+                "minecraft:spawn": [
+                  19614837,
+                  9145833,
+                  5819668,
+                  2466748
+                ],
+                "minecraft:structure_references": [
+                  7887785,
+                  8667470,
+                  7073323,
+                  13039255
+                ],
+                "minecraft:structure_starts": [
+                  1149329620,
+                  655801506,
+                  673733540,
+                  693853493
+                ],
+                "minecraft:surface": [
+                  2460526500,
+                  2651578293,
+                  1793663179,
+                  1386948788
+                ]
+              }
+            }
+          ]
+        },
+        "order": [
+          "BA",
+          "AB",
+          "BA"
         ]
       }
     }
   ],
   "environments": {
     "host": {
+      "machineId": "m4-01",
+      "cpu": "Apple M4",
+      "logicalProcessors": 10,
+      "memoryBytes": 34359738368,
+      "collectorArch": "arm64",
+      "os": "macOS",
+      "java": "Eclipse Adoptium 17.0.21.1+2",
+      "xmsMiB": 1024,
+      "xmxMiB": 9216,
+      "physicalCores": 10,
+      "clusters": [
+        {
+          "name": "Performance",
+          "cores": 4,
+          "threads": 4,
+          "cacheKiB": 16384
+        },
+        {
+          "name": "Efficiency",
+          "cores": 6,
+          "threads": 6,
+          "cacheKiB": 4096
+        }
+      ],
+      "osVersion": "15.7.1",
+      "hostArch": "arm64",
+      "execution": "原生",
+      "cpuId": "apple-m4",
+      "javaArch": "aarch64",
+      "processors": 10,
+      "gc": "G1 Young Generation, G1 Old Generation"
+    },
+    "recording": {
       "machineId": "m4-01",
       "cpu": "Apple M4",
       "logicalProcessors": 10,
@@ -1512,14 +2265,7 @@
       "osVersion": "15.7.1",
       "hostArch": "arm64",
       "execution": "原生",
-      "cpuId": "apple-m4",
-      "manualFields": [
-        "physicalCores",
-        "clusters",
-        "osVersion",
-        "hostArch",
-        "execution"
-      ]
+      "cpuId": "apple-m4"
     }
   }
 }

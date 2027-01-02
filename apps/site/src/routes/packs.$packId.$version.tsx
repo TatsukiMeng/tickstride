@@ -1,9 +1,14 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { getSets } from "@/lib/site";
-import { Pack } from "@/features/packs/pack";
+import { createFileRoute, notFound } from "@tanstack/react-router";
+import { getSets } from "@/features/bench/model/catalog";
+import { Pack } from "@/features/packs/view/pack";
 export const Route = createFileRoute("/packs/$packId/$version")({
-  loader: ({ params }) =>
-    getSets((s) => s.pack?.id === params.packId && s.pack.version === params.version),
+  loader: async ({ params }) => {
+    const sets = await getSets(
+      (s) => s.pack?.id === params.packId && s.pack.version === params.version,
+    );
+    if (!sets.length) throw notFound();
+    return sets;
+  },
   head: ({ loaderData }) => ({
     meta: [
       {

@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { collect, type Manifest } from "./export";
+import { collect, matches, recordingHost, type Manifest } from "./export";
 import { compare, details, percent, readings, workload } from "./metrics";
 import { requireSamples, sampleLabel } from "./stats";
 import type { Dataset, Run } from "./model";
@@ -32,7 +32,7 @@ test("各进程先合计四区，按两侧算术平均值算变化率", async ()
   expect(compare(full, undefined, 1).difference).toBeUndefined();
 });
 test("三轮以上按进程等权，单次例外须交代原因，两轮不能公开", async () => {
-  const set = await load("queries/forge-queries-8d69355");
+  const set = await load("queries/forge-queries-b5be468");
   const row = set.rows[0];
   const runs = row.candidate.runs;
   const single = {
@@ -58,16 +58,24 @@ test("三轮以上按进程等权，单次例外须交代原因，两轮不能�
   expect(m.before).toBeUndefined();
 });
 test("局部查询保留九组负载，阶段分位数先按轮计算再取平均", async () => {
-  const queries = await load("queries/forge-queries-8d69355");
+  const queries = await load("queries/forge-queries-b5be468");
   expect(readings(queries, queries.rows[0])).toHaveLength(9);
-  const water = await load("aquifer/forge-aquifer");
-  const row = water.rows[0];
-  const fill = details(water, row).stages.find((s) => s.id === "后台填充执行")!;
-  const p50 = row.candidate.runs.map((run) => run.stages!["后台填充执行"].p50Ns);
+  const generation = await load("sites/forge-sites-b5be468");
+  const row = generation.rows[0];
+  const fill = details(generation, row).stages.find((s) => s.id === "后台填充执行")!;
+  const p50 = row.recording!.candidate.runs.map((run) => run.stages!["后台填充执行"].p50Ns);
   expect(fill.metrics[0].after).toBe((p50[0] + p50[1] + p50[2]) / 3 / 1e6);
   expect(fill.count.after).toBe(784);
-  delete row.candidate.runs[0].stages!["后台填充执行"];
-  expect(details(water, row).stages.some((m) => m.id === "后台填充执行")).toBeFalse();
+  expect(row.candidate.runs[0].stages).toBeUndefined();
+  expect(row.recording!.candidate.runs[0].batchNs).toBeUndefined();
+  const short = {
+    ...row.recording!,
+    baseline: undefined,
+    candidate: { ...row.recording!.candidate, runs: row.recording!.candidate.runs.slice(0, 2) },
+  };
+  expect(() => requireSamples({ ...row, recording: short })).toThrow("阶段录制");
+  delete row.recording!.candidate.runs[0].stages!["后台填充执行"];
+  expect(details(generation, row).stages.some((m) => m.id === "后台填充执行")).toBeFalse();
 });
 test("旧报告缺失的主机属性留空，公开快照排除启动参数及路径", () => {
   const snapshotA = snapshot(
@@ -250,6 +258,16 @@ test("正式计时逐个核对构建与探针，拒绝混入实验、额外追�
     await expect(collect(plan)).rejects.toThrow("阶段录制");
   } finally {
     await rm(root, { recursive: true });
+  }
+});
+
+test("阶段探针可以少录 JVM 信息，录制机器、配额和堆要与计时相同", async () => {
+  const { host, recording } = (await load("sites/forge-sites-b5be468")).environments;
+  const same = recordingHost(host);
+  matches("纯 Forge", same, recordingHost(recording));
+  for (const key of ["cpu", "xmxMiB", "cpuQuota", "memoryLimitBytes"]) {
+    const wrong = recordingHost({ ...recording, [key]: key === "cpu" ? "other" : 1 });
+    expect(() => matches("纯 Forge", same, wrong)).toThrow(key);
   }
 });
 

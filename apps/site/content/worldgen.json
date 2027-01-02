@@ -14,7 +14,8 @@
       "stage": "minecraft:structure_starts",
       "illustration": "columns",
       "stageCaption": "候选建筑与查询位置",
-      "reference": "docs/research/modules/worldgen/noise/structures.md"
+      "reference": "docs/research/modules/worldgen/noise/structures.md",
+      "scope": "反复查询同一位置或相邻列时，可以复用之前算过的地形。零散的高度查询复用得少。"
     },
     {
       "id": "biomes",
@@ -28,7 +29,8 @@
       "stage": "minecraft:biomes",
       "illustration": "biomes",
       "stageCaption": "雪原、山地与河流交界",
-      "reference": "docs/research/modules/worldgen/biomes/README.md"
+      "reference": "docs/research/modules/worldgen/biomes/README.md",
+      "scope": "一次范围查询会沿高度多次经过相同的水平坐标，连续和分散采样的复用机会不同。"
     },
     {
       "id": "blocks",
@@ -41,29 +43,34 @@
       ],
       "illustration": "blocks",
       "stageCaption": "区块边界与方块列",
-      "reference": "docs/research/modules/worldgen/blocks/README.md"
+      "reference": "docs/research/modules/worldgen/blocks/README.md",
+      "scope": "在中心区块写入和读取时可以省去定位步骤。跨区读取仍需先找到目标区块。"
     },
     {
       "id": "aquifer",
       "title": "含水层优化",
-      "summary": "服务器先估算地下水能达到的最高位置。填充地形时，能确定是空气的位置就跳过地下水判定。",
+      "summary": "地形填充时，密度为正的位置会填入岩石。其他位置可能是空气、水或熔岩，需要继续判断。",
       "experimental": true,
       "stage": "后台填充执行",
       "illustration": "aquifer",
       "stageCaption": "地层示意",
       "reference": "docs/research/modules/worldgen/aquifer/README.md",
-      "method": "在每个区块取九处预估地表高度，结合海平面与熔岩分界估算水位上界。只有高出上界至少五格且密度不为正的位置，才直接判为空气。地下水判定包含在地形填充中，未单独计时。"
+      "method": "从区块内九处预估地表高度，结合海平面和熔岩分界，算出地下水位的上界。密度不为正的位置只要比上界高出至少五格，就可以直接填入空气。",
+      "heading": "提前判定空气",
+      "caption": "图中的白点可以跳过地下水判定。下方的洞穴仍要逐点检查水位。"
     },
     {
       "id": "surface",
       "title": "地表规则",
-      "summary": "地表规则决定哪些方块会变成积雪、泥土或砂石。这组实验尝试跳过深层岩石用不到的规则。",
+      "summary": "山顶的雪、草地下的泥土和海滩的砂石都由地表规则决定。服务器从上往下扫过每一列，逐块选择材料。",
       "experimental": true,
       "stage": "minecraft:surface",
       "illustration": "surface",
       "stageCaption": "表土与岩层示意",
       "reference": "docs/research/modules/worldgen/surface/README.md",
-      "method": "两侧都开启地表并行。实验组按高度判断哪些方块可以跳过完整规则，靠近地表的方块仍按原顺序处理。"
+      "method": "一部分规则只在接近地表时生效。按高度排除这些规则后，深层岩石可以跳过对应计算。靠近地表的位置仍按原顺序判断。",
+      "heading": "减少深层岩石的判断",
+      "caption": "选择图中的积雪、表土或岩层，查看不同深度要读取的信息。"
     }
   ],
   "stages": {
@@ -73,10 +80,14 @@
     "minecraft:noise": "地形填充",
     "minecraft:surface": "地表规则",
     "minecraft:carvers": "洞穴雕刻",
-    "minecraft:features": "结构与植被等装饰",
+    "minecraft:features": "结构放置与植被、矿物",
     "minecraft:initialize_light": "光照初始化",
     "minecraft:light": "光照计算",
     "minecraft:spawn": "生物生成",
     "minecraft:full": "区块完成"
+  },
+  "context": {
+    "sites": "四处坐标取自《落幕曲》的建筑和特殊群系，所有组合沿用同一条路线。空服一次只生成一个区域。换个地点，选址、地形填充和建筑放置的工作量也会变。",
+    "queries": "每项按同一批输入计时。以结构选址为例，反复查询同一处高度可以复用之前的结果，位置分散时能省下的计算就少。"
   }
 }

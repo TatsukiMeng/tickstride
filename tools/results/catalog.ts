@@ -169,6 +169,11 @@ export async function buildCatalog(root: string, dest: string) {
   const sets: Summary[] = [];
   const packs = new Map<string, Record<string, string>>();
   for (const set of sources) {
+    if (
+      set.artifactType !== "mod" ||
+      (set.kind === "generation" && set.input.measurement !== "纯计时")
+    )
+      throw Error(set.id + " 的官网成绩需要正式 JAR 和独立计时");
     const { rows, environments, ...meta } = set;
     const base = "data/" + set.module + "/" + set.id + "/";
     const summary: Summary = {

@@ -1,0 +1,21 @@
+.baseline {
+  background: repeating-linear-gradient(135deg, var(--hatch) 0 3px, #a5b1bb 3px 4px);
+  border: 1px solid #758696;
+}
+
+.scale {
+  --label: 8.8em;
+  --reading: 8.3em;
+  @media (width < 40rem) {
+    --label: 0px;
+    --reading: 7.7em;
+  }
+}
+.tick::before {
+  content: "";
+  position: absolute;
+  top: -0.75em;
+  left: 50%;
+  height: 6px;
+  border-left: 1px solid var(--baseline);
+}

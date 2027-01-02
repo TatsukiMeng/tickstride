@@ -40,8 +40,9 @@ export function renderHome(sets: Summary[], origin: string) {
   const total = workload(first);
   return [
     `## ${total.total} 个新区块的生成耗时`,
-    `Minecraft ${first.game} · Forge ${first.loaderVersion} · ${info}`,
-    `每轮在 ${first.input.areas!.length} 个区域各生成 ${total.perArea} 个区块，表中为各轮总耗时的平均值。`,
+    `Minecraft ${first.game} · Forge ${first.loaderVersion} · Tickstride ${first.rows[0].artifact} · ${info}`,
+    `空服每轮按顺序生成 ${first.input.areas!.length} 个区域，每区 ${total.perArea} 个区块。加装前后各启动 ${first.rows[0].count} 次服务端，表中为每轮总耗时的平均值。`,
+    first.selection ?? "",
     ...body,
     `[按模组查找](${origin ? origin + "/bench/worldgen/" : first.source}) · [服务端安装说明](${origin ? origin + "/docs/" : "#独立服务端优化"})`,
   ].join("\n\n");
