@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
-import type { Dataset, Reading, Summary, Hardware, Reference } from "./model";
+import type { Dataset, Reading, Summary, Hardware, Reference, Series } from "./model";
 import { requireSamples } from "./stats";
 import { details, readings, workload, queries } from "./metrics";
 
@@ -69,62 +69,85 @@ export function runsCsv(set: Dataset, row: Dataset["rows"][number]) {
       "单位",
       "原值",
       "供电",
+      "测量方式",
+      "启动时间 (UTC)",
+      "启动顺序",
     ],
   ];
-  for (const [index, side] of [row.baseline, row.candidate].entries())
-    for (const run of side?.runs ?? []) {
-      const add = (
-        name: string,
-        metric: string,
-        seq: number | undefined,
-        ops: number | undefined,
-        unit: string,
-        value: number,
-      ) =>
-        data.push([
-          set.id,
-          run.environmentId,
-          row.id,
-          run.pair,
-          set.comparison[index],
-          run.toolRevision,
-          side?.artifact,
-          name,
-          metric,
-          seq,
-          ops,
-          unit,
-          value,
-          run.power,
-        ]);
-      for (const key of ["batchNs", "readyNs"] as const)
-        run[key]?.forEach((n, i) =>
-          add(
-            "区域 " + (i + 1),
-            key,
-            i + 1,
-            key === "batchNs" ? workload(set).perArea : set.input.side! ** 2,
-            "ns",
-            n,
-          ),
-        );
-      for (const [name, stage] of Object.entries(run.stages ?? {}))
-        for (const [metric, n] of Object.entries(stage))
-          add(
+  function append(series: Series, measurement: string) {
+    for (const [index, side] of [series.baseline, series.candidate].entries())
+      for (const run of side?.runs ?? []) {
+        const add = (
+          name: string,
+          metric: string,
+          seq: number | undefined,
+          ops: number | undefined,
+          unit: string,
+          value: number,
+        ) =>
+          data.push([
+            set.id,
+            run.environmentId,
+            row.id,
+            run.pair,
+            set.comparison[index],
+            run.toolRevision,
+            side?.artifact,
             name,
             metric,
-            undefined,
-            stage.count,
-            metric.endsWith("Ns") ? "ns" : metric === "peak" ? "项" : "次",
-            n,
+            seq,
+            ops,
+            unit,
+            value,
+            run.power,
+            measurement,
+            run.started,
+            series.order[run.pair - 1],
+          ]);
+        for (const key of ["batchNs", "readyNs"] as const)
+          run[key]?.forEach((n, i) =>
+            add(
+              "区域 " + (i + 1),
+              key,
+              i + 1,
+              key === "batchNs" ? workload(set).perArea : set.input.side! ** 2,
+              "ns",
+              n,
+            ),
           );
-      for (const [key, sample] of Object.entries(run.samples ?? {}))
-        sample.ns.forEach((n, i) =>
-          add(key, queries[key]?.id ?? key, i + 1, sample.operations, "ns", n),
-        );
-      for (const [key, n] of Object.entries(run.idle ?? {}))
-        add(set.input.measurement, key, undefined, undefined, key === "over50" ? "次" : "ms", n);
-    }
+        for (const [name, stage] of Object.entries(run.stages ?? {}))
+          for (const [metric, n] of Object.entries(stage))
+            add(
+              name,
+              metric,
+              undefined,
+              stage.count,
+              metric.endsWith("Ns") ? "ns" : metric === "peak" ? "项" : "次",
+              n,
+            );
+        for (const [name, covered] of Object.entries(run.areaCoveredNs ?? {}))
+          covered.forEach((n, i) => add(name, "areaCoveredNs", i + 1, undefined, "ns", n));
+        run.structureQueries?.forEach((counts, i) => {
+          for (const [key, value] of Object.entries(counts))
+            add(
+              "选址查询",
+              key,
+              i + 1,
+              undefined,
+              key === "distinctColumns" ? "个坐标" : "次",
+              value,
+            );
+        });
+        for (const [key, sample] of Object.entries(run.samples ?? {}))
+          sample.ns.forEach((n, i) =>
+            add(key, queries[key]?.id ?? key, i + 1, sample.operations, "ns", n),
+          );
+        for (const [key, n] of Object.entries(run.idle ?? {}))
+          add(set.input.measurement, key, undefined, undefined, key === "over50" ? "次" : "ms", n);
+      }
+  }
+  append(row, set.kind === "queries" ? "局部查询" : set.input.measurement);
+  if (row.recording) append(row.recording, "阶段录制");
   return encode(data);
 }
 export async function buildCatalog(root: string, dest: string) {

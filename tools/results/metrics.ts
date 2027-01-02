@@ -1,4 +1,4 @@
-import type { Dataset, Detail, Metric, Reading, Row, Run, Stage } from "./model";
+import type { Dataset, Detail, Metric, Reading, Row, Run, Series, Stage } from "./model";
 import { change, mean, sum } from "./stats";
 import queryTypes from "../../scenarios/worldgen/queries.json";
 
@@ -27,7 +27,7 @@ export function sampleValue(run: Run, metric: Metric) {
   if (sample) return mean(sample.ns) / 1e6;
 }
 
-function pair(row: Row, metric: Metric, read: (run: Run) => number | undefined, divisor = 1) {
+function pair(row: Series, metric: Metric, read: (run: Run) => number | undefined, divisor = 1) {
   const values = (runs: Run[]) => {
     const xs = runs.map(read);
     if (xs.every((v) => v !== undefined)) return xs;
@@ -84,13 +84,34 @@ export function readings(set: Dataset, row: Row): Reading[] {
     ),
   );
 }
+export function areaCoverage(series: Series, index: number, id: string, label: string) {
+  return pair(series, { id, label, unit: "秒" }, (r) => r.areaCoveredNs?.[id]?.[index], 1e9)[0];
+}
+
+export function queryCounts(series: Series, index: number) {
+  const runs = series.baseline?.runs ?? series.candidate.runs;
+  const counts = runs.flatMap((r) => r.structureQueries?.[index] ?? []);
+  if (counts.length !== runs.length) return;
+  return {
+    heights: mean(counts.map((item) => item.heights)),
+    columns: mean(counts.map((item) => item.columns)),
+    distinctColumns: mean(counts.map((item) => item.distinctColumns)),
+  };
+}
+
 export function details(set: Dataset, row: Row): Detail {
-  const ids = Object.keys(row.candidate.runs[0].stages ?? {}).filter((id) =>
-    row.candidate.runs.every((r) => r.stages?.[id]),
+  const recording = row.recording ?? row;
+  const ids = Object.keys(recording.candidate.runs[0].stages ?? {}).filter((id) =>
+    recording.candidate.runs.every((r) => r.stages?.[id]),
   );
   const stages = ids.map((id) => {
     const value = (key: keyof Stage, label: string, unit = "毫秒") =>
-      pair(row, { id: key, label, unit }, (r) => r.stages?.[id]?.[key], unit === "毫秒" ? 1e6 : 1);
+      pair(
+        recording,
+        { id: key, label, unit },
+        (r) => r.stages?.[id]?.[key],
+        unit === "毫秒" ? 1e6 : 1,
+      );
     return {
       id,
       count: value("count", "任务数", "次")[0],

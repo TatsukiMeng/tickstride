@@ -57,11 +57,18 @@ export type Run = {
   readyNs?: number[];
   batchNs?: number[];
   stages?: Record<string, Stage>;
+  areaCoveredNs?: Record<string, number[]>;
+  structureQueries?: { heights: number; columns: number; distinctColumns: number }[];
   samples?: Record<string, { operations: number; ns: number[] }>;
   idle?: { mspt: number; p99: number; interval: number; over50: number };
 };
 export type Side = { artifact?: string; settings: string[]; runs: Run[] };
-export type Row = {
+export type Series = {
+  order: string[];
+  baseline?: Side;
+  candidate: Side;
+};
+export type Row = Series & {
   id: string;
   label: string;
   optimizers: string[];
@@ -69,9 +76,7 @@ export type Row = {
   verification: string[];
   notes?: string;
   singleRunReason?: string;
-  order: string[];
-  baseline?: Side;
-  candidate: Side;
+  recording?: Series & { method: string };
 };
 export type Area = { x: number; z: number; label?: string };
 export type Dataset = {
@@ -91,6 +96,7 @@ export type Dataset = {
   component?: string;
   comparison: [string, string];
   method: string;
+  selection?: string;
   input: {
     seed?: string;
     world?: string;

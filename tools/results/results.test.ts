@@ -6,6 +6,7 @@ import { collect, type Manifest } from "./export";
 import { compare, details, percent, readings, workload } from "./metrics";
 import { requireSamples, sampleLabel } from "./stats";
 import type { Dataset, Run } from "./model";
+import { structureQueries } from "./worldgen";
 import { snapshot } from "./environment";
 
 const load = (name: string): Promise<Dataset> =>
@@ -173,4 +174,109 @@ test("导出实测只公开允许的硬件字段，补录不覆盖进程实际�
   expect(env.cpuQuota).toBe(4);
   expect(env.manualFields).toEqual(["hostArch"]);
   expect(JSON.stringify(env)).not.toContain("private");
+});
+
+test("正式计时逐个核对构建与探针，拒绝混入实验、额外追踪和不同电源条件", async () => {
+  const root = await mkdtemp(join(tmpdir(), "tickstride-official-"));
+  const a = join(root, "a"),
+    b = join(root, "b");
+  const file = join(root, "tickstride.jar");
+  const plan: Manifest = {
+    id: "sites",
+    title: "定点生成",
+    module: "worldgen",
+    kind: "generation",
+    scenario: "sites",
+    source: "",
+    date: "2027-01-02",
+    machineId: "test",
+    comparison: ["原组合", "加装后"],
+    artifactType: "mod",
+    method: "",
+    artifacts: [null, "release"],
+    builds: { release: file },
+    rows: [{ id: "forge", label: "纯 Forge", optimizers: [], verification: [], pairs: [[a, b]] }],
+  };
+  const probe = (dir: string) => join(dir, "mods", "tickstride-tests-srg.jar");
+  const jar = join(b, "mods", "tickstride.jar");
+  const mods = { forge: "47", minecraft: "1.20.1", tickstride_tests: "1" };
+  const run = {
+    mods,
+    timing: true,
+    aquifer: "vanilla",
+    mode: "forge",
+    experiments: [],
+    seed: 42,
+    sites: true,
+    readyNs: [1, 2, 3, 4],
+    batchNs: [2, 3, 4, 5],
+  };
+  const change = (fields: object) =>
+    Bun.write(
+      join(b, "worldgen.json"),
+      JSON.stringify({ ...run, mods: { ...mods, tickstride: "SNAPSHOT" }, ...fields }),
+    );
+  const env = (dir: string, power: string, args: string[] = []) =>
+    Bun.write(join(dir, "environment.json"), JSON.stringify({ resources: { power }, args }));
+  try {
+    await Bun.write(file, "release");
+    await Bun.write(jar, "release");
+    for (const dir of [a, b]) {
+      await Bun.write(probe(dir), "probe");
+      await env(dir, "电池");
+      await Bun.write(join(dir, "server.properties"), "view-distance=4");
+    }
+    await Bun.write(join(a, "worldgen.json"), JSON.stringify(run));
+    await change({});
+    const set = await collect(plan);
+    expect(set.rows[0].candidate.artifact).toBe("release");
+    expect(JSON.stringify(set)).not.toContain(root);
+    await Bun.write(jar, "another");
+    await expect(collect(plan)).rejects.toThrow("Tickstride JAR");
+    await Bun.write(jar, "release");
+    await Bun.write(probe(b), "other");
+    await expect(collect(plan)).rejects.toThrow("探针 JAR");
+    await Bun.write(probe(b), "probe");
+    await env(b, "外接电源");
+    await expect(collect(plan)).rejects.toThrow("power");
+    await env(b, "电池", ["-javaagent:extra.jar"]);
+    await expect(collect(plan)).rejects.toThrow("额外探针");
+    await env(b, "电池");
+    for (const flag of [{ aquifer: "air" }, { mode: "layers" }, { experiments: ["cells"] }]) {
+      await change(flag);
+      await expect(collect(plan)).rejects.toThrow("实验优化");
+    }
+    await change({ timing: false });
+    await expect(collect(plan)).rejects.toThrow("阶段录制");
+  } finally {
+    await rm(root, { recursive: true });
+  }
+});
+
+test("按测区归组高度与整列查询，分开统计重复读取和不同坐标", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "tickstride-trace-"));
+  try {
+    await Bun.write(
+      join(dir, "columns.tsv"),
+      [
+        [1, 14, "col", 160, 169, 3500, 1],
+        [2, 14, "col", 160, 169, 1500, 0],
+        [3, 14, "OCEAN_FLOOR_WG", 162, 169, 1100, 1],
+        [4, 14, "col", 1610, 1615, 1300, 0],
+      ]
+        .map((line) => line.join("\t"))
+        .join("\n"),
+    );
+    expect(
+      await structureQueries(dir, [
+        { x: 10, z: 10 },
+        { x: 100, z: 100 },
+      ]),
+    ).toEqual([
+      { heights: 1, columns: 2, distinctColumns: 1 },
+      { heights: 0, columns: 1, distinctColumns: 1 },
+    ]);
+  } finally {
+    await rm(dir, { recursive: true });
+  }
 });

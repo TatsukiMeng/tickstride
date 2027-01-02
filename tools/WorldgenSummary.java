@@ -147,11 +147,25 @@ class WorldgenSummary {
             return;
         }
         if (args[0].equals("--tsv")) {
-            for (int i = 1; i < args.length; i++) summarize(Path.of(args[i]), i - 1);
-        } else summarize(Path.of(args[0]), -1);
+            var areas = new ArrayList<Origin>();
+            for (String pair : args[1].split(";")) {
+                String[] coords = pair.split(",");
+                areas.add(new Origin(Integer.parseInt(coords[0]), Integer.parseInt(coords[1])));
+            }
+            for (int i = 2; i < args.length; i++) summarize(Path.of(args[i]), i - 2, areas);
+        } else summarize(Path.of(args[0]), -1, List.of());
     }
 
-    private static void summarize(Path path, int index) throws Exception {
+    // 中心 6×6，最远的结构起点依赖向外延伸 13 圈。四处测区互不相交。
+    record Origin(int x, int z) {
+        boolean contains(int cx, int cz) {
+            return cx >= x - 13 && cx < x + 19 && cz >= z - 13 && cz < z + 19;
+        }
+    }
+
+    private static void summarize(Path path, int index, List<Origin> areas) throws Exception {
+        List<Map<String, List<Interval>>> byArea = new ArrayList<>();
+        for (var area : areas) byArea.add(new TreeMap<>());
         Map<String, List<Long>> samples = new TreeMap<>();
         Map<String, List<Interval>> stages = new TreeMap<>();
         Map<String, Placement> kinds = new TreeMap<>(), ids = new TreeMap<>();
@@ -195,10 +209,19 @@ class WorldgenSummary {
                     }
                     case "minecraft.ChunkGeneration" -> {
                         // 预热区域始于 10000，两组测量区域的结构依赖都在 10040 以东。
-                        if (event.getInt("chunkPosX") < 10040) continue;
+                        int x = event.getInt("chunkPosX");
+                        if (x < 10040) continue;
+                        int z = event.getInt("chunkPosZ");
                         String status = event.getString("status");
                         samples.computeIfAbsent(status, k -> new ArrayList<>()).add(duration);
-                        stages.computeIfAbsent(status, k -> new ArrayList<>()).add(new Interval(start, start + duration));
+                        var interval = new Interval(start, start + duration);
+                        stages.computeIfAbsent(status, k -> new ArrayList<>()).add(interval);
+                        for (int i = 0; i < areas.size(); i++) {
+                            if (areas.get(i).contains(x, z)) {
+                                byArea.get(i).computeIfAbsent(status, k -> new ArrayList<>()).add(interval);
+                                break;
+                            }
+                        }
                     }
                 }
             }
@@ -211,10 +234,16 @@ class WorldgenSummary {
                 // 队列只记录持续时间，无法还原时段的指标留空。
                 var span = intervals == null ? null : concurrency(intervals);
                 long sum = times.stream().mapToLong(Long::longValue).sum();
-                System.out.printf(Locale.ROOT, "%d\t%s\t%d\t%d\t%d\t%d\t%d\t%s\t%s%n",
+                System.out.printf(Locale.ROOT, "%d\t%s\t%d\t%d\t%d\t%d\t%d\t%s\t%s",
                         index, label, times.size(), percentile(times, 50), percentile(times, 95),
                         times.get(times.size() - 1), sum, span == null ? "" : span.covered,
                         span == null ? "" : span.peak);
+                for (var area : byArea) {
+                    var jobs = area.get(label);
+                    if (jobs != null) System.out.print("\t" + concurrency(jobs).covered);
+                    else if (label.startsWith("minecraft:")) System.out.print("\t");
+                }
+                System.out.println();
             });
             return;
         }
