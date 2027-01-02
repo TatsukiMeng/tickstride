@@ -91,6 +91,7 @@ export type Runtime = {
   probe: string;
   environment: Environment;
   snapshot?: string;
+  allowBattery?: boolean;
 };
 
 export async function runServer(
@@ -142,11 +143,12 @@ export async function prepareSpawn(
   server: Installation,
   input: Scenario,
   signal: AbortSignal,
+  allowBattery = false,
 ) {
   const start = performance.now();
   const dir = await mkdtemp(join(root, "spawn-"));
   await setup(dir, server, input);
-  await requirePower();
+  await requirePower(allowBattery);
   console.log("准备出生区 " + dir);
   const phases = await runServer(dir, [...jvm(input), server.launch, "--nogui"], signal, 0);
   const seconds = await recordCost(dir, start, phases);
@@ -190,7 +192,7 @@ export async function runWorldgen(
   parent = reports,
 ) {
   signal.throwIfAborted();
-  await requirePower();
+  await requirePower(runtime.allowBattery);
   const start = performance.now();
   const dir = await mkdtemp(join(parent, "worldgen-"));
   console.log(dir);

@@ -1,0 +1,24 @@
+{
+  "machineId": "forge-01",
+  "seed": "20261231",
+  "pairs": 3,
+  "datasets": [
+    {
+      "id": "forge-component-queries",
+      "title": "地形、群系与方块查询",
+      "kind": "queries",
+      "source": "scenarios/worldgen/queries.md",
+      "rows": [{ "id": "forge", "label": "纯 Forge" }]
+    },
+    {
+      "id": "forge-fixed-sites",
+      "title": "固定四区生成",
+      "kind": "generation",
+      "source": "scenarios/worldgen/queries-results.md",
+      "sites": true,
+      "selection": "各组合沿用相同的四处区块坐标。",
+      "recording": ["--verify-noise", "--structures"],
+      "rows": [{ "id": "forge", "label": "纯 Forge" }]
+    }
+  ]
+}

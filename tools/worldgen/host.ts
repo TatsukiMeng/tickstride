@@ -12,18 +12,31 @@ export function checkPower(source: string) {
   if (source.includes("Battery Power"))
     throw Error("Mac 正在使用电池，已停止启动新实验。接电后可继续。");
 }
-export async function requirePower() {
-  if (process.platform === "darwin") checkPower(await invoke(["pmset", "-g", "batt"]));
+export async function requirePower(allowBattery = false) {
+  if (!allowBattery && process.platform === "darwin")
+    checkPower(await invoke(["pmset", "-g", "batt"]));
 }
 
-export async function buildProbe(signal: AbortSignal) {
+export async function buildProbe(
+  signal: AbortSignal,
+  { withMod = false, allowBattery = false } = {},
+) {
   signal.throwIfAborted();
-  await requirePower();
-  const proc = Bun.spawn([join(target, env.WRAPPER!), "-p", target, "renameGameTestJar"], {
-    stdout: "inherit",
-    stderr: "inherit",
-    signal,
-  });
+  await requirePower(allowBattery);
+  const proc = Bun.spawn(
+    [
+      join(target, env.WRAPPER!),
+      "-p",
+      target,
+      ...(withMod ? ["packArtifact"] : []),
+      "renameGameTestJar",
+    ],
+    {
+      stdout: "inherit",
+      stderr: "inherit",
+      signal,
+    },
+  );
   if (await proc.exited) throw Error("构建实验 JAR 失败");
   signal.throwIfAborted();
   return probe();

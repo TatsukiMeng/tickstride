@@ -18,28 +18,17 @@ import { copyPack, installation, prepareSpawn, provenance, runWorldgen, type Run
 
 type Job = { groups: Comparison; runtime: Runtime; reuse: boolean; progress: Progress };
 
-async function persist(root: string, job: Job) {
+export async function persist(root: string, job: unknown, name = "queue.json") {
   const temporary = join(root, "pending.json");
   await Bun.write(temporary, JSON.stringify(job, null, 2));
-  await rename(temporary, join(root, "queue.json"));
+  await rename(temporary, join(root, name));
 }
 
-export async function freeze(
-  root: string,
-  inputs: Comparison,
-  server: Runtime["installation"],
-  probe: string,
-) {
+export async function frozenInputs(root: string, probe: string, name = basename(probe)) {
   const files = join(root, "inputs");
   await mkdir(files);
-  const frozenProbe = join(files, basename(probe));
+  const frozenProbe = join(files, name);
   await copyFile(probe, frozenProbe);
-  if (inputs.A.pack) {
-    for (const name of ["libraries", "eula.txt"])
-      await symlink(join(server.base, name), join(files, name));
-    await copyPack(server.base, files);
-    server = { ...server, base: files };
-  }
   const copies = new Map<string, string>();
   const copy = async (path: string) => {
     const existing = copies.get(path);
@@ -51,12 +40,62 @@ export async function freeze(
     copies.set(path, dest);
     return dest;
   };
-  const groups = structuredClone(inputs);
-  for (const side of [groups.A, groups.B]) {
-    for (const i of side.mods.keys()) side.mods[i] = await copy(side.mods[i]);
-    if (side.config) side.config = await copy(side.config);
+  const servers = new Map<string, Runtime["installation"]>();
+  const freeze = async (inputs: Comparison, server: Runtime["installation"]) => {
+    const pack = inputs.A.pack;
+    if (pack && !servers.has(pack)) {
+      const base = join(files, "pack-" + pack);
+      await mkdir(base);
+      for (const name of ["libraries", "eula.txt"])
+        await symlink(join(server.base, name), join(base, name));
+      await copyPack(server.base, base);
+      servers.set(pack, { ...server, base });
+    }
+    const groups = structuredClone(inputs);
+    for (const side of [groups.A, groups.B]) {
+      for (const i of side.mods.keys()) side.mods[i] = await copy(side.mods[i]);
+      if (side.config) side.config = await copy(side.config);
+    }
+    return { groups, server: pack ? servers.get(pack)! : server, probe: frozenProbe };
+  };
+  return { freeze, copy, probe: frozenProbe };
+}
+
+export async function freeze(
+  root: string,
+  inputs: Comparison,
+  server: Runtime["installation"],
+  probe: string,
+) {
+  return (await frozenInputs(root, probe)).freeze(inputs, server);
+}
+
+export async function sameEnvironment(environment: Runtime["environment"]) {
+  const now = await provenance();
+  for (const k of ["target", "cpu", "cores", "memory", "arch", "os", "java"] as const)
+    if (now[k] !== environment[k]) throw Error("实验环境已改变，请新建对照。变化项 " + k);
+}
+
+export async function saveSpawn(
+  progress: Progress<unknown>,
+  owner: { snapshot?: string },
+  prepare: () => Promise<string>,
+  save: () => Promise<void>,
+) {
+  progress.current = "spawn";
+  progress.started = new Date().toISOString();
+  delete progress.failure;
+  await save();
+  try {
+    owner.snapshot = await prepare();
+  } catch (error) {
+    progress.failure = "准备出生区 " + (error as Error).message;
+    throw error;
+  } finally {
+    delete progress.current;
+    delete progress.started;
+    await save();
   }
-  return { groups, server, probe: frozenProbe };
 }
 
 function report({ progress, groups }: Job) {
@@ -74,22 +113,13 @@ async function execute(root: string, job: Job, signal: AbortSignal, start: numbe
       await Bun.write(join(root, "report.md"), report(job) + "\n");
     }
   };
-  if (job.reuse && !runtime.snapshot) {
-    progress.current = "spawn";
-    progress.started = new Date().toISOString();
-    delete progress.failure;
-    await save();
-    try {
-      runtime.snapshot = await prepareSpawn(root, runtime.installation, groups.A, signal);
-    } catch (error) {
-      progress.failure = "准备出生区 " + (error as Error).message;
-      throw error;
-    } finally {
-      delete progress.current;
-      delete progress.started;
-      await save();
-    }
-  }
+  if (job.reuse && !runtime.snapshot)
+    await saveSpawn(
+      progress,
+      runtime,
+      () => prepareSpawn(root, runtime.installation, groups.A, signal),
+      save,
+    );
   await measurePairs(
     progress,
     async (group) => {
@@ -164,10 +194,7 @@ export async function resume(args: string[], signal: AbortSignal, readonly: bool
     const job = await read();
     if (goal <= job.progress.complete.length) return;
     await requirePower();
-    const { environment } = job.runtime;
-    const now = await provenance();
-    for (const k of ["target", "cpu", "cores", "memory", "arch", "os", "java"] as const)
-      if (now[k] !== environment[k]) throw Error("实验环境已改变，请新建对照。变化项 " + k);
+    await sameEnvironment(job.runtime.environment);
     job.progress.goal = goal;
     await execute(root, job, signal, start);
   });

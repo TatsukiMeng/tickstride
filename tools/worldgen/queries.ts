@@ -38,9 +38,10 @@ export async function queries(
   input: ReturnType<typeof queryInputs>,
   runtime: Runtime,
   signal: AbortSignal,
+  parent = reports,
 ) {
-  await requirePower();
-  const dir = await mkdtemp(join(reports, "worldgen-queries-"));
+  await requirePower(runtime.allowBattery);
+  const dir = await mkdtemp(join(parent, "worldgen-queries-"));
   console.log(dir);
   await setup(dir, runtime.installation, input, runtime.probe, runtime.snapshot);
   const args = [
@@ -52,7 +53,13 @@ export async function queries(
   ];
   await Bun.write(
     join(dir, "environment.json"),
-    JSON.stringify({ ...runtime.environment, resources: limits(), args, scenario: input }),
+    JSON.stringify({
+      ...runtime.environment,
+      resources: limits(),
+      args,
+      scenario: input,
+      snapshot: runtime.snapshot,
+    }),
   );
   await runServer(
     dir,
@@ -79,4 +86,5 @@ export async function queries(
         " ns/次",
     );
   }
+  return { dir };
 }

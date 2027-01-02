@@ -5,11 +5,12 @@ import { scenario, type Scenario } from "./options";
 import type { runWorldgen } from "./run";
 
 export type Group = "A" | "B";
-export type Pair = Record<Group, Awaited<ReturnType<typeof runWorldgen>>>;
+type Measurement = Awaited<ReturnType<typeof runWorldgen>>;
+export type Pair = Record<Group, Measurement>;
 export type Comparison = Record<Group, Scenario>;
-export type Progress = {
+export type Progress<T = Measurement> = {
   goal: number;
-  complete: Pair[];
+  complete: Record<Group, T>[];
   elapsedSeconds?: number;
   current?: Group | "spawn";
   started?: string;
@@ -164,9 +165,9 @@ export function status(p: Progress) {
 }
 
 // 只发布完整对。中断时保留各自原始目录，下次重新执行被打断的这一对。
-export async function measurePairs(
-  p: Progress,
-  run: (group: Group) => Promise<Pair[Group]>,
+export async function measurePairs<T>(
+  p: Progress<T>,
+  run: (group: Group) => Promise<T>,
   save: () => Promise<void>,
 ) {
   try {

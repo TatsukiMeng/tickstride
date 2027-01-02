@@ -10,6 +10,7 @@
 
 | 已有输入 | 可以直接做什么 |
 | --- | --- |
+| `worldgen-matrix-*/matrix.json` | [多组合队列](matrix.md)的 `matrix status` 查完整对、均值与余量，`matrix export` 找导出清单 |
 | `worldgen-pair-*/queue.json` | 用 [status](#看完首对再决定) 查看两侧实际开关、完整对、收益方向与成本。RUN 是队列目录 |
 | `worldgen-*/generation.jfr` | 查看同目录的阶段报告。带 `--detail` 的录制可[按类型拆分装饰](features/README.md#离线分析顶层放置) |
 | 结构探针或 JVM 采样的录制 | [按结构和调用栈分析](#结构明细与-cpu-采样)，兼容旧版选址和部件记录 |

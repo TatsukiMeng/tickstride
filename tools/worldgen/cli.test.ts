@@ -18,7 +18,7 @@ async function fixture() {
   await Bun.write(file("targets/default"), "test/forge\n");
   await Bun.write(
     file("targets/test/forge/target.properties"),
-    "WRAPPER=gradlew\nTEST_JAR=probe.jar\nSMOKE_DIR=forge\nFORGE_VERSION=fixture\n",
+    "WRAPPER=gradlew\nPACK_JAR=build/tickstride.jar\nTEST_JAR=probe.jar\nSMOKE_DIR=forge\nFORGE_VERSION=fixture\n",
   );
   await Bun.write(file("forge/libraries/net/minecraftforge/forge/fixture/unix_args.txt"), "");
   await Bun.write(file("forge/eula.txt"), "");
@@ -144,3 +144,103 @@ done`,
     await remove();
   }
 }, 10000);
+
+test("矩阵分批运行，第二侧失败后恢复原构建，按 A、B 归档不同顺序的计时与组件结果", async () => {
+  const { file, command, cli, remove } = await fixture();
+  const matrix = (...args: string[]) => cli("suite", "worldgen", "matrix", ...args);
+  try {
+    const build = { revision: "release", jar: "tickstride.jar", probe: "specified.jar" };
+    const plan = {
+      machineId: "test",
+      pairs: 2,
+      build,
+      datasets: [
+        {
+          kind: "generation",
+          id: "sites",
+          sites: true,
+          recording: ["--verify-noise"],
+          title: "固定区域",
+          source: "report.md",
+          rows: [{ id: "forge", label: "纯 Forge", mods: ["upstream.jar"] }],
+        },
+        {
+          kind: "queries",
+          id: "queries",
+          component: "columns",
+          title: "整列",
+          source: "report.md",
+          rows: [{ id: "q", label: "纯 Forge" }],
+        },
+      ],
+    };
+    await Bun.write(file("plan.json"), JSON.stringify(plan));
+    expect(matrix("plan", "plan.json")).toContain("合计需启动 13 次");
+    await Bun.write(
+      file("conflict.json"),
+      JSON.stringify({ ...plan, datasets: [{ ...plan.datasets[0], recording: ["--timing"] }] }),
+    );
+    expect(() => matrix("plan", "conflict.json")).toThrow("阶段录制");
+    expect(() => matrix("plan", "plan.json", "--only", "bad")).toThrow("可用");
+    expect(matrix("plan", "plan.json", "--only", "queries")).toContain("合计需启动 5 次");
+    expect(await Bun.file(file("builds")).exists()).toBeFalse();
+    for (const name of [build.jar, build.probe, "upstream.jar"])
+      await Bun.write(file(name), "original");
+    await command(
+      "bin/java",
+      `if [ "$1" = --version ]; then echo fixture; exit; fi
+case "$1" in *WorldgenSummary.java) echo summary;exit;;esac
+echo 'Done (1s)!'
+order="$JAVA_HOME/order"
+if test -f mods/tickstride.jar; then test "$(cat mods/tickstride.jar)" = original; fi
+if test -f mods/probe.jar; then test "$(cat mods/probe.jar)" = original; fi
+case "$*" in
+ *-Dtickstride.worldgen=true*)
+  test "$(cat mods/upstream.jar)" = original
+  timing=false
+  case "$*" in *-Dtickstride.timing=true*) timing=true;;esac
+  if test -f mods/tickstride.jar; then printf B >> "$order"; else printf A >> "$order"; fi
+  if [ "$(cat "$order")" = AB ];then echo 'Encountered an unexpected exception';else
+    echo '{"seed":"20261231","amplified":false,"mode":"forge","timing":'$timing',"sites":true,"aquifer":"vanilla","readyNs":[1,1,1,1],"batchNs":[2,2,2,2],"mods":{},"differences":{}}' > worldgen.json
+    echo 'Tickstride 世界生成采样完成'
+  fi;;
+ *-Dtickstride.queries=columns*)
+  test "$(cat world/level.dat)" = origin
+  echo changed > world/level.dat
+  case "$*" in *worldgen.columns=false*)printf a >> "$order";;*)printf b >> "$order";;esac
+  echo '{"mods":{"tickstride":"1"},"samples":{"query":{"operations":2,"ns":[5,4,3],"results":[1,2,3]}}}' > queries.json
+  echo 'Tickstride 世界生成采样完成';;
+ *) printf S >> "$order";mkdir world; echo origin > world/level.dat;;
+esac
+read -r line;test "$line" = stop;echo 'All dimensions are saved'`,
+    );
+    expect(() => matrix("run", "plan.json", "--only", "timing")).toThrow("unexpected exception");
+    const reports = file(".local/reports");
+    const root = join(reports, (await readdir(reports))[0]);
+    expect(matrix("status", root)).toContain("B 组");
+    for (const name of [build.jar, build.probe, "upstream.jar"])
+      await Bun.write(file(name), "changed");
+    matrix("resume", root, "--only", "timing");
+    expect(matrix("status", root)).toContain("合计需启动 9 次");
+    expect(() => matrix("export", root)).toThrow("没有完整数据集");
+    matrix("resume", root);
+    expect(matrix("resume", root)).toContain("合计需启动 0 次");
+    expect(matrix("export", root)).toContain("queries.export.json");
+    const read = (name: string) => Bun.file(join(root, name)).json();
+    const sites = await read("sites.export.json");
+    const queries = await read("queries.export.json");
+    expect(sites.rows[0].order).toEqual(["AB", "BA"]);
+    expect(sites.rows[0].recording.pairs).toHaveLength(2);
+    expect(sites.rows[0].pairs[0][1]).not.toBe(sites.rows[0].recording.pairs[0][1]);
+    expect(sites.builds).toEqual(queries.builds);
+    expect(queries.changes).toEqual(["worldgen.columns"]);
+    const dir = queries.rows[0].pairs[1][0];
+    expect((await Bun.file(join(dir, "environment.json")).json()).args).toContain(
+      "-Dtickstride.worldgen.columns=false",
+    );
+    expect(await Bun.file(file("order")).text()).toBe("ABABBAABBASabba");
+    expect(await Bun.file(file("builds")).exists()).toBeFalse();
+  } finally {
+    await remove();
+  }
+}, 30000);
