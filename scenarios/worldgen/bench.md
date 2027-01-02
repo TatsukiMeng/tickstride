@@ -18,7 +18,9 @@
 ./dev benchmark cells stop
 ```
 
-compare 在同一进程用相同输入运行原版 Mth.lerp3 和批量实现。每边预热三次，随后交替顺序记录三对整组纳秒值。结果逐位核对放在计时外，日志写到本次组件服的 console.log。reload 使用组件服专用的本机调试端口 5006，只重定义 [CellInterpolation](../../core/src/bench/java/io/github/tatsukimeng/tickstride/bench/CellInterpolation.java)。若提示目标 JVM 尚未加载该类，先执行一次 compare 再 reload。改类结构、采集注入或游戏路径后重启组件服。
+compare 用同一批输入运行原版 Mth.lerp3 和批量实现。两边交替预热至少 200 ms，再按 AB、BA、AB、BA 测四对。每边执行 32 次，console.log 记录一次整组运算的平均纳秒数。逐位核对放在计时外。[插值实测](noise/README.md#插值回放与热替换)列出热替换前后与 JMH 的对照。
+
+reload 使用组件服专用的本机调试端口 5006，只重定义 [CellInterpolation](../../core/src/bench/java/io/github/tatsukimeng/tickstride/bench/CellInterpolation.java)。若提示目标 JVM 尚未加载该类，先执行一次 compare 再 reload。改类结构、采集注入或游戏路径后重启组件服。
 
 ```sh
 ./dev benchmark cells replay

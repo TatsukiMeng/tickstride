@@ -36,6 +36,20 @@ REF 使用同种子、同注册表且带有噪声快照的基准。诊断轮在�
 ./dev benchmark suite worldgen --sky --bands --columns --heights --verify-noise --reference "$REF"
 ```
 
+## 插值回放与热替换
+
+2027-01-02 UTC，Apple M4、Temurin 17.0.21.1、Forge 1.20.1-47.4.32，默认主世界种子 20261231。按[组件服流程](../bench.md#地形插值的局部迭代)采集四列，每列 48 层、每层 8 个插值器。一组共 1,536 个八角输入、196,608 个输出。两次独立启动采到的 cells.bin 字节相同，离线回放逐位一致。
+
+只预热三次时，热替换后的批量实现连续三组用时为 443、453、228 μs。改为两边交替预热至少 200 ms。下表给出每整组的耗时，游戏内取四对中位数，JMH 1.37 报告五个测量窗口的平均值。
+
+| 环境 | 原版或标量 μs | 批量 μs | 加速比 |
+| --- | ---: | ---: | ---: |
+| Forge 首次 compare | 276.48 | 61.24 | 4.51× |
+| 同一进程热替换恢复后 | 274.50 | 60.22 | 4.56× |
+| JMH 独立进程 | 267.13 | 58.02 | 4.60× |
+
+恢复前故意改写第 48 号输出。compare 以非零状态退出，定位到样本 0、位置 48。用 reload 恢复源码后核对通过。原始记录在 `.local/reports/` 下的 `cells-LpQFDj/console.log`、`cells-jE10uO/console.log` 和 `micro-cells-BSeifx/jmh.json`。整批增量用同一套开关单独加减 `--cells` 测量。
+
 ## 边界列与插值对照 · 2027-01-01
 
 Apple M4、Java 17.0.21.1、Forge 1.20.1-47.4.32、堆 1–4 GiB、种子 20261231。基础组合为 ModernFix 5.29.2、`--mode surface --aquifer air`。每轮预热后生成四批 6×6 目标区块，含外围共 784 次填充。表中取三次独立进程的中位数。原始记录位于 `.local/reports/worldgen-<后缀>/`，批次见 worldgen.json，阶段见 report.md。

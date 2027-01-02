@@ -16,6 +16,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 public final class CellSession {
+    private static final int REPETITIONS = 32;
+    private static final long WARMUP_NS = 200_000_000L;
     private static final Logger LOG = LoggerFactory.getLogger("tickstride_tests");
     private static final ThreadLocal<List<CellSamples.Cell>> collecting = new ThreadLocal<>();
     private CellSamples samples;
@@ -94,30 +96,38 @@ public final class CellSession {
 
     private static long measure(CellSamples data, double[][] out, boolean batch) {
         long start = System.nanoTime();
-        for (int i = 0; i < out.length; i++) {
-            var cell = data.cells().get(i);
-            if (batch) cell.interpolate(out[i]);
-            else original(cell.corners(), out[i]);
+        for (int pass = 0; pass < REPETITIONS; pass++) {
+            for (int i = 0; i < out.length; i++) {
+                var cell = data.cells().get(i);
+                if (batch) cell.interpolate(out[i]);
+                else original(cell.corners(), out[i]);
+            }
         }
         long duration = System.nanoTime() - start;
         for (int i = 0; i < out.length; i++) data.compare(batch ? "批量" : "原版", i, out[i]);
-        return duration;
+        return duration / REPETITIONS;
     }
 
     private static void compare(CellSamples data) {
         data.verify();
         double[][] out = new double[data.cells().size()][CellSamples.POINTS];
-        for (int i = 0; i < 6; i++) {
-            boolean batchFirst = i % 2 != 0;
+        // 热替换会使编译过的方法失效。两边一起预热，再平衡先后顺序。
+        long warmup = System.nanoTime();
+        do {
+            measure(data, out, false);
+            measure(data, out, true);
+        } while (System.nanoTime() - warmup < WARMUP_NS);
+        for (int i = 1; i <= 4; i++) {
+            boolean batchFirst = i % 2 == 0;
             long first = measure(data, out, batchFirst);
             long second = measure(data, out, !batchFirst);
-            if (i >= 3)
-                LOG.info(
-                        "Tickstride 插值对照 {}，先执行{}，原版 {} ns，批量 {} ns",
-                        i - 2,
-                        batchFirst ? "批量" : "原版",
-                        batchFirst ? second : first,
-                        batchFirst ? first : second);
+            LOG.info(
+                    "Tickstride 插值对照 {}，先执行{}，原版 {} ns，批量 {} ns，每边 {} 次取均值",
+                    i,
+                    batchFirst ? "批量" : "原版",
+                    batchFirst ? second : first,
+                    batchFirst ? first : second,
+                    REPETITIONS);
         }
     }
 }
