@@ -9,5 +9,8 @@
     "oxfmt": "0.85.0",
     "oxlint": "1.100.0",
     "typescript": "7.1.2"
-  }
+  },
+  "workspaces": [
+    "apps/site"
+  ]
 }

@@ -1,0 +1,19 @@
+---
+id: worldgen.blocks
+title: 方块读写
+order: 3
+aliases: [调色板, 区块节, 高度图, 跨区读取]
+key: tickstride.worldgen.blocks
+default: true
+type: boolean
+values: [true, false]
+file: user_jvm_args.txt
+activation: 重启生效
+side: 服务端
+component: blocks
+description: 加快区块节调色板读取、生成区域中心定位与高度图更新
+reference: docs/research/modules/worldgen/blocks/README.md
+---
+生成地形、植被和建筑时，服务器需要频繁读写方块。开启后可以更快地找到目标区块、读取方块状态并更新高度图。
+
+<ConfigExample option="worldgen.blocks" />

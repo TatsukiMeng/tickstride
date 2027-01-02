@@ -1,0 +1,5 @@
+[
+  { "game": "1.20.1", "loader": "forge", "name":"Forge", "range":"47.x（最低 47.3.22）", "build":"b5be468", "options":["worldgen.columns","worldgen.biomes","worldgen.blocks"] },
+  { "game": "1.20.1", "loader": "forge", "name":"Forge", "range":"47.x（最低 47.3.22）", "build":"8d69355", "options":["worldgen.columns","worldgen.biomes","worldgen.blocks"] },
+  { "game": "1.20.1", "loader": "forge", "name":"Forge", "range":"47.x（最低 47.3.22）", "build":"7632472", "options":["worldgen.columns"] }
+]

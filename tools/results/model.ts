@@ -102,6 +102,14 @@ export type Dataset = {
     border?: number;
   };
   source: string;
+  failures?: {
+    id: string;
+    label: string;
+    optimizers: string[];
+    environmentId: string;
+    trigger: string;
+    resolution: string;
+  }[];
   environments: Record<string, Environment>;
   rows: Row[];
 };

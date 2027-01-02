@@ -1,0 +1,19 @@
+---
+id: worldgen.biomes
+title: 群系采样
+order: 2
+aliases: [生物群系, 气候, 噪声, biome]
+key: tickstride.worldgen.biomes
+default: true
+type: boolean
+values: [true, false]
+file: user_jvm_args.txt
+activation: 重启生效
+side: 服务端
+component: biomes
+description: 复用气候噪声与水平偏移，缩短方块位置的角点计算
+reference: docs/research/modules/worldgen/biomes/README.md
+---
+查询一片区域的群系时，服务器会在相邻位置反复计算气候参数。开启后可以复用部分噪声和水平偏移的计算结果。
+
+<ConfigExample option="worldgen.biomes" />

@@ -1,0 +1,34 @@
+---
+title: 服务端安装
+aliases: [安装指南, 下载, 部署, 更新, mods]
+order: 1
+---
+Tickstride 可单独安装，客户端沿用原来的整合包。
+
+## 安装模组
+
+1. 停止服务器。更新时，先从 `mods/` 移走旧的 Tickstride JAR。
+2. 将对应版本的 Tickstride JAR 放入服务端的 `mods/` 目录。
+3. 启动服务器。在服务端控制台输入以下命令。
+
+<Command value="tickstride version" />
+
+返回 `Tickstride` 和版本号，表示模组已加载。游戏内使用 `/tickstride version` 需要权限等级 2 或更高。
+
+## 开发构建
+
+<BuildSource />
+
+在源码根目录执行以下命令。构建需要 JDK 17、JDK 25 和仓库指定版本的 Bun。
+
+<Command value="./dev gradle packArtifact" />
+
+<ArtifactPath />
+
+## 调整设置
+
+各项优化默认开启。排查兼容问题时，可以单独关闭其中一项。以结构选址为例，在服务端的 `user_jvm_args.txt` 中另起一行，加入以下参数。
+
+<ConfigExample option="worldgen.columns" />
+
+保存后重启服务器。删除这行并重启即可恢复默认设置。

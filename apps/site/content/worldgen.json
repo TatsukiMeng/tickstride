@@ -1,0 +1,82 @@
+{
+  "id": "worldgen",
+  "name": "世界生成",
+  "components": [
+    {
+      "id": "columns",
+      "title": "结构选址",
+      "summary": "复用相邻位置的地形高度和方块列，减少建筑选址时的重复计算。",
+      "queries": [
+        "sparse",
+        "repeated",
+        "adjacent"
+      ],
+      "stage": "minecraft:structure_starts",
+      "illustration": "columns",
+      "stageCaption": "候选建筑与查询位置",
+      "reference": "docs/research/modules/worldgen/noise/structures.md"
+    },
+    {
+      "id": "biomes",
+      "title": "群系采样",
+      "summary": "查询整片群系时，复用相邻位置的气候噪声和水平偏移。",
+      "queries": [
+        "range",
+        "continuous",
+        "scattered"
+      ],
+      "stage": "minecraft:biomes",
+      "illustration": "biomes",
+      "stageCaption": "雪原、山地与河流交界",
+      "reference": "docs/research/modules/worldgen/biomes/README.md"
+    },
+    {
+      "id": "blocks",
+      "title": "方块读写",
+      "summary": "生成阶段反复在区块内定位方块。中心区块直接读取，跨区读取保留原有的寻址规则。",
+      "queries": [
+        "write",
+        "read",
+        "across"
+      ],
+      "illustration": "blocks",
+      "stageCaption": "区块边界与方块列",
+      "reference": "docs/research/modules/worldgen/blocks/README.md"
+    },
+    {
+      "id": "aquifer",
+      "title": "含水层优化",
+      "summary": "服务器先估算地下水能达到的最高位置。填充地形时，能确定是空气的位置就跳过地下水判定。",
+      "experimental": true,
+      "stage": "后台填充执行",
+      "illustration": "aquifer",
+      "stageCaption": "地层示意",
+      "reference": "docs/research/modules/worldgen/aquifer/README.md",
+      "method": "在每个区块取九处预估地表高度，结合海平面与熔岩分界估算水位上界。只有高出上界至少五格且密度不为正的位置，才直接判为空气。地下水判定包含在地形填充中，未单独计时。"
+    },
+    {
+      "id": "surface",
+      "title": "地表规则",
+      "summary": "地表规则决定哪些方块会变成积雪、泥土或砂石。这组实验尝试跳过深层岩石用不到的规则。",
+      "experimental": true,
+      "stage": "minecraft:surface",
+      "illustration": "surface",
+      "stageCaption": "表土与岩层示意",
+      "reference": "docs/research/modules/worldgen/surface/README.md",
+      "method": "两侧都开启地表并行。实验组按高度判断哪些方块可以跳过完整规则，靠近地表的方块仍按原顺序处理。"
+    }
+  ],
+  "stages": {
+    "minecraft:structure_starts": "结构选址",
+    "minecraft:structure_references": "结构引用",
+    "minecraft:biomes": "生物群系",
+    "minecraft:noise": "地形填充",
+    "minecraft:surface": "地表规则",
+    "minecraft:carvers": "洞穴雕刻",
+    "minecraft:features": "结构与植被等装饰",
+    "minecraft:initialize_light": "光照初始化",
+    "minecraft:light": "光照计算",
+    "minecraft:spawn": "生物生成",
+    "minecraft:full": "区块完成"
+  }
+}

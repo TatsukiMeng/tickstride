@@ -28,6 +28,7 @@ export type Manifest = Pick<
   | "component"
   | "artifactType"
   | "implementation"
+  | "failures"
 > & {
   machineId: string;
   cpuId?: string;
@@ -88,6 +89,7 @@ export async function collect(plan: Manifest): Promise<Dataset> {
     comparison,
     artifactType,
     implementation,
+    failures,
   } = plan;
   const recordings = new Map<string, Run>();
   let set: Dataset | undefined;
@@ -184,6 +186,7 @@ export async function collect(plan: Manifest): Promise<Dataset> {
             comparison,
             artifactType,
             implementation,
+            failures,
             ...target,
             input,
             version: 1,

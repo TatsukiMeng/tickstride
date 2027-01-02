@@ -1,0 +1,19 @@
+---
+id: worldgen.columns
+title: 结构选址优化
+order: 1
+aliases: [结构选址, 建筑选址, 高度查询, 相邻列, 村庄]
+key: tickstride.worldgen.columns
+default: true
+type: boolean
+values: [true, false]
+file: user_jvm_args.txt
+activation: 重启生效
+side: 服务端
+component: columns
+description: 标准主世界复用相邻地形列和重复高度查询
+reference: docs/research/modules/worldgen/noise/structures.md#独立服的单列路径
+---
+服务器为村庄等建筑选址时，会反复查询地形高度。开启后可复用同一位置的查询结果。
+
+<ConfigExample option="worldgen.columns" />

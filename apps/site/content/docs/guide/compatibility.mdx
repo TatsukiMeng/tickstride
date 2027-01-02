@@ -1,0 +1,24 @@
+---
+title: 与其他优化模组一起使用
+order: 3
+aliases: [模组兼容, 兼容性, 冲突]
+---
+以下组合使用 Minecraft 1.20.1、Forge 47.4.32 和 Tickstride `b5be468`。保留原有优化模组，分别记录加装前后生成同一批新区块的总耗时。
+
+## C2ME Forge
+
+Tickstride 复用 C2ME Forge 编译后的密度函数来查询单列地形。整块填充仍交给 C2ME Forge。工作线程数见这组实测的「测试环境」。
+
+<BenchResult set="forge-sites-b5be468" row="mf-fc-c2me" />
+
+## Noise Boost
+
+保留原有噪声优化。这组测试加装后的总耗时略有增加。
+
+<BenchResult set="forge-sites-b5be468" row="mf-fc-noise" />
+
+## ChunkOpt
+
+ChunkOpt 需要 Architectury。测试时两侧都安装了这个依赖。
+
+<BenchResult set="forge-sites-b5be468" row="mf-fc-chunkopt" />

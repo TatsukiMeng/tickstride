@@ -17,3 +17,9 @@ out/
 node_modules/
 *.class
 /native/target/
+
+/apps/site/dist/
+/apps/site/.generated/
+/apps/site/.tanstack/
+/apps/site/src/routeTree.gen.ts
+/apps/site/.source/

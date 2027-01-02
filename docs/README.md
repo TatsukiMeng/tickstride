@@ -2,7 +2,7 @@
 
 第一次构建从[贡献指南](../CONTRIBUTING.md)开始。排查具体问题时，直接进入相关页面。
 
-[官网设计](specs/site/0001-project-site.md)涵盖使用指南、配置参考、模组组合、测试环境与实测图表。
+维护官网时从[站点指南](../apps/site/README.md)进入。实测来源见[报告导出](../scenarios/export.md)，页面行为与计算口径见[官网设计](specs/site/0001-project-site.md)。
 
 | 要回答的问题 | 维护位置 | 核对依据 |
 | --- | --- | --- |

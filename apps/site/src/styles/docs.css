@@ -1,0 +1,232 @@
+.doc-layout {
+  display: grid;
+  grid-template-columns: 17% 1fr 24%;
+  gap: clamp(32px, 4vw, 66px);
+  padding-top: 10px;
+  min-height: 66vh;
+}
+.doc-nav {
+  border-right: 1px solid var(--rule);
+  padding-right: clamp(18px, 2vw, 30px);
+}
+.doc-nav h2 {
+  font-size: clamp(19px, 1.48vw, 23px);
+  margin: 5px 0 20px;
+}
+.doc-nav small {
+  display: block;
+  font-size: 16px;
+  margin-bottom: 14px;
+}
+.doc-nav a {
+  color: var(--ink);
+  display: block;
+  padding: 8px 14px;
+  font-weight: 470;
+  font-size: clamp(15px, 1.12vw, 17px);
+  margin-block: 5px;
+}
+.doc-nav .current {
+  color: var(--blue);
+  background: var(--tint);
+  box-shadow: inset 3px 0 var(--blue);
+  font-weight: 620;
+}
+.doc-nav div + div {
+  margin-top: 26px;
+  padding-top: 25px;
+  border-top: 1px solid var(--rule);
+}
+.article {
+  min-width: 0;
+  font-size: clamp(17px, 1.31vw, 21px);
+  line-height: 1.9;
+}
+.article h1 {
+  margin-bottom: 14px;
+}
+.doc-meta {
+  font-size: 0.91em;
+  font-weight: 580;
+  color: var(--blue);
+  margin-bottom: clamp(25px, 2.5vw, 42px);
+}
+.article p {
+  margin: 1.15em 0;
+}
+.article code {
+  font-size: 0.9em;
+  overflow-wrap: anywhere;
+}
+.article p code,
+.article li code {
+  background-color: var(--soft);
+  padding: 0.12em 0.22em;
+}
+.article h2,
+.related h2 {
+  font-size: 1.28em;
+  margin: 2em 0 0.75em;
+}
+.article ol,
+.article ul {
+  padding-left: 1.45em;
+  list-style: decimal;
+}
+.article ul {
+  list-style: disc;
+}
+.article li + li {
+  margin-top: 0.42em;
+}
+.article .snippet {
+  margin: 1em 0 1.55em;
+}
+.snippet {
+  background: #243347;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  color: #f8f7ed;
+  padding: clamp(16px, 1.68vw, 28px);
+  font-size: 1em;
+}
+.snippet .copy {
+  color: inherit;
+  border-left: 1px solid #607289;
+  border-radius: 0;
+  padding-inline: 20px 0;
+  font-size: 0.84em;
+}
+.snippet .copy:hover {
+  background: transparent;
+  color: #a3d9fc;
+}
+.doc-notes {
+  font-size: clamp(15px, 1.07vw, 17px);
+  color: var(--quiet);
+}
+.doc-notes img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 342/251;
+  object-fit: cover;
+}
+.doc-notes figcaption {
+  font-weight: 620;
+  margin: 20px 0 8px;
+  color: var(--ink);
+}
+.doc-notes dl {
+  margin-top: 30px;
+  padding-top: 26px;
+  border-top: 1px solid var(--rule);
+}
+.doc-notes .mono {
+  margin: 9px 0 28px;
+  overflow-wrap: anywhere;
+}
+.doc-notes dd {
+  color: var(--ink);
+  font-weight: 550;
+}
+.doc-notes dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 18px;
+}
+.doc-notes nav {
+  display: grid;
+  gap: 0.8em;
+  border-left: 1px solid var(--rule);
+  padding-left: 28px;
+}
+.doc-notes nav a {
+  font-weight: 430;
+}
+.related {
+  border-top: 1px solid var(--rule);
+  margin-top: 3em;
+}
+.related a {
+  font-size: 0.93em;
+  display: inline-block;
+  margin-right: 2.5em;
+}
+@media (max-width: 1080px) {
+  .doc-layout {
+    grid-template-columns: 180px minmax(0, 1fr);
+  }
+  .doc-notes {
+    grid-column: 2;
+    display: flex;
+    align-items: flex-start;
+    gap: 36px;
+  }
+  .doc-notes figure {
+    width: 40%;
+  }
+  .doc-notes dl {
+    margin-top: 0;
+    padding-top: 0;
+    border: 0;
+  }
+  .doc-notes nav {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .doc-layout {
+    display: flex;
+    flex-direction: column;
+    gap: 26px;
+  }
+  .doc-nav,
+  .doc-nav div,
+  .doc-nav div + div {
+    display: flex;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    gap: 6px;
+  }
+  .doc-nav {
+    overflow: auto;
+  }
+  .doc-nav a {
+    white-space: nowrap;
+    font-size: 14px;
+    padding: 6px 10px;
+  }
+  .doc-nav h2,
+  .doc-nav small {
+    display: none;
+  }
+  .article {
+    font-size: 16px;
+  }
+  .article h2 {
+    margin-top: 1.6em;
+  }
+  .snippet {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .snippet .copy {
+    border: 0;
+    padding: 0;
+  }
+  .doc-notes {
+    display: grid;
+    gap: 20px;
+  }
+  .doc-notes figure {
+    width: 100%;
+    max-width: 342px;
+  }
+  .related {
+    margin-top: 2em;
+  }
+}
