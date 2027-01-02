@@ -37,7 +37,13 @@ export async function copyPack(from: string, to: string) {
   }
 }
 
-export async function setup(dir: string, server: Installation, input: Scenario, probe?: string) {
+export async function setup(
+  dir: string,
+  server: Installation,
+  input: Scenario,
+  probe?: string,
+  snapshot?: string,
+) {
   for (const name of ["libraries", "eula.txt"])
     await symlink(join(server.base, name), join(dir, name));
   if (input.pack) await copyPack(server.base, dir);
@@ -48,6 +54,7 @@ export async function setup(dir: string, server: Installation, input: Scenario, 
   }
   for (const jar of probe ? [probe, ...input.mods] : input.mods)
     await copyFile(jar, join(dir, "mods", basename(jar)), constants.COPYFILE_EXCL);
+  if (snapshot) await cp(snapshot, join(dir, "world"), cloneOptions);
   await Bun.write(
     join(dir, "server.properties"),
     (input.pack ? "allow-flight=true\ndifficulty=hard\n" : "") +
@@ -175,8 +182,7 @@ export async function runWorldgen(
   const start = performance.now();
   const dir = await mkdtemp(join(parent, "worldgen-"));
   console.log(dir);
-  await setup(dir, runtime.installation, input, runtime.probe);
-  if (runtime.snapshot) await cp(runtime.snapshot, join(dir, "world"), cloneOptions);
+  await setup(dir, runtime.installation, input, runtime.probe, runtime.snapshot);
   const args = [...jvm(input), "-Dtickstride.worldgen=true", ...input.flags];
   if (input.reference) args.push("-Dtickstride.reference=" + input.reference);
   await Bun.write(

@@ -3,7 +3,7 @@ import { invoke } from "./recording";
 import { diff } from "./worldgen/diff";
 import { buildProbe, exclusive, interruption, java } from "./worldgen/host";
 import { checkReference, scenario } from "./worldgen/options";
-import { queries, queryInputs } from "./worldgen/queries";
+import { queries, queryInputs, querySnapshot } from "./worldgen/queries";
 import { pair, resume } from "./worldgen/queue";
 import { installation, provenance, runWorldgen } from "./worldgen/run";
 
@@ -28,7 +28,7 @@ async function main(args: string[]) {
       "配对：pair [--plan] [--reuse] [--pairs 总对数] <A 参数> --vs <B 参数>\n查询：status 目录\n恢复：resume 目录 [--pairs 总对数] [--plan]",
     );
     console.log(
-      "组件测试：queries [columns|biomes|blocks] [--disable columns,biomes,blocks] [模组 JAR…]",
+      "组件测试：queries [columns|biomes|blocks] [--reuse 组件报告目录] [--disable columns,biomes,blocks] [模组 JAR…]",
     );
     console.log("离线核对：diff 候选目录 主基准目录 [重复基准目录…]");
     console.log("装饰分析：" + placements);
@@ -36,12 +36,13 @@ async function main(args: string[]) {
   }
   const component = args[0] === "queries" ? queryInputs(args.slice(1)) : undefined;
   const input = component ?? scenario(args);
-  await checkReference(input);
+  const snapshot = component ? await querySnapshot(component) : undefined;
+  if (!component) await checkReference(input);
   await exclusive(async () => {
     const server = await installation(input.pack);
     const probe = await buildProbe(signal);
     const environment = await provenance();
-    const runtime = { installation: server, probe, environment };
+    const runtime = { installation: server, probe, environment, snapshot };
     if (component) return queries(component, runtime, signal);
     const { dir } = await runWorldgen(input, runtime, signal);
     console.log(await Bun.file(join(dir, "report.md")).text());

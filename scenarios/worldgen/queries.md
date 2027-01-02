@@ -9,7 +9,14 @@ jar=targets/1.20.1/forge/build/pack/tickstride.jar
 ./dev benchmark suite worldgen queries columns "$jar"
 ```
 
-将 `columns` 换成 `biomes` 或 `blocks` 可单测群系或方块访问。去掉组件名时一次启动测完三组。纯 Forge 使用新实例，进入第 20 Tick 后用独立输入预热两次、测量三次。输出位于 `.local/reports/worldgen-queries-*/queries.json`。每个进程只取一份中位数。
+将 `columns` 换成 `biomes` 或 `blocks` 可单测群系或方块访问。去掉组件名时一次启动测完三组。进入第 20 Tick 后用独立输入预热两次、测量三次。输出位于 `.local/reports/worldgen-queries-*/queries.json`。每个进程只取一份中位数。
+
+有已保存的组件报告时，把 `RUN` 指向它的目录。两侧用同一出生区的独立副本，省去生成时间，也让 JVM 在相同的加载过程后进入测量。种子、世界类型和整合包与来源保持一致。模组和配置按本次命令加载。
+
+```sh
+./dev benchmark suite worldgen queries --reuse "$RUN" --disable columns,biomes,blocks "$jar"
+./dev benchmark suite worldgen queries --reuse "$RUN" "$jar"
+```
 
 | 组件 | 每次测量的输入 | 计时范围 |
 | --- | --- | --- |

@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { Console } from "../console";
 import { checkPower, exclusive } from "./host";
 import { checkReference, scenario } from "./options";
-import { queryInputs } from "./queries";
+import { queryInputs, querySnapshot } from "./queries";
 import { checkHits, runServer, setup, validateRun } from "./run";
 import { worldgenReport } from "../worldgen-report";
 
@@ -228,4 +228,30 @@ test("组件测试只运行选中的公共路径，保留正式组件开关", ()
   }
   expect(() => queryInputs(["--sites"])).toThrow("queries");
   expect(() => queryInputs(["--reference", "base"])).toThrow("queries");
+  expect(() => queryInputs(["--reuse"])).toThrow("组件报告目录");
 });
+
+test("组件复用同一出生区，独立保存并在构建前拒绝错配", () =>
+  temporary(async (dir) => {
+    const input = queryInputs(["blocks", "--reuse", dir, "--disable", "blocks"]);
+    const meta = join(dir, "environment.json");
+    await Bun.write(meta, JSON.stringify({ args: ["-Dtickstride.worldgen=true"] }));
+    await expect(querySnapshot(input)).rejects.toThrow("组件报告");
+    await Bun.write(
+      meta,
+      JSON.stringify({ args: ["-Dtickstride.queries=all"], scenario: scenario([]) }),
+    );
+    await expect(querySnapshot(input)).rejects.toThrow("缺少出生区");
+    const saved = join(dir, "world", "level.dat");
+    await Bun.write(saved, "source");
+    for (const change of [{ seed: "7" }, { amplified: true }, { pack: "example" }])
+      await expect(querySnapshot({ ...input, ...change })).rejects.toThrow("种子");
+    const world = await querySnapshot(input);
+    const out = join(dir, "copy");
+    await mkdir(out);
+    await setup(out, { base: dir, launch: "@fixture" }, input, undefined, world);
+    const copy = join(out, "world", "level.dat");
+    expect(await Bun.file(copy).text()).toBe("source");
+    await Bun.write(copy, "changed");
+    expect(await Bun.file(saved).text()).toBe("source");
+  }));
