@@ -1,0 +1,266 @@
+import { join, resolve } from "node:path";
+import { isDeepStrictEqual } from "node:util";
+import type { WorldgenResult } from "../worldgen-report";
+import type { Result } from "../ticks";
+import type { Progress } from "../worldgen/pairs";
+import type { Dataset, Environment, Row, Run, Side } from "./model";
+import { snapshot, type LocalMeta, type VMInfo } from "./environment";
+import { areas, readStages, workers } from "./worldgen";
+
+type InputRow = Pick<Row, "id" | "label" | "optimizers" | "notes" | "verification"> & {
+  queue?: string;
+  idle?: string;
+  pairs?: [string | null, string][];
+  order?: string[];
+};
+export type Manifest = Pick<
+  Dataset,
+  | "id"
+  | "module"
+  | "scenario"
+  | "kind"
+  | "date"
+  | "title"
+  | "pack"
+  | "comparison"
+  | "method"
+  | "source"
+  | "component"
+  | "artifactType"
+  | "implementation"
+> & {
+  machineId: string;
+  cpuId?: string;
+  gpuId?: string;
+  hardware?: Partial<Environment>;
+  artifacts: [string | null, string | null];
+  changes?: string[];
+  areaNames?: string[];
+  rows: InputRow[];
+};
+
+export function matches(id: string, a: Record<string, unknown>, b: Record<string, unknown>) {
+  for (const key of new Set([...Object.keys(a), ...Object.keys(b)])) {
+    if (!isDeepStrictEqual(a[key], b[key]))
+      throw Error(`${id} 的 ${key} 不匹配，${JSON.stringify(a[key])} 与 ${JSON.stringify(b[key])}`);
+  }
+}
+async function pairs(row: InputRow) {
+  if (row.queue) {
+    const { progress }: { progress: Progress } = await Bun.file(
+      join(row.queue, "queue.json"),
+    ).json();
+    return progress.complete.map(({ A, B }) => [A.dir, B.dir]);
+  }
+  if (row.idle) {
+    const { rounds } = await Bun.file(join(row.idle, "environment.json")).json();
+    return Array.from({ length: rounds }, (_, i) =>
+      ["baseline", "candidate"].map((key) => join(row.idle!, i + 1 + "-" + key)),
+    );
+  }
+  return row.pairs ?? [];
+}
+async function optional<T>(dir: string, name: string): Promise<T | undefined> {
+  const file = Bun.file(join(dir, name));
+  if (await file.exists()) return file.json();
+}
+
+export async function collect(plan: Manifest): Promise<Dataset> {
+  const {
+    rows,
+    artifacts,
+    machineId,
+    hardware,
+    cpuId,
+    gpuId,
+    areaNames,
+    changes = [],
+    id,
+    module,
+    scenario,
+    kind,
+    title,
+    date,
+    pack,
+    component,
+    method,
+    source,
+    comparison,
+    artifactType,
+    implementation,
+  } = plan;
+  const recordings = new Map<string, Run>();
+  let set: Dataset | undefined;
+  const envId = "host";
+  for (const spec of rows) {
+    const dirs = await pairs(spec);
+    if (!dirs.length) throw Error(spec.id + " 没有已完成的测量");
+    const sides: Side[] = artifacts.map((artifact) => ({
+      artifact: artifact ?? undefined,
+      settings: [],
+      runs: [],
+    }));
+    let mods: Record<string, string> | undefined;
+    let common: Record<string, unknown> | undefined;
+    for (const [index, pair] of dirs.entries()) {
+      for (const [slot, dir] of pair.entries()) {
+        if (!dir) continue;
+        const meta: LocalMeta = await Bun.file(join(spec.idle ?? dir, "environment.json")).json();
+        if (spec.idle) meta.resources = await optional(dir, "resources.json");
+        const vm = await optional<VMInfo>(dir, "runtime.json");
+        const env = snapshot(meta, machineId, vm, { cpuId, gpuId, ...hardware });
+        const side = sides[slot];
+        const run: Run = {
+          environmentId: envId,
+          pair: index + 1,
+          started: meta.resources?.started ?? meta.started,
+          toolRevision: meta.commit?.slice(0, 7),
+          dirty: meta.dirty,
+        };
+        const props = await Bun.file(join(spec.idle ?? dir, "server.properties")).text();
+        const setting = (key: string) =>
+          props.match(new RegExp("^" + key + "=(.*)$", "m"))?.[1]?.trim();
+        const view = setting("view-distance"),
+          simulation = setting("simulation-distance");
+        const input: Dataset["input"] = {
+          view: view ? +view : undefined,
+          simulation: simulation ? +simulation : undefined,
+          measurement: plan.kind,
+          warmup: "",
+        };
+        let installed: Record<string, string>;
+        if (plan.kind === "idle") {
+          const sample: Result = await Bun.file(join(dir, "metrics.json")).json();
+          installed = (await Bun.file(join(dir, "ticks.json")).json()).mods;
+          run.idle = {
+            mspt: sample.mspt.mean,
+            p99: sample.mspt.p99,
+            interval: sample.interval.mean,
+            over50: sample.over50,
+          };
+          input.warmup = (meta as LocalMeta & { warmup: number }).warmup + " Tick";
+          input.measurement = sample.ticks + " Tick";
+        } else if (plan.kind === "queries") {
+          const data = await Bun.file(join(dir, "queries.json")).json();
+          installed = data.mods;
+          input.seed = String(meta.scenario?.seed ?? data.seed);
+          input.world = meta.scenario?.amplified ? "放大" : "默认";
+          input.warmup = "每项预热 2 次，计时 3 次";
+          run.samples = Object.fromEntries(
+            Object.entries(data.samples as NonNullable<Run["samples"]>).map(
+              ([key, { operations, ns }]) => [key, { operations, ns }],
+            ),
+          );
+        } else {
+          const data: WorldgenResult = await Bun.file(join(dir, "worldgen.json")).json();
+          installed = data.mods;
+          input.seed = String(meta.scenario?.seed ?? data.seed);
+          input.world = data.amplified ? "放大" : "默认";
+          input.areas = await areas(dir, data, areaNames);
+          input.side = 6;
+          input.border = 2;
+          input.warmup = "首个区域预热，计时不含预热";
+          input.measurement = data.timing ? "纯计时" : "阶段录制";
+          input.mode = data.mode ?? "forge";
+          run.readyNs = data.readyNs;
+          run.batchNs = data.batchNs;
+          if (installed.c2meforge) run.generationWorkers = await workers(dir);
+          if (!data.timing) recordings.set(join(resolve(dir), "generation.jfr"), run);
+        }
+        const { forge, minecraft, tickstride, tickstride_tests: _, ...others } = installed;
+        const target = { game: minecraft, loader: "forge", loaderVersion: forge };
+        if (!set)
+          set = {
+            id,
+            module,
+            scenario,
+            kind,
+            title,
+            date,
+            pack,
+            component,
+            method,
+            source,
+            comparison,
+            artifactType,
+            implementation,
+            ...target,
+            input,
+            version: 1,
+            rows: [],
+            environments: { [envId]: env },
+          };
+        else {
+          matches(
+            spec.id,
+            { game: set.game, loader: set.loader, loaderVersion: set.loaderVersion, ...set.input },
+            { ...target, ...input },
+          );
+          matches(spec.id, set.environments[envId], env);
+        }
+        if (plan.kind !== "idle" && meta.scenario?.pack !== plan.pack?.id)
+          throw Error(spec.id + " 的整合包与清单不符");
+        if (plan.artifactType === "mod" && !!side.artifact !== !!tickstride)
+          throw Error(spec.id + " 的 Tickstride 加载状态与清单不符");
+        if (mods) matches(spec.id, mods, others);
+        else mods = others;
+        const settings = (meta.args ?? [])
+          .filter((arg) =>
+            /^-Dtickstride\.(?:worldgen\.[a-z]+|aquifer|scheduler|sky|layers|bands|decoration|columns|heights|cells|edges|veins|placement|gradient|reach|lazy|flora|tags|audit|detail|verifyNoise|verifySurface|verifyCarvers)=[\w.-]+$/.test(
+              arg,
+            ),
+          )
+          .sort();
+        const fixed = {
+          settings: settings.filter(
+            (arg) => !changes.includes(arg.slice("-Dtickstride.".length).split("=")[0]),
+          ),
+          samples: operations(run),
+          config: meta.scenario?.config,
+        };
+        if (common) matches(spec.id, common, fixed);
+        else common = fixed;
+        if (side.runs.length) matches(spec.id, { settings: side.settings }, { settings });
+        side.settings = settings;
+        side.runs.push(run);
+      }
+    }
+    const { label, optimizers, notes, verification } = spec;
+    if (sides[0].runs.length && sides[0].runs.length !== sides[1].runs.length)
+      throw Error(spec.id + " 同时包含成对和单侧实测，请分行导出");
+    const order =
+      spec.order ??
+      dirs.map(([a], i) => (!a ? "B" : (spec.queue || spec.idle) && i % 2 ? "BA" : "AB"));
+    set!.rows.push({
+      id: spec.id,
+      label,
+      optimizers,
+      notes,
+      verification,
+      order,
+      mods: mods!,
+      baseline: sides[0].runs.length ? sides[0] : undefined,
+      candidate: sides[1],
+    });
+  }
+  if (!set) throw Error("清单中没有实验");
+  await readStages(recordings);
+  return set;
+}
+const operations = (run: Run) =>
+  run.samples &&
+  Object.fromEntries(Object.entries(run.samples).map(([id, s]) => [id, s.operations]));
+
+if (import.meta.main) {
+  try {
+    if (!Bun.argv[2]) throw Error("用法：./dev benchmark export <本机清单.json>");
+    const manifest: Manifest = await Bun.file(Bun.argv[2]).json();
+    const data = await collect(manifest);
+    const file = join("scenarios", data.module, "results", data.scenario, data.id + ".json");
+    await Bun.write(file, JSON.stringify(data, null, 2) + "\n");
+    console.log("已导出", file, data.rows.length, "组");
+  } catch (e) {
+    console.error((e as Error).message);
+    process.exitCode = 1;
+  }
+}

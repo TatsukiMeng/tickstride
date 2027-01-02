@@ -1,6 +1,9 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")"
+case "${1:-}" in
+    benchmark) if [ "${2:-}" = export ]; then shift 2; exec bun tools/results/export.ts "$@"; fi ;;
+esac
 read -r id < targets/default
 if [ "${1:-}" = --target ]; then
     id=${2:?请指定目标版本和加载器}
@@ -19,7 +22,7 @@ set -a
 set +a
 case "${1:-help}" in
     help|-h|--help)
-        echo '用法：./dev [--target <版本>/<加载器>] {spec <领域> <主题> <标题>|native <操作>|check|build|test|core|format|format:check|lint|sources|server [start|stop|restart|status|logs|exec]|gametest|smoke [--mixin]|pack <实例> <操作>|profile start|stop|report|hotspots|compare|benchmark run|compare|suite {idle|worldgen}|cells <操作>|threads|heap|reload CLASS|gradle TASK...} [Gradle 选项]'
+        echo '用法：./dev [--target <版本>/<加载器>] {benchmark export <本机清单>|spec <领域> <主题> <标题>|native <操作>|check|build|test|core|format|format:check|lint|sources|server [start|stop|restart|status|logs|exec]|gametest|smoke [--mixin]|pack <实例> <操作>|profile start|stop|report|hotspots|compare|benchmark run|compare|suite {idle|worldgen}|cells <操作>|threads|heap|reload CLASS|gradle TASK...} [Gradle 选项]'
         exit 0 ;;
 esac
 if [ "$(uname)" = Darwin ] && [ -z "${JAVA_HOME:-}" ]; then

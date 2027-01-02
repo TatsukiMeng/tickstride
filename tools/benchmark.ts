@@ -1,3 +1,4 @@
+import { hostProperties, limits } from "./results/environment";
 import { copyFile, cp, mkdir, mkdtemp, symlink } from "node:fs/promises";
 import { resolve, join } from "node:path";
 import { parseArgs } from "node:util";
@@ -72,6 +73,7 @@ async function run() {
     reuse: values.reuse,
     jvm,
     ...machine(),
+    hardware: hostProperties(),
     commit: await invoke(["git", "rev-parse", "HEAD"]),
     dirty: !!(await invoke(["git", "status", "--porcelain"])),
     started: new Date().toISOString(),
@@ -99,6 +101,7 @@ async function run() {
       args.push("-Dtickstride.ticks=" + ticks, "-Dtickstride.warmup=" + warmup);
     }
     const server = new Console(dir);
+    if (group) await save(join(name, "resources.json"), limits());
     console.log("启动 " + name);
     try {
       await server.start([...args, "@" + launch, "--nogui"], dir, controller.signal);

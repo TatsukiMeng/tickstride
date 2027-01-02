@@ -1,0 +1,30 @@
+{
+  "id": "apple-m4",
+  "title": "Apple M4",
+  "sources": [
+    {
+      "id": "apple-m4-10",
+      "type": "spec",
+      "source": "Apple 技术规格",
+      "url": "https://support.apple.com/zh-cn/121555",
+      "date": "2024",
+      "accessed": "2027-01-02",
+      "target": "Mac mini (2024)",
+      "usage": "厂商规格引用",
+      "label": "Apple M4 · 10 核版",
+      "cores": [{"name": "性能核", "count": 4}, {"name": "能效核", "count": 6}],
+      "facts": {"标称内存带宽": "120 GB/s"}
+    },
+    {
+      "id": "geekbench-7-m4-10-32",
+      "type": "report",
+      "source": "Geekbench 7.1.2 报告",
+      "url": "https://browser.geekbench.com/v7/cpu/1206673",
+      "date": "2026-12-30",
+      "accessed": "2027-01-02",
+      "target": "Mac mini (2024) · 32 GB",
+      "usage": "仅链接原文",
+      "label": "同款处理器"
+    }
+  ]
+}

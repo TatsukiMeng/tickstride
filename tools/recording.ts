@@ -143,9 +143,10 @@ export function argsFor(args: string[]) {
   });
 }
 export function machine() {
+  const processors = cpus();
   return {
-    cpu: cpus()[0]?.model,
-    cores: cpus().length,
+    cpu: processors[0]?.model,
+    cores: processors.length,
     memory: totalmem(),
     arch: process.arch,
     os: process.platform,

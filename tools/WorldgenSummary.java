@@ -146,6 +146,12 @@ class WorldgenSummary {
             }
             return;
         }
+        if (args[0].equals("--tsv")) {
+            for (int i = 1; i < args.length; i++) summarize(Path.of(args[i]), i - 1);
+        } else summarize(Path.of(args[0]), -1);
+    }
+
+    private static void summarize(Path path, int index) throws Exception {
         Map<String, List<Long>> samples = new TreeMap<>();
         Map<String, List<Interval>> stages = new TreeMap<>();
         Map<String, Placement> kinds = new TreeMap<>(), ids = new TreeMap<>();
@@ -153,7 +159,7 @@ class WorldgenSummary {
         long cells = 0;
         List<Interval> fills = new ArrayList<>();
         List<Interval> waits = new ArrayList<>();
-        try (var recording = new RecordingFile(Path.of(args[0]))) {
+        try (var recording = new RecordingFile(path)) {
             while (recording.hasMoreEvents()) {
                 var event = recording.readEvent();
                 long start = Duration.between(Instant.EPOCH, event.getStartTime()).toNanos();
@@ -196,6 +202,21 @@ class WorldgenSummary {
                     }
                 }
             }
+        }
+        if (index >= 0) {
+            if (!fills.isEmpty()) stages.put("后台填充执行", fills);
+            samples.forEach((label, times) -> {
+                times.sort(null);
+                var intervals = stages.get(label);
+                // 队列只记录持续时间，无法还原时段的指标留空。
+                var span = intervals == null ? null : concurrency(intervals);
+                long sum = times.stream().mapToLong(Long::longValue).sum();
+                System.out.printf(Locale.ROOT, "%d\t%s\t%d\t%d\t%d\t%d\t%d\t%s\t%s%n",
+                        index, label, times.size(), percentile(times, 50), percentile(times, 95),
+                        times.get(times.size() - 1), sum, span == null ? "" : span.covered,
+                        span == null ? "" : span.peak);
+            });
+            return;
         }
         System.out.println("| 阶段 | 样本 | P50 ms | P95 ms | 最大 ms |");
         System.out.println("| --- | ---: | ---: | ---: | ---: |");

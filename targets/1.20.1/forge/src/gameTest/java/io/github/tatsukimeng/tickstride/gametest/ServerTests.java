@@ -8,6 +8,7 @@ import io.github.tatsukimeng.tickstride.gametest.worldgen.queries.ColumnChecks;
 import io.github.tatsukimeng.tickstride.gametest.worldgen.queries.QueryBench;
 import io.github.tatsukimeng.tickstride.gametest.worldgen.scheduler.WorldgenRun;
 import io.github.tatsukimeng.tickstride.gametest.worldgen.surface.OverworldLayers;
+import java.io.IOException;
 import net.minecraft.core.BlockPos;
 import net.minecraft.data.worldgen.SurfaceRuleData;
 import net.minecraft.gametest.framework.GameTest;
@@ -26,7 +27,8 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 public final class ServerTests {
     public static boolean started;
 
-    public ServerTests() {
+    public ServerTests() throws IOException {
+        RuntimeSnapshot.write();
         if (Boolean.getBoolean("tickstride.cellSession"))
             MinecraftForge.EVENT_BUS.addListener(new CellSession()::register);
         if (Boolean.getBoolean("tickstride.worldgen")) MinecraftForge.EVENT_BUS.register(new WorldgenRun());

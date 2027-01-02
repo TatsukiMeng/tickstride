@@ -1,3 +1,4 @@
+import { hostProperties, limits } from "../results/environment";
 import { copyFile, cp, mkdir, mkdtemp, symlink } from "node:fs/promises";
 import { constants, existsSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
@@ -67,6 +68,7 @@ export async function setup(
 export async function provenance() {
   return {
     ...machine(),
+    hardware: hostProperties(),
     target,
     java: await invoke([java, "--version"]),
     commit: await invoke(["git", "rev-parse", "HEAD"]),
@@ -189,6 +191,7 @@ export async function runWorldgen(
     join(dir, "environment.json"),
     JSON.stringify({
       ...runtime.environment,
+      resources: limits(),
       args,
       mods: input.mods,
       scenario: input,

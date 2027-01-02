@@ -1,3 +1,4 @@
+import { change, median } from "../results/stats";
 import { basename } from "node:path";
 import { describeEvidence } from "../worldgen-report";
 import { scenario, type Scenario } from "./options";
@@ -85,12 +86,6 @@ export function describe(groups: Comparison, goal: number, spawn: boolean, alrea
   ].join("\n");
 }
 
-const median = (xs: number[]) => {
-  const sorted = xs.toSorted((a, b) => a - b);
-  const i = Math.floor(xs.length / 2);
-  return (sorted[i] + sorted[sorted.length - 1 - i]) / 2;
-};
-const change = (a: number, b: number) => 100 * (b / a - 1);
 const pct = (n: number) => n.toFixed(2) + "%";
 const pairedSeconds = (pairs: Pair[]) =>
   pairs.reduce((n, pair) => n + pair.A.seconds + pair.B.seconds, 0);

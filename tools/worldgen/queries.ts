@@ -1,3 +1,4 @@
+import { limits } from "../results/environment";
 import { mkdtemp } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { java, reports, requirePower } from "./host";
@@ -50,7 +51,7 @@ export async function queries(
   ];
   await Bun.write(
     join(dir, "environment.json"),
-    JSON.stringify({ ...runtime.environment, args, scenario: input }),
+    JSON.stringify({ ...runtime.environment, resources: limits(), args, scenario: input }),
   );
   await runServer(
     dir,
