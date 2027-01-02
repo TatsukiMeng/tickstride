@@ -99,6 +99,22 @@ replay 和 micro 可追加指定的 cells.bin 路径，默认使用本目标最�
 
 `.local/reports/worldgen-diff-*/` 内，inputs.json 记录输入目录，summary.json 和 report.md 记录各字段覆盖范围与差异数。remaining.tsv 保留待查位置的世界坐标、主基准和候选的状态 ID。variable 为 true 表示基线自身在该位置出现过其他状态。复核案例见[流体更新](scheduler/variation.md)和[整合包容器](features/README.md#落幕曲整合包核对)。
 
+## 检查保存和重进
+
+`RUN` 取单个进程的报告目录，内含 `worldgen.json` 和 `world/`。纯计时也能查。第一条只读保存的区块，第二条比较已有副本。用 `--at` 指定方块坐标，可重复。用 `--structure` 按注册名查看起点与引用。
+
+```sh
+./dev benchmark suite worldgen save "$RUN"
+./dev benchmark suite worldgen save "$RUN" "$COPY" --at 163720,-25,159944 --structure minecraft:mineshaft
+./dev benchmark suite worldgen reopen "$RUN" --plan
+```
+
+保存报告在 `.local/reports/worldgen-save-*/`。`summary.json` 中的 `starts` 是有效起点和部件数，`references` 指向起点区块，`entities` 用方块坐标索引类型、战利品表和种子。指定注册名后，对应起点附原始 NBT。默认每区在起点偏移 (2, 2) 的区块内取 X、Z 各 8，检查 Y = −25、7、39 的方块及属性。
+
+`changes.json` 列出高度图、结构字段、方块、方块实体和战利品差异。结构引用按值比较。`pieceMaxY` 单列仅包围盒最高 Y 改变的拼图部件。1.20.1 的 `PoolElementStructurePiece` 在读档时按模板重建包围盒。
+
+需要实际重进时，先选已加载正式 JAR 且关闭实验优化的报告。去掉 `--plan` 会在本机启动一次独立副本，沿用来源的模组和配置，排除测试探针。命令核对版本、加载四处抽查区块、逐处执行方块检查，停服后比较两份存档。副本目录的 `reopen.json` 指向对照报告，启动或保存失败时查同目录的 `console.log`。只为补文档或分析旧结果时，直接用 `save`。
+
 ## 整合包专项验证
 
 ```sh

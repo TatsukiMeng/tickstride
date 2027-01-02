@@ -54,3 +54,9 @@ tasks.register('diffWorldgen', JavaExec) {
     mainClass = 'io.github.tatsukimeng.tickstride.gametest.worldgen.scheduler.SnapshotDiff'
     doFirst { workingDir providers.gradleProperty('snapshotDir').get() }
 }
+
+tasks.register('inspectWorldgen', JavaExec) {
+    classpath = sourceSets.gameTest.output + sourceSets.gameTest.compileClasspath
+    mainClass = 'io.github.tatsukimeng.tickstride.gametest.worldgen.storage.SavedWorld'
+    doFirst { workingDir providers.gradleProperty('snapshotDir').get() }
+}

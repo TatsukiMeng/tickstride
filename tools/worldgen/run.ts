@@ -22,8 +22,8 @@ export async function installation(pack?: string) {
 type Installation = Awaited<ReturnType<typeof installation>>;
 
 // APFS / 支持写时复制的文件系统可共享只读数据页，每个实例保留独立可写文件。
-const cloneOptions = { recursive: true, mode: constants.COPYFILE_FICLONE };
-export async function copyPack(from: string, to: string) {
+export const cloneOptions = { recursive: true, mode: constants.COPYFILE_FICLONE };
+export async function copyPack(from: string, to: string, omit?: string) {
   for (const part of [
     "mods",
     "config",
@@ -34,7 +34,17 @@ export async function copyPack(from: string, to: string) {
     "local",
   ]) {
     const path = join(from, part);
-    if (existsSync(path)) await cp(path, join(to, part), cloneOptions);
+    if (existsSync(path))
+      await cp(
+        path,
+        join(to, part),
+        part === "mods" && omit
+          ? {
+              ...cloneOptions,
+              filter: (file) => file !== join(path, omit),
+            }
+          : cloneOptions,
+      );
   }
 }
 
@@ -87,8 +97,7 @@ export async function runServer(
   dir: string,
   command: string[],
   signal: AbortSignal,
-  timeout: number,
-  initial = false,
+  work: number | ((server: Console) => Promise<void>),
 ) {
   const server = new Console(dir, fatalGeneration);
   const started = performance.now();
@@ -97,7 +106,8 @@ export async function runServer(
     signal.throwIfAborted();
     await server.start(command, dir, signal);
     ready = performance.now();
-    if (!initial) await server.waitFor(/Tickstride 世界生成采样完成/, 0, timeout, signal);
+    if (typeof work === "function") await work(server);
+    else if (work) await server.waitFor(/Tickstride 世界生成采样完成/, 0, work, signal);
   } catch (error) {
     await server.stopOwned(5000).catch((stop: Error) => console.error(stop.message));
     throw error;
@@ -113,7 +123,7 @@ export async function runServer(
   return { startupMs: ready - started, stopMs: performance.now() - completed };
 }
 
-function jvm(input: Scenario) {
+export function jvm(input: Scenario) {
   return [java, "-Xms1G", input.pack ? "-Xmx9G" : "-Xmx4G"];
 }
 
@@ -138,7 +148,7 @@ export async function prepareSpawn(
   await setup(dir, server, input);
   await requirePower();
   console.log("准备出生区 " + dir);
-  const phases = await runServer(dir, [...jvm(input), server.launch, "--nogui"], signal, 0, true);
+  const phases = await runServer(dir, [...jvm(input), server.launch, "--nogui"], signal, 0);
   const seconds = await recordCost(dir, start, phases);
   console.log("出生区已保存，用时 " + seconds.toFixed(1) + " 秒");
   return join(dir, "world");

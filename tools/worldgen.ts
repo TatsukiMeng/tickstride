@@ -1,5 +1,7 @@
 import { join } from "node:path";
 import { invoke } from "./recording";
+import { reopen } from "./worldgen/reopen";
+import { save } from "./worldgen/save";
 import { diff } from "./worldgen/diff";
 import { buildProbe, exclusive, interruption, java } from "./worldgen/host";
 import { checkReference, scenario } from "./worldgen/options";
@@ -16,6 +18,8 @@ async function main(args: string[]) {
     return;
   }
   const signal = interruption();
+  if (args[0] === "reopen") return reopen(args.slice(1), signal);
+  if (args[0] === "save") return save(args.slice(1), signal);
   if (args[0] === "diff") return diff(args.slice(1), signal);
   if (args[0] === "pair") return pair(args.slice(1), signal);
   if (args[0] === "status" || args[0] === "resume")
@@ -30,6 +34,8 @@ async function main(args: string[]) {
     console.log(
       "组件测试：queries [columns|biomes|blocks] [--reuse 组件报告目录] [--disable columns,biomes,blocks] [模组 JAR…]",
     );
+    console.log("重进副本：reopen 原始报告 [--plan]");
+    console.log("存档检查：save 原始报告 [对照目录] [--at X,Y,Z] [--structure 注册名]");
     console.log("离线核对：diff [--added tickstride] 候选目录 主基准目录 [重复基准目录…]");
     console.log("装饰分析：" + placements);
     return;
