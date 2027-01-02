@@ -2,7 +2,7 @@
 
 第一次构建从[贡献指南](../CONTRIBUTING.md)开始。排查具体问题时，直接进入相关页面。
 
-维护官网时从[站点指南](../apps/site/README.md)进入。实测来源见[报告导出](../scenarios/export.md)，页面行为与计算口径见[官网设计](specs/site/0001-project-site.md)。
+维护官网先读[站点 AGENTS](../apps/site/AGENTS.md)。页面行为和统计约定见[官网设计](specs/site/0001-project-site.md)。
 
 | 要回答的问题 | 维护位置 | 核对依据 |
 | --- | --- | --- |
@@ -22,6 +22,9 @@
 | 什么算一个已确认的行为变化？ | [Lorelum Spec](spec.md) | 具体需求、对应测试和运行结果 |
 | 构建目标和联机实测有什么区别？ | [兼容性](compatibility.md) | [加载声明](../targets/1.20.1/forge/src/main/resources/META-INF/mods.toml)和同一产物的实测记录 |
 | 哪次 Bench 值得跑，何时停止？ | [Bench 选择与停止条件](../scenarios/README.md) | 已有证据、可重复的负载和逐轮收益 |
+| 多组合对照与恢复 | [清单与执行](../scenarios/worldgen/matrix.md) | 启动预算、冻结输入、完整配对和导出清单 |
+| 查看指标与定位热点 | [实测分析](../scenarios/analysis.md) | 工作量、调用栈、阶段时间和行为核对 |
+| 公开实测与更新官网 | [复核与导出](../scenarios/export.md) | 逐轮数据、README、研究记录与下载表 |
 | 如何解释服务端 Tick 事件？ | [Forge 采样研究](research/forge-1.20.1-tick.md) | 指定版本的事件调用点和测量边界 |
 
 ## 更新文档时

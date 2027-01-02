@@ -41,9 +41,16 @@ Tickstride 是 Minecraft 服务端性能优化项目。先确定改动影响谁�
 | CLI、开发工具、热替换 | [dev](dev)、[reload.ts](tools/reload.ts)、[开发指南](docs/development.md) | 从根目录走实际命令，检查成功结果和失败退出码 |
 | 优化实现与交付 | [优化开发流程](docs/optimization.md) | 核对候选命中、行为和整批收益，转入正式模组后用实际产物复测 |
 | 优化选题与优先级 | [优化路线图](docs/roadmap.md) | 对照复现条件、收益上限与行为风险，区分调查顺序和实现范围 |
-| 性能分析与模组对照 | [性能测试](scenarios/README.md)、[模组推荐清单](docs/mod-guide.md) | 按[组件增量](docs/research/modules/README.md#怎样测出一个组件的价值)选择对照组，记录实际生效的组合。[公开实测](scenarios/README.md#公开实测)默认至少三轮，取算术平均值 |
-| 官网、配置参考、公开实测 | [站点分层](apps/site/README.md#前端目录)与[数据导出](scenarios/export.md) | 正式 JAR 纯计时与阶段录制分开。用 `./dev site readme` 同步表格，运行 `./dev site check`，交互改动在静态预览中验证 |
+| 性能分析与模组对照 | [性能测试](scenarios/README.md)、[模组推荐清单](docs/mod-guide.md) | 按[组件增量](docs/research/modules/README.md#怎样测出一个组件的价值)选择对照组，记录实际生效的组合。用[指标说明](scenarios/analysis.md)解释差异 |
+| 官网、配置参考、公开实测 | [官网 AGENTS](apps/site/AGENTS.md)与[数据导出](scenarios/export.md) | 用 `./dev site readme` 同步表格，运行 `SITE_BASE=/tickstride/ ./dev site check`，交互改动在静态预览中验证 |
 | 文档、行为约定 | [文档索引](docs/README.md) | 核对来源、相关链接及受影响的命令示例 |
+
+## 接手 Bench
+
+1. 从[场景索引](scenarios/README.md)找到现成的测量与停止条件。日常开发用纯 Forge，大型整合包用于专项研究、适配和对照。只分析结果、改文档或同步站点时复用已有数据。
+2. 做世界生成测试先看 `./dev benchmark suite worldgen --help`。用 `pair --plan` 或[多组合预览](scenarios/worldgen/matrix.md)确认成本。用 `status --paths` 或 `matrix status --paths` 查每对原始目录。按[指标说明](scenarios/analysis.md)分开读纯计时、阶段诊断和组件查询。
+3. 可复用的采集、编排、解析和统计逻辑按[工具归属](scenarios/README.md#工具与临时文件)入库，补命令示例与测试。原始输入与运行产物留在 `.local/`。公开的指标要能从保留的记录复算。
+4. 公开成绩使用同一正式构建和同条件的独立进程，常规至少三对，按两侧均值计算变化。按[复核与导出](scenarios/export.md)核对输入、行为与各轮数据，再同步官网。
 
 ## 判断依据
 

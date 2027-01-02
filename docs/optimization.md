@@ -41,4 +41,6 @@
 
 - **模块页**保留取舍和[兼容关系](research/modules/README.md#怎样记录兼容性)。写清哪一项保留、替换或放弃，链接证据，指出哪个剩余问题值得继续查。
 - **场景记录**按[公开实测](../scenarios/README.md#公开实测)计算多轮平均值，保存[复现条件和逐轮结果](../scenarios/README.md#记录一次对照)。像[地表与噪声的配对实测](../scenarios/worldgen/bench-results.md)一样，也记下止于初筛的方案和原因。原始录制、日志、世界与第三方 JAR 放在本机。
+- **测量工具**按[职责](../scenarios/README.md#工具与临时文件)保留采集、解析和统计入口。换一个组合或换一台测试机时，应只需更换输入。用[已有报告](../scenarios/analysis.md)验证读数。
+- **公开数据**用[多组合清单](../scenarios/worldgen/matrix.md)分开记录整批与组件，按[复核与导出](../scenarios/export.md)同步研究表、README 和官网。
 - **Spec 和使用说明**分别维护行为约定与操作方法。改了命令或默认值，同步更新所属指南和组件示例。

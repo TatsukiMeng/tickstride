@@ -12,6 +12,9 @@
 | `./dev check` | 执行 TS 检查、Bun 测试、Java 检查与单测、测试模组编译、打包和 JAR 检查，与 CI 共用入口 |
 | `./dev gametest` | 启动独立的纯 Forge GameTestServer，执行游戏内测试并退出 |
 | `./dev smoke --mixin` | 在独立 Forge 实例验证重映射后的测试注入和正式 JAR 版本 |
+| `./dev benchmark suite worldgen --help` | [按场景选命令](../scenarios/worldgen/bench.md)或[预览多组合队列](../scenarios/worldgen/matrix.md) |
+| `./dev benchmark suite worldgen audit` | [读取本机报告](../scenarios/analysis.md)，核对构建、快照与组件返回值 |
+| `./dev benchmark export` | [导出正式实测](../scenarios/export.md)，同步 README 与官网 |
 | `./dev benchmark cells` | [采集插值输入、回放和热替换](../scenarios/worldgen/bench.md#地形插值的局部迭代) |
 | `./dev gradle tasks --all` | 查看底层 Gradle 任务 |
 | `./dev sources` | 同步 ForgeGradle 生成的映射源码包到本地研究目录 |
@@ -87,7 +90,7 @@ javap -p -c targets/1.20.1/forge/build/gametest/run/.mixin.out/class/net/minecra
 
 先按 [Bench 指南](../scenarios/README.md)选择负载。对照空服背景开销时，用 `./dev benchmark suite idle --rounds 1` 初筛。默认基线只装探针，候选加装本次构建的正式 JAR。比较两份指定产物见[空服场景](../scenarios/idle/README.md)。
 
-[世界生成指南](../scenarios/worldgen/bench.md)说明如何复用旧数据和补测。用 `./dev benchmark suite worldgen pair --plan --edges --cells --aquifer air --vs --sky` 预览高空截断的增量对照，确认两侧只差 sky 后去掉 `--plan` 测三对。初筛用 `--pairs 1`。
+[世界生成指南](../scenarios/worldgen/bench.md)说明如何复用旧数据和补测。单项实验用 `pair --plan` 预览，初筛时指定 `--pairs 1`。多组合实测用[清单](../scenarios/worldgen/matrix.md)指定正式构建、探针和上游。参考[实测分析](../scenarios/analysis.md)读取原始报告。
 
 已有诊断目录时用 `./dev benchmark suite worldgen diff "$CANDIDATE" "$BASE" "$REPEAT"` [离线逐格核对](../scenarios/worldgen/bench.md#离线逐格核对)，列出重复基准中未复现的方块坐标。
 

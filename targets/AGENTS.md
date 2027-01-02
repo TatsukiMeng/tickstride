@@ -18,4 +18,6 @@
 
 Forge 1.20.1 的游戏行为改动运行 [GameTest](../docs/development.md#gametest-与-mixin)。修改注入或映射时还要执行 `./dev smoke --mixin`，只在测试源码集放探针和测试结构。
 
+新增世界生成探针时，按[原始指标](../scenarios/analysis.md)选测量边界。把注入放进测试源码集，在 `ProbeSelector` 和 CLI 隔开纯计时与诊断，核对实际事件字段与离线解析。涉及区块保存时用[只读检查和副本重进](../scenarios/worldgen/bench.md#检查保存和重进)。
+
 命令改动分别核对控制台和玩家权限。热替换只能验证被重新执行的方法。启动注册、资源与注入点需要重启。涉及重映射或加载兼容性时，使用构建出的 JAR 在独立实例复现；涉及世界写入时，正常停服并重进检查。各项结果的适用范围见[兼容性](../docs/compatibility.md)。

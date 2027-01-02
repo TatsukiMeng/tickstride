@@ -1,6 +1,6 @@
 # Tickstride 官网
 
-官网包含安装指南、配置参考、性能实测和整合包记录。所有命令在仓库根目录执行。使用 [package.json](../../package.json) 指定的 Bun，以及支持 Fumadocs MDX 的 Node.js（22.x 从 22.15 起，更新分支从 23.5 起）。建站只读取仓库里的公开数据。
+官网包含安装指南、配置参考、性能实测和整合包记录。维护前先读[站点 AGENTS](AGENTS.md)。所有命令在仓库根目录执行。使用 [package.json](../../package.json) 指定的 Bun，以及支持 Fumadocs MDX 的 Node.js（22.x 从 22.15 起，更新分支从 23.5 起）。建站只读取仓库里的公开数据。
 
 ```sh
 bun install --frozen-lockfile
@@ -10,7 +10,7 @@ bun install --frozen-lockfile
 | 命令 | 用途 |
 | --- | --- |
 | `./dev site dev` | 启动 Vite。修改页面、文章、配置或实测后，在浏览器查看结果 |
-| `./dev site readme` | 更新[项目首页](../../README.md)的实测与开关表，以及[定点对照](../../scenarios/worldgen/queries-results.md)的重复数表 |
+| `./dev site readme` | 更新[项目首页](../../README.md)的实测与开关表，以及[定点对照](../../scenarios/worldgen/queries-results.md)和[组件查询](../../scenarios/worldgen/queries.md)的计时、阶段与选区表 |
 | `./dev site check` | 检查引用、README 同步、格式、类型、测试与预渲染结果 |
 | `./dev site build` | 构建静态页面，发布文件位于 `apps/site/dist/client/` |
 | `./dev site preview` | 在本机预览上一次构建的静态文件 |
@@ -41,10 +41,13 @@ SITE_BASE=/tickstride/ ./dev site preview
 [官网](https://tatsukimeng.github.io/tickstride/) 的公开地址和精选记录由 [home.json](content/home.json) 指定。更新数据或页面后，先用 `SITE_BASE=/tickstride/ ./dev site check` 核对项目路径。推送到主分支后，运行 [发布官网](../../.github/workflows/pages.yml)。
 
 ```sh
+git ls-remote origin refs/heads/main
 gh workflow run pages.yml --ref main
+gh run list --workflow pages.yml --branch main --limit 3 --json databaseId,headSha,status,conclusion
+gh run watch "$RUN_ID" --exit-status
 ```
 
-发布任务读取 Pages 的路径前缀，校验并预渲染网站，只上传 `apps/site/dist/client/`。日常推送不触发部署。发布后从 README 点开组合和配置链接，刷新页面，下载逐轮 CSV 并核对读数。
+`RUN_ID` 取本次触发且 `headSha` 与目标提交一致的 `databaseId`。同一批修改只派发一次。发布任务读取 Pages 的路径前缀，校验并预渲染网站，只上传 `apps/site/dist/client/`。日常推送不触发部署。发布后从 README 点开组合和配置链接，刷新页面，下载逐轮 CSV 并核对读数。
 
 ## 写指南和配置
 
@@ -64,10 +67,10 @@ gh workflow run pages.yml --ref main
 
 ## 添加实测
 
-1. 按[测试清单](../../scenarios/export.md)导出正式构建的 JSON。世界生成整批耗时取自纯计时，阶段录制另放在组合的 `recording`。换测试机、整合包版本、资源限制或区域时新增数据集。
+1. 从[现有报告](../../scenarios/analysis.md)或[多组合清单](../../scenarios/worldgen/matrix.md)取数。按[离线复核与导出](../../scenarios/export.md)生成正式构建的 JSON。世界生成整批耗时取自纯计时，阶段录制另放在组合的 `recording`。换测试机、整合包版本、资源限制或区域时新增数据集。
 2. 在 [worldgen.json](content/worldgen.json) 关联组件、阶段与局部测试。新查询在[查询目录](../../scenarios/worldgen/queries.json)记录稳定 ID、每次操作和输入数量。相同任务的新组合直接补数据。
-3. [home.json](content/home.json) 决定首页和 README 精选。`queries` 指向组件实测。发布整批结果时写明选区依据和工作量。按原包查询次数解释区域差异，保留全部有效组合和各轮结果。
-4. 更新精选、配置、定点或查询数表时运行 `./dev site readme`。再用 `./dev site check` 核对链接、计算和下载文件。
+3. [home.json](content/home.json) 的 `featured` 选择首页与 README 的组合，`queries` 指向组件实测，`regions` 从精选中选出用于分区、选址和放置表的数据集与行。发布整批结果时写明选区依据和工作量。按原包查询次数解释区域差异，保留全部有效组合和各轮结果。
+4. 更新精选、配置、定点或查询数表时运行 `./dev site readme`。再用 `SITE_BASE=/tickstride/ ./dev site check` 核对链接、计算和下载文件。
 
 [数据目录生成器](../../tools/results/catalog.ts)按数据集生成摘要，每行生成独立明细和 CSV。整合包清单按包版本复用。测试机快照与[硬件参考](../../scenarios/hardware/)分开保存。页面在用户打开相应内容时读取明细、硬件资料和分布图。站点输出和文件路由表由构建生成，提交源文件即可。
 
