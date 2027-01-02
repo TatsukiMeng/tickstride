@@ -57,6 +57,18 @@ test("只提交完整配对，失败从断点重做该对，完成后恢复零�
   expect(summary(state.complete)).toContain("各对收益方向不一致");
 });
 
+test("按未舍入的两组中位数算用时变化，保留逐对波动", () => {
+  const run = (full: number, ready = 1) => ({ dir: "run", ready, full, seconds: 20 });
+  const report = summary([
+    { A: run(6.185036666), B: run(5.190644292, 1.0004) },
+    { A: run(6.437599541), B: run(5.188360667, 1.0004) },
+    { A: run(6.489308167), B: run(5.337968209) },
+  ]);
+  expect(report).toContain("就绪中位耗时变化 0.04%");
+  expect(report).toContain("FULL 中位耗时变化 -19.37%");
+  expect(report).toContain("逐对变化 -19.41% 至 -16.08%");
+});
+
 test("配对报告同时保留两侧的有效设置和实际命中", () => {
   const { groups } = comparison(["--mode", "surface", "--vs", "--mode", "surface", "--sky"]);
   const A = { dir: "a", ready: 1, full: 2, seconds: 3, evidence: { surface: "hit" } } as const;

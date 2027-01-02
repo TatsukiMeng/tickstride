@@ -127,13 +127,19 @@ export function summary(pairs: Pair[], groups?: Comparison, elapsedSeconds?: num
     const diffs = pairs.map(({ A, B }) => change(A[k], B[k]));
     const range = (g: Group) => {
       const xs = pairs.map((pair) => pair[g][k]);
-      return `${median(xs).toFixed(3)} s（${Math.min(...xs).toFixed(3)}–${Math.max(...xs).toFixed(3)}）`;
+      const mid = median(xs);
+      return {
+        mid,
+        text: `${mid.toFixed(3)} s（${Math.min(...xs).toFixed(3)}–${Math.max(...xs).toFixed(3)}）`,
+      };
     };
+    const a = range("A"),
+      b = range("B");
     const low = Math.min(...diffs),
       high = Math.max(...diffs);
     lines.push(
       "",
-      `${k === "ready" ? "就绪" : "FULL"}中位数与范围，A ${range("A")}，B ${range("B")}。逐对变化 ${pct(low)} 至 ${pct(high)}。${low < 0 && high > 0 ? "各对收益方向不一致。" : ""}`,
+      `${k === "ready" ? "就绪" : "FULL "}中位耗时变化 ${pct(change(a.mid, b.mid))}，A ${a.text}，B ${b.text}。逐对变化 ${pct(low)} 至 ${pct(high)}。${low < 0 && high > 0 ? "各对收益方向不一致。" : ""}`,
     );
   }
   if (pairs.length < 3) lines.push("", "初筛结果。正式对照至少三对。");
