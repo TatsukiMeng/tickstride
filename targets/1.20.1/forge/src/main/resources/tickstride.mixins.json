@@ -1,0 +1,18 @@
+{
+  "required": true,
+  "minVersion": "0.8.5",
+  "package": "io.github.tatsukimeng.tickstride.forge.mixin.worldgen",
+  "plugin": "io.github.tatsukimeng.tickstride.forge.WorldgenMixins",
+  "compatibilityLevel": "JAVA_17",
+  "refmap": "tickstride.refmap.json",
+  "server": [
+    "columns.RandomStateMixin",
+    "columns.NoiseColumnAccess",
+    "columns.ColumnInvoker",
+    "columns.GeneratorMixin",
+    "columns.ColumnChunkMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

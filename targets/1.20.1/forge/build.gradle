@@ -19,7 +19,8 @@ minecraft {
     runs {
         register('server') {
             workingDir = layout.projectDirectory.dir(targetConfig.RUN_DIR)
-            args '--nogui', '--pidFile', 'tickstride.pid'
+            systemProperty 'mixin.env.disableRefMap', 'true'
+            args '--mixin.config', 'tickstride.mixins.json', '--nogui', '--pidFile', 'tickstride.pid'
         }
     }
 }
@@ -37,7 +38,37 @@ dependencies {
     implementation minecraft.dependency(forgeModule)
     mappedSourceArchive "$forgeModule:sources@jar"
 }
+// Mixin 0.8.5 的注解处理器读取文本映射，ForgeGradle 提供压缩的 TSRG。
+def mappings = minecraft.dependency.toSrgFile
+def tsrg = layout.buildDirectory.file('mixin/mappings.tsrg')
+tasks.register('mixinMappings') {
+    inputs.file(mappings)
+    outputs.file(tsrg)
+    doLast {
+        resources.gzip(files(mappings).singleFile).read().withCloseable { stream ->
+            tsrg.get().asFile.withOutputStream { it << stream }
+        }
+    }
+}
+
+// 两个编译任务共用映射，各自产出本源码集的 refmap。
+ext.configureRefmap = { source, String name ->
+    def refmap = layout.buildDirectory.file("mixin/${name}.refmap.json")
+    tasks.named(source.compileJavaTaskName, JavaCompile) {
+        dependsOn 'mixinMappings'
+        inputs.file(tsrg)
+        outputs.file(refmap)
+        options.annotationProcessorPath = sourceSets.main.compileClasspath
+        options.compilerArgs += ['-processor', 'org.spongepowered.tools.obfuscation.MixinObfuscationProcessorInjection,org.spongepowered.tools.obfuscation.MixinObfuscationProcessorTargets',
+            '-AmappingTypes=tsrg', "-AreobfTsrgFile=${tsrg.get().asFile}", "-AoutRefMapFile=${refmap.get().asFile}"]
+    }
+    return refmap
+}
+def mainRefmap = configureRefmap(sourceSets.main, 'tickstride')
+
 tasks.named('jar') {
+    from mainRefmap
+    manifest.attributes('MixinConfigs': 'tickstride.mixins.json')
     from project(':core').sourceSets.main.output
     from('../../../LICENSE') { into 'META-INF' }
     archiveClassifier = 'unobfuscated'
@@ -76,7 +107,10 @@ tasks.register('verifyArtifact') {
     doLast {
         new java.util.jar.JarFile(artifact.get().asFile).withCloseable { jar ->
             def base = 'io/github/tatsukimeng/tickstride'
-            ['META-INF/mods.toml', "$base/forge/Tickstride.class", "$base/metrics/Percentiles.class"].each {
+            if (jar.manifest.mainAttributes.getValue('MixinConfigs') != 'tickstride.mixins.json') {
+                throw new GradleException('正式 JAR 没有注册世界生成 Mixin')
+            }
+            ['META-INF/mods.toml', 'tickstride.mixins.json', 'tickstride.refmap.json', "$base/forge/Tickstride.class", "$base/metrics/Percentiles.class"].each {
                 if (!jar.getEntry(it)) throw new GradleException("JAR 缺少条目：$it")
             }
             if (jar.getEntry("$base/gametest/") || jar.getEntry("$base/bridge/BatchCounter.class")

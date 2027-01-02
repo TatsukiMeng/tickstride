@@ -6,33 +6,10 @@ sourceSets {
     }
 }
 
-// Mixin 0.8.5 的注解处理器读取文本映射，ForgeGradle 提供压缩的 TSRG。
-def mappings = minecraft.dependency.toSrgFile
-def tsrg = layout.buildDirectory.file('gametest/mappings.tsrg')
-tasks.register('testMappings') {
-    inputs.file(mappings)
-    outputs.file(tsrg)
-    doLast {
-        resources.gzip(files(mappings).singleFile).read().withCloseable { stream ->
-            tsrg.get().asFile.withOutputStream { it << stream }
-        }
-    }
-}
-
-def refmap = layout.buildDirectory.file('gametest/tickstride.tests.refmap.json')
-tasks.named('compileGameTestJava', JavaCompile) {
-    dependsOn 'testMappings'
-    inputs.file(tsrg)
-    outputs.file(refmap)
-    // 复用目标 Forge 提供的 Mixin 和 ASM。
-    options.annotationProcessorPath = sourceSets.main.compileClasspath
-    options.compilerArgs += ['-processor', 'org.spongepowered.tools.obfuscation.MixinObfuscationProcessorInjection,org.spongepowered.tools.obfuscation.MixinObfuscationProcessorTargets',
-        '-AmappingTypes=tsrg', "-AreobfTsrgFile=${tsrg.get().asFile}", "-AoutRefMapFile=${refmap.get().asFile}"]
-}
-
+def gameTestRefmap = configureRefmap(sourceSets.gameTest, 'tickstride.tests')
 def tests = tasks.register('gameTestJar', Jar) {
     from sourceSets.gameTest.output
-    from refmap
+    from gameTestRefmap
     manifest.attributes('MixinConfigs': 'tickstride.tests.mixins.json')
     archiveFileName = 'tickstride-tests.jar'
     destinationDirectory = layout.buildDirectory.dir('gametest/run/mods')
@@ -50,7 +27,7 @@ minecraft.runs.register('gameTestServer') {
     if (providers.gradleProperty('exportMixins').isPresent()) {
         systemProperty 'mixin.debug.export', 'true'
     }
-    // 开发服直接使用官方方法名，独立冒烟实例使用 JAR 内的 SRG 映射。
+    args '--mixin.config', 'tickstride.mixins.json'
     systemProperty 'mixin.env.disableRefMap', 'true'
 }
 tasks.register('stageStructures', Sync) {

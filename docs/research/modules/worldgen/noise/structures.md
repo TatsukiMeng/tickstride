@@ -37,3 +37,13 @@ Forge 1.20.1 的 STRUCTURE_STARTS 在 worldgen 邮箱内同步完成。候选在
 《落幕曲》1.6.8 的[固定区域](../../../../../scenarios/worldgen/queries.md)测到 1,136 次整列读取只涉及 193 个水平单元。CPU 采样中，选址的 1,563 个单列样本有 1,016 个在切片、360 个在含水层，其中 294 个在预估地表。按[worldgen/0009](../../../../specs/worldgen/0009-terrain-queries.md)分别测重复高度、角点和预估地表。
 
 [C2ME Forge 的实现](https://github.com/SebastianDanielFrenz/c2me-forge/tree/5f825080b71fa7aee90bb694e0e8e36ffb8f5333/c2me-opts-worldgen-vanilla/src/main/java/com/ishland/c2me/opts/worldgen/vanilla/mixin)在 height_cache 按线程、生成器和判定缓存高度，在 preliminary_surface 共享预估地表。对照保留它的调度和密度实现，检查剩余整列机会。Noise Boost 在含水层内缓存候选点，仍会调用预估地表。
+
+## 独立服的单列路径
+
+`GeneratorMixin` 在 getBaseHeight 与 getBaseColumn 内复用标准主世界的结果。每份 RandomState 在 4×8×4、Y 范围为 [−64, 320) 且密度函数属于原版时建立 ColumnCache。生成设置必须是同一对象，裁剪查询及生成器子类保留原计算。完整坐标和判定函数共同决定高度键。方块列保存私有副本，命中时再给调用者独立数组。
+
+`ColumnSampler` 复用同坐标的八个插值器角点列。匹配最终密度表达式时，每个单元只计算目标列的八点。高度判定从顶部向下，先计算 Y=32 到 320 的 37 层角点。进入 Y=31 前以原始上下文补全两侧切片。预估地表仍按完整世界高度求值。整列直接使用全部 49 层。
+
+每份缓存最多有 1,024 个高度、256 个方块列、512 个角点列和 8,192 个预估地表。角点数组最多约 1.53 MiB。另存 16 个整列用的 NoiseChunk，按单元在区块内的位置选槽。相同单元复用密度图与含水层，取走槽位后独占计算对象，停止插值后才归还。并发请求取不到时自行计算，不等另一个线程。
+
+[逐步测量](../../../../../scenarios/worldgen/queries.md#单列优化的逐步取舍)区分稀疏高度和密集读取。开发服 GameTest 对照原始生成器子类，覆盖分段补齐、可写列隔离、不同种子、裁剪范围、槽位冲突及四路并发。

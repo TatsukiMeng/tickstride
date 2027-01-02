@@ -4,6 +4,14 @@ Tickstride 是一个 Minecraft 服务端性能优化项目，面向多个 Minecr
 
 换整合包时，从[性能模组推荐与组合](docs/mod-guide.md)选择服务端和客户端配置。开发优化时，按[优化开发流程](docs/optimization.md)接手已有研究，从[模块索引](docs/research/modules/README.md)查目标版本的调用链。
 
+## 独立服务端优化
+
+Minecraft 1.20.1 Forge 的正式 JAR 放入服务端 `mods/`，重启生效。下面各项默认开启。单独关闭时把对应 JVM 参数放在启动参数文件里，移除参数并重启即可恢复。
+
+| 组件 | 作用 | 关闭参数 |
+| --- | --- | --- |
+| [结构选址](docs/research/modules/worldgen/noise/structures.md#独立服的单列路径) | 标准主世界复用相邻地形列和重复高度查询 | `-Dtickstride.worldgen.columns=false` |
+
 ## 在服务器上识别模组
 
 在服务端控制台输入 `tickstride version`，或由权限等级至少为 2 的玩家执行 `/tickstride version`。命令返回 `Tickstride <构建版本>`，只读取模组信息。版本查询和统计工具本身不会改变区块生成或线程调度。

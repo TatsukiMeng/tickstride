@@ -50,7 +50,7 @@ Tickstride 在构建时选择 Minecraft 版本和 Loader。每个目标产出一
 
 Mixin 的注解处理器和 ASM 取自目标的 Forge 编译依赖。处理器读取与目标重映射相同的 TSRG 映射，生成 refmap，将注解中的方法名映射到独立服务器使用的符号。重映射测试 JAR 时还要处理普通字节码引用。两条路径分别用[游戏内测试和独立冒烟](development.md#gametest-与-mixin)验证。
 
-[启动探针](../targets/1.20.1/forge/src/gameTest/java/io/github/tatsukimeng/tickstride/gametest/mixin/ServerStartupMixin.java)仅验证注入链路。正式功能需要注入时，配置和 refmap 由目标主源码集独立声明，按领域组织注入，另用游戏行为验证效果。
+[启动探针](../targets/1.20.1/forge/src/gameTest/java/io/github/tatsukimeng/tickstride/gametest/mixin/ServerStartupMixin.java)仅验证注入链路。[正式配置](../targets/1.20.1/forge/src/main/resources/tickstride.mixins.json)只在独立服加载，WorldgenMixins 在变换前按组件开关筛选。正式 JAR 与测试 JAR 共享编译映射，各自打包独立 refmap。
 
 ### 自动化性能实验
 

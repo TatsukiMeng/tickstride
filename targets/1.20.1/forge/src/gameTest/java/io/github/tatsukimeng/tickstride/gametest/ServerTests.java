@@ -2,6 +2,7 @@ package io.github.tatsukimeng.tickstride.gametest;
 
 import io.github.tatsukimeng.tickstride.bridge.BatchCounter;
 import io.github.tatsukimeng.tickstride.gametest.worldgen.noise.CellSession;
+import io.github.tatsukimeng.tickstride.gametest.worldgen.queries.ColumnChecks;
 import io.github.tatsukimeng.tickstride.gametest.worldgen.queries.QueryBench;
 import io.github.tatsukimeng.tickstride.gametest.worldgen.scheduler.WorldgenRun;
 import io.github.tatsukimeng.tickstride.gametest.worldgen.surface.OverworldLayers;
@@ -38,6 +39,11 @@ public final class ServerTests {
     public static void serverStarted(GameTestHelper helper) {
         helper.assertTrue(started, "未触发服务端启动注入");
         helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void terrainColumns(GameTestHelper helper) {
+        ColumnChecks.check(helper);
     }
 
     @GameTest(template = "empty")
