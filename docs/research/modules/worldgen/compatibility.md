@@ -15,12 +15,13 @@ Forge 1.20.1 的组件对照计划。版本与注入点见[服务端调查](../.
 
 [Forge 47.4.32 组件对照](../../../../scenarios/worldgen/queries.md#与上游组合)按第三方模组分别开关 Tickstride 三项优化。
 
-[正式包定点实测](../../../../scenarios/worldgen/queries-results.md)覆盖纯 Forge 47.4.32 和《落幕曲》1.6.8 的 Forge 47.4.0 独立服。原包保留 ModernFix、Noise Boost、Citadel 和 Alex’s Caves。两组均通过生成、保存和重进核对。
+[正式包定点实测](../../../../scenarios/worldgen/queries-results.md)覆盖纯 Forge、[五组优化模组](../../../../scenarios/worldgen/queries-results.md#五组优化模组的增量)和《落幕曲》1.6.8。七组均通过生成与保存核对，纯 Forge 和《落幕曲》另做了存档重进。下表的整批时间来自 ModernFix 5.29.2、FerriteCore 6.0.1 与各行模组的组合，比较加入 Tickstride 前后 400 个区块达到 FULL 的总耗时。
 
 | 组合 | 谁处理什么 | 使用建议 |
 | --- | --- | --- |
-| Noise Boost 1.2.2 | 保留 FastBiomeGen、PerlinNoise 和上游整块填充。Tickstride 复用采样器中的数值、结构选址结果和角点 | 保留上游。实测密集选址与群系范围查询仍有增量 |
-| C2ME Forge 0.2.0-forge.9.9.6 | CellProof 保留整块填充入口。Tickstride 在单列读取时向它提供只求八个点的密度函数，计算沿用上游编译产物 | 保留默认密度编译和 CellProof。收益集中在相邻列和重复高度。稀疏高度短测波动大 |
+| Noise Boost 1.2.2 | 保留 FastBiomeGen、PerlinNoise 和上游整块填充。Tickstride 复用采样器中的数值、结构选址结果和角点 | 密集选址与群系范围查询有收益。整批从 6.662 秒变为 6.765 秒，普通地形未见提速 |
+| C2ME Forge 0.2.0-forge.9.9.6 | CellProof 保留整块填充入口。Tickstride 在单列读取时向它提供只求八个点的密度函数，计算沿用上游编译产物 | 保留默认密度编译和 CellProof。四批均缩短，合计从 6.955 秒降至 4.499 秒 |
+| ChunkOpt 1.2 + Architectury 9.2.14 | ChunkOpt 负责调度，Tickstride 保留三项查询优化 | 从 5.006 秒到 4.938 秒，前两批更快，后两批更慢 |
 
 C2ME Forge 源码 `5f82508` 中的 height_cache、preliminary_surface 和 block_access 没有进入本次测试的发布包。下文的 C2MEF 是另一套移植。
 

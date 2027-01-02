@@ -13,6 +13,8 @@
 
 Forge 1.20.1 探索新区域时，建议保留 ModernFix 的地表补丁。[独立服实测](../scenarios/worldgen/surface/README.md)中，固定地表并行调度，保持其他补丁不变，开启 5.29.2 的 `optimize_surface_rules`，144 个目标区块可 Tick 的耗时降低 18.8%。
 
+想加快新区块生成，可在独立副本优先试 **ModernFix + FerriteCore + C2ME Forge + Tickstride**。[五组定点对照](../scenarios/worldgen/queries-results.md#五组优化模组的增量)中，这组的 144 个目标区块可 Tick 用时 4.254 秒，含外围 400 个区块全部达到 FULL 用时 4.499 秒。C2ME Forge 使用 `0.2.0-forge.9.9.6`。已有 ChunkOpt 或 Noise Boost 的包先保留原配置，这两组加入 Tickstride 后整批时间变化都在 2% 以内。
+
 原包带 Noise Boost 1.2.2 时可以保留。它在 [Forge 1.20.1 的独立服对照](../scenarios/worldgen/aquifer/README.md)中与 ModernFix 5.29.2、Tickstride 测试版的地表并行和含水层短路共同生效。已启用含水层短路时，加上 Noise Boost 后后台填充 P50 从 13.004 ms 降至 11.606 ms。
 
 ## 版本与安装顺序
