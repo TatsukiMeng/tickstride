@@ -42,7 +42,7 @@ import org.slf4j.LoggerFactory;
 
 public final class WorldgenRun {
     private static final int SIDE = 6;
-    private static final int BATCHES = 5;
+    static final int BATCHES = 5;
 
     private enum Phase {
         IDLE,
@@ -186,7 +186,7 @@ public final class WorldgenRun {
         return dx >= 80 && dx < 80 * BATCHES && dx % 80 < SIDE && pos.z >= 10000 && pos.z < 10000 + SIDE;
     }
 
-    private static List<ChunkPos> targets(int batch) {
+    static List<ChunkPos> targets(int batch) {
         List<ChunkPos> result = new ArrayList<>();
         for (int x = 0; x < SIDE; x++) {
             for (int z = 0; z < SIDE; z++) result.add(new ChunkPos(10000 + 80 * batch + x, 10000 + z));

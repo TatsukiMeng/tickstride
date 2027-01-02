@@ -70,3 +70,10 @@ tasks.withType(JavaExec).configureEach {
 tasks.named('check') {
     dependsOn tests
 }
+
+// 只用目标的 NBT 读取器和实验坐标，离线对照已有快照。
+tasks.register('diffWorldgen', JavaExec) {
+    classpath = sourceSets.gameTest.output + sourceSets.gameTest.compileClasspath
+    mainClass = 'io.github.tatsukimeng.tickstride.gametest.worldgen.scheduler.SnapshotDiff'
+    doFirst { workingDir providers.gradleProperty('snapshotDir').get() }
+}

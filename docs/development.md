@@ -89,6 +89,8 @@ javap -p -c targets/1.20.1/forge/build/gametest/run/.mixin.out/class/net/minecra
 
 [Bench 分层指南](../scenarios/worldgen/bench.md)说明预览、初筛和补测。用 `./dev benchmark suite worldgen pair --plan --vs --sky` 查看两侧开关与启动总数，去掉 `--plan` 执行一对。
 
+已有诊断目录时用 `./dev benchmark suite worldgen diff "$CANDIDATE" "$BASE" "$REPEAT"` [离线逐格核对](../scenarios/worldgen/bench.md#离线逐格核对)，列出重复基准中未复现的方块坐标。
+
 运行 `./dev benchmark suite worldgen --timing` 只取目标就绪和外围 FULL。运行 `./dev benchmark suite worldgen` 测量生成任务排队、执行与区块就绪时间。地表并发与规则、雕刻调度（`split`、`pipeline`）、第三方 JAR 和阶段快照（`--verify-carvers`）见[调度实验](../scenarios/worldgen/scheduler/README.md)。用 `--aquifer check` 逐点核对原判定，`--aquifer air` 测[高空短路](../scenarios/worldgen/aquifer/README.md)。加 `--amplified` 在放大世界验证高山地形。用 `--detail` 区分[结构与特征放置](../scenarios/worldgen/features/README.md)，用 `--verify-noise` 核对[原始填充结果](../scenarios/worldgen/noise/README.md)。
 
 要分析运行中的 JVM，使用 JFR。先用 `./dev server start` 启动后台开发服，等工作负载稳定后再采样。下面两条 run 命令各输出一个目录，比较时把占位符换成实际目录。

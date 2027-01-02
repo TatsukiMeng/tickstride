@@ -55,6 +55,19 @@ replay 和 micro 可追加指定的 cells.bin 路径，默认使用本目标最�
 
 对照 environment.json 的启动配置与 worldgen.json 的 evidence。报告只把四批中实际经过的分支标为命中。比如打开 cells 但密度函数不匹配，计时轮会保留原始结果并停止队列。标签、梯度和空气短路在纯计时中显示未采集，分别用 `--tags --audit`、`--gradient --audit` 和 `--aquifer check` 核对。标签、梯度、矿脉和放置的逐次核对量包含出生区与预热。各路径的[命中条件](../../docs/specs/profiling/0004-worldgen-bench.md#怎么确认候选实际执行)按组件列出。
 
+## 离线逐格核对
+
+已有诊断快照时，用 [diff](../../docs/specs/worldgen/0008-snapshot-diff.md) 比较相同种子、世界类型、模组版本和方块状态表的实验。Forge 1.20.1 使用原版主世界高度范围 Y = −64 至 319。命令通过 Gradle 在本机读取 NBT，无需开服。
+
+```sh
+./dev benchmark suite worldgen diff "$CANDIDATE" "$BASE"
+./dev benchmark suite worldgen diff "$CANDIDATE" "$BASE" "$REPEAT1" "$REPEAT2"
+```
+
+第一个目录是候选，第二个是主基准。先看双方共同采集的阶段中，差异最早出现在哪里。再看最终方块。追加的目录是同一基准多次独立生成的结果。只有同一坐标出现过与候选相同的完整状态，才算复现。
+
+`.local/reports/worldgen-diff-*/` 内，inputs.json 记录输入目录，summary.json 和 report.md 记录各字段覆盖范围与差异数。remaining.tsv 保留待查位置的世界坐标、主基准和候选的状态 ID。variable 为 true 表示基线自身在该位置出现过其他状态。复核案例见[流体更新](scheduler/variation.md)和[整合包容器](features/README.md#落幕曲整合包核对)。
+
 ## 整合包专项验证
 
 ```sh

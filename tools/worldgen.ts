@@ -1,4 +1,5 @@
 import { join } from "node:path";
+import { diff } from "./worldgen/diff";
 import { buildProbe, exclusive, interruption } from "./worldgen/host";
 import { checkReference, scenario } from "./worldgen/options";
 import { pair, resume } from "./worldgen/queue";
@@ -6,6 +7,7 @@ import { installation, provenance, runWorldgen } from "./worldgen/run";
 
 async function main(args: string[]) {
   const signal = interruption();
+  if (args[0] === "diff") return diff(args.slice(1), signal);
   if (args[0] === "pair") return pair(args.slice(1), signal);
   if (args[0] === "status" || args[0] === "resume")
     return resume(args.slice(1), signal, args[0] === "status");
@@ -16,6 +18,7 @@ async function main(args: string[]) {
     console.log(
       "配对：pair [--plan] [--reuse] [--pairs 总对数] <A 参数> --vs <B 参数>\n查询：status 目录\n恢复：resume 目录 [--pairs 总对数] [--plan]",
     );
+    console.log("离线核对：diff 候选目录 主基准目录 [重复基准目录…]");
     return;
   }
   const input = scenario(args);
