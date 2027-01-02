@@ -161,7 +161,7 @@ export async function collect(plan: Manifest): Promise<Dataset> {
           input.border = 2;
           input.warmup = "首个区域预热，计时不含预热";
           input.measurement = data.timing ? "纯计时" : "阶段录制";
-          input.mode = data.mode ?? "forge";
+          if (!changes.includes("scheduler")) input.mode = data.mode ?? "forge";
           run.readyNs = data.readyNs;
           run.batchNs = data.batchNs;
           if (installed.c2meforge) run.generationWorkers = await workers(dir);
