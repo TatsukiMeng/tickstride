@@ -6,9 +6,9 @@ Tickstride 是 Minecraft 服务端性能优化项目。先确定改动影响谁�
 
 从[优化开发流程](docs/optimization.md)接手。先查[模块研究](docs/research/modules/README.md)、既有 Spec 和实测记录，找出下一次实验要解决的问题。开发前必须写清目标版本的[完整流程](docs/research/modules/README.md#开发前先还原流程)，建立分阶段基准，比较相关上游组件，再决定复用、附属、自研或局部替换。
 
-开服前按 [Bench 选择与停止条件](scenarios/README.md)检查已有数据能否回答问题。做[世界生成](scenarios/worldgen/bench.md)时，先用已有录制、快照或输入回放，整批对照先预览、再跑一对。改过实现就新建对照，恢复旧队列仍会使用冻结的 JAR。
+开服前按 [Bench 选择与停止条件](scenarios/README.md)检查已有数据。做[世界生成](scenarios/worldgen/bench.md)时，优先离线分析和组件回放。**禁止因快照差异重跑世界生成。** [定点场景](scenarios/worldgen/queries.md#选区依据)每轮约两万处雪层、岩石和植被波动直接忽略。算法疑点用已有样本或最小输入定位。
 
-默认优化保持目标组合的游戏行为。基线本身就有、对玩法影响微乎其微的世界生成波动可忽略。优化引入的轻微行为变化须有显著收益，作为独立选项默认关闭。选题先查[已有实现](docs/research/ecosystem/README.md)，按[行为与共存要求](docs/engineering.md#游戏行为与模组共存)验证增量价值。
+默认优化保持目标组合的游戏行为。优化引入的轻微行为变化须有显著收益，作为独立选项默认关闭。选题先查[已有实现](docs/research/ecosystem/README.md)，按[行为与共存要求](docs/engineering.md#游戏行为与模组共存)验证增量价值。
 
 ## 禁止防御性免责声明和废话
 

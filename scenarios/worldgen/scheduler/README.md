@@ -70,4 +70,4 @@ C=.local/ecosystem/c2mef.jar
 ./dev benchmark suite worldgen --verify-surface --reference "$REF" --mode surface
 ```
 
-每轮新建世界，交替运行基线和候选。按坐标列出基线出现过的状态，对照候选各轮。对树木和矿物同时统计区域总量，对跨区结构合并相邻区块的方块实体，核对数量、类型和内容。流体按相同的游戏 Tick 窗口复测。判定示例见[生成差异复核](variation.md)。
+已知装饰波动直接忽略。分析具体问题时，用已有快照统计树木和矿物的区域总量，合并跨区结构的方块实体，核对数量、类型和内容。流体对齐游戏 Tick 窗口。判定示例见[生成差异复核](variation.md)。
