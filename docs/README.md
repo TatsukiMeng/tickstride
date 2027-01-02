@@ -6,6 +6,7 @@
 | --- | --- | --- |
 | 服务器管理员能做什么？ | [项目说明](../README.md) | [命令注册与权限](../targets/1.20.1/forge/src/main/java/io/github/tatsukimeng/tickstride/forge/Tickstride.java) |
 | 换整合包怎么搭配优化模组？ | [推荐清单](mod-guide.md) | 按 Loader、安装端、症状和互斥条件筛选 |
+| 如何接手、验证并交付一项优化？ | [优化开发流程](optimization.md) | 上次停止的原因、剩余热点、实测依据和正式产物 |
 | 怎样拆分生成耗时并判断替换价值？ | [世界生成流程](research/modules/worldgen/README.md) | [阶段 Bench](../scenarios/worldgen/README.md) 与[组件兼容性](research/modules/worldgen/compatibility.md) |
 | 如何为一个模块选择方案？ | [模块研究](research/modules/README.md) | 真实调用点、分组实验和排除条件 |
 | 先调查哪个性能问题？ | [优化路线图](roadmap.md) | 模块边界、优先级与改序条件 |
@@ -18,7 +19,7 @@
 | 如何按编号查找行为约定？ | [Spec 索引](specs/README.md) | [归档和编号](spec.md#归档和编号) |
 | 什么算一个已确认的行为变化？ | [Lorelum Spec](spec.md) | 具体需求、对应测试和运行结果 |
 | 构建目标和联机实测有什么区别？ | [兼容性](compatibility.md) | [加载声明](../targets/1.20.1/forge/src/main/resources/META-INF/mods.toml)和同一产物的实测记录 |
-| 怎样验证性能变化？ | [测试场景](../scenarios/README.md) | 可重复的工作负载和对照结果 |
+| 哪次 Bench 值得跑，何时停止？ | [Bench 选择与停止条件](../scenarios/README.md) | 已有证据、可重复的负载和逐轮收益 |
 | 如何解释服务端 Tick 事件？ | [Forge 采样研究](research/forge-1.20.1-tick.md) | 指定版本的事件调用点和测量边界 |
 
 ## 更新文档时

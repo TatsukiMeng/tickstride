@@ -18,11 +18,11 @@
 
 ## Rust 与 JNI
 
-按[跨平台联调](../native/README.md)执行 `./dev native check` 和 `./dev native gametest`。普通构建和检查不调用 Cargo。修改 Rust 后重新编译并重启测试 JVM，Java 热替换不会更新已加载的动态库。
+按[跨平台联调](../native/README.md)执行 `./dev native check` 和 `./dev native gametest`。[批量计算约定](specs/tooling/0002-rust-jni.md)定义了输入、结果和动态库加载行为。普通构建和检查不调用 Cargo。修改 Rust 后重新编译并重启测试 JVM，Java 热替换不会更新已加载的动态库。
 
 ## 选择目标
 
-省略目标时使用纯 Forge 1.20.1。`./dev --target 1.20.1/forge build` 和 `./dev build` 选择同一工程。也可在 server、reload、gametest、smoke、benchmark 等命令前指定目标。找不到对应配置时直接退出。
+按[目标选择约定](specs/tooling/0001-target-selection.md)，省略目标时使用纯 Forge 1.20.1。`./dev --target 1.20.1/forge build` 和 `./dev build` 选择同一工程。也可在 server、reload、gametest、smoke、benchmark 等命令前指定目标。找不到对应配置时直接退出。
 
 [目标配置](../targets/1.20.1/forge/target.properties)由根脚本和 Gradle 共用，只写无空格的键值对。Wrapper、开发服工作目录和编译产物路径相对目标目录，后台状态和冒烟实例路径相对仓库根目录。新增目标时给它独立的运行目录。热替换按完整类名查找目标输出和 core 输出，调试端口同一时间只接一个开发服。
 
@@ -38,7 +38,7 @@
 2. 修改已经加载的普通 Java 类的方法体。另开终端执行 `./dev reload io.github.tatsukimeng.tickstride.forge.Tickstride`，将最后一个参数换成实际类名。
 3. 再次触发该方法，检查行为。替换保留对象状态，回退时还原源码并再次替换。
 
-字段、签名、Mixin、启动注册和资源变更请重启。调试失败时检查类是否加载、端口和构建输出。性能对比使用关闭调试的正式 JAR。发布前另在匹配的完整整合包服务器测试 JAR 加载、无模组客户端连接与保存重载。
+字段、签名、Mixin、启动注册和资源变更请重启。调试失败时检查类是否加载、端口和构建输出。插值实验使用[独立组件服](../scenarios/worldgen/bench.md#地形插值的局部迭代)。验证[正式优化](optimization.md#转入正式模组)时关闭调试并加载正式 JAR，发布前在匹配的整合包中测试加载、未安装 Tickstride 的客户端连接与保存重载。
 
 ## 后台开发服与 JVM 诊断
 
@@ -71,7 +71,7 @@ exec 发送一行控制台输入，显示随后收到的服务器线程日志。
 
 ## GameTest 与 Mixin
 
-修改游戏行为时运行 `./dev gametest`。测试服在目标的 `build/gametest/run/` 下创建世界，只运行 `tickstride_tests` 命名空间的测试。必选用例失败时命令返回非零，查看该目录的 `logs/latest.log`，按用例名、相对坐标和失败 Tick 定位。首次生成世界比重跑慢。日常 `./dev check` 编译测试模组，不启动游戏。
+修改游戏行为时运行 `./dev gametest`。测试服在目标的 `build/gametest/run/` 下创建世界，只运行 `tickstride_tests` 命名空间的测试。必选用例失败时命令返回非零，查看该目录的 `logs/latest.log`，按用例名、相对坐标和失败 Tick 定位。日常 `./dev check` 编译测试模组，游戏内行为和重映射后的注入按[测试约定](specs/testing/0002-mixin-gametest.md)分开验证。
 
 在 [ServerTests](../targets/1.20.1/forge/src/gameTest/java/io/github/tatsukimeng/tickstride/gametest/ServerTests.java) 中可以看到两种断言。启动用例检查 Mixin 回调，红石灯用例检查通电、断电瞬间与延迟更新后的方块状态。新增世界行为用例时，在测试类使用 `@GameTestHolder("tickstride_tests")` 和 `@PrefixGameTestTemplate(false)`。`@GameTest(template = "empty")` 对应 [empty.snbt](../targets/1.20.1/forge/src/gameTest/gameteststructures/empty.snbt)。坐标相对结构原点，异步断言在最后一次检查通过后调用 `helper.succeed()`。
 
@@ -85,7 +85,7 @@ javap -p -c targets/1.20.1/forge/build/gametest/run/.mixin.out/class/net/minecra
 
 ## 采样和对照
 
-要自动对照两份构建，运行 `./dev benchmark suite idle`。它独立启动纯 Forge，恢复世界、预热并测量逐 Tick 分布。参数、产物选择和复测步骤见[空服场景](../scenarios/idle/README.md)。
+先按 [Bench 指南](../scenarios/README.md)选择负载。对照空服背景开销时，用 `./dev benchmark suite idle --rounds 1` 初筛。默认基线只装探针，候选加装本次构建的正式 JAR。比较两份指定产物见[空服场景](../scenarios/idle/README.md)。
 
 [Bench 分层指南](../scenarios/worldgen/bench.md)说明预览、初筛和补测。用 `./dev benchmark suite worldgen pair --plan --vs --sky` 查看两侧开关与启动总数，去掉 `--plan` 执行一对。
 

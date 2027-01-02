@@ -1,10 +1,14 @@
 # 在 Tickstride 中工作
 
-Tickstride 是 Minecraft 服务端性能优化项目。先确定改动影响谁、在哪个 MC 版本和 Loader 上发生，再按下表进入相关模块。面向贡献者的流程见 [CONTRIBUTING.md](CONTRIBUTING.md)。
+Tickstride 是 Minecraft 服务端性能优化项目。先确定改动影响谁、在哪个 MC 版本和 Loader 上发生。首次构建见[贡献指南](CONTRIBUTING.md)，其他任务按[改动类型](#按任务定位)查入口。
+
+## 开发或继续一项优化
+
+从[优化开发流程](docs/optimization.md)接手。先查[模块研究](docs/research/modules/README.md)、既有 Spec 和实测记录，找出下一次实验要解决的问题。开发前必须写清目标版本的[完整流程](docs/research/modules/README.md#开发前先还原流程)，建立分阶段基准，比较相关上游组件，再决定复用、附属、自研或局部替换。
+
+开服前按 [Bench 选择与停止条件](scenarios/README.md)检查已有数据能否回答问题。做[世界生成](scenarios/worldgen/bench.md)时，先用已有录制、快照或输入回放，整批对照先预览、再跑一对。改过实现就新建对照，恢复旧队列仍会使用冻结的 JAR。
 
 默认优化保持目标组合的游戏行为。基线本身就有、对玩法影响微乎其微的世界生成波动可忽略。优化引入的轻微行为变化须有显著收益，作为独立选项默认关闭。选题先查[已有实现](docs/research/ecosystem/README.md)，按[行为与共存要求](docs/engineering.md#游戏行为与模组共存)验证增量价值。
-
-开发任何性能优化前，必须先在[对应模块](docs/research/modules/README.md#开发前先还原流程)写清目标版本完整流程，建立分阶段基准，比较相关上游组件，再选择复用、附属、自研或局部替换。模块页记录组件级兼容关系与实测依据。
 
 ## 禁止防御性免责声明和废话
 
@@ -35,9 +39,9 @@ Tickstride 是 Minecraft 服务端性能优化项目。先确定改动影响谁�
 | 加载、元数据、重映射、打包 | [Forge 构建](targets/1.20.1/forge/build.gradle) 与 [模组描述](targets/1.20.1/forge/src/main/resources/META-INF/mods.toml) | `./dev check` 后检查最终 JAR，加载问题还需用该 JAR 复现 |
 | Rust、JNI、原生库 | [跨平台联调](native/README.md) | `./dev native check`，游戏接入还需 `./dev native gametest`，记录实测平台 |
 | CLI、开发工具、热替换 | [dev](dev)、[reload.ts](tools/reload.ts)、[开发指南](docs/development.md) | 从根目录走实际命令，检查成功结果和失败退出码 |
-| 单项优化研究 | [按模块查调用链](docs/research/modules/README.md) | 将版本证据、候选方案和可排除该方案的对照放在对应模块，第三方组合见[推荐清单](docs/mod-guide.md) |
+| 优化实现与交付 | [优化开发流程](docs/optimization.md) | 核对候选命中、行为和整批收益，转入正式模组后用实际产物复测 |
 | 优化选题与优先级 | [优化路线图](docs/roadmap.md) | 对照复现条件、收益上限与行为风险，区分调查顺序和实现范围 |
-| 性能分析与优化 | [性能测试](scenarios/README.md) | 用能复现问题的负载对照基线，检查收益、开销与行为变化 |
+| 性能分析与模组对照 | [性能测试](scenarios/README.md)、[模组推荐清单](docs/mod-guide.md) | 按[组件增量](docs/research/modules/README.md#怎样测出一个组件的价值)选择对照组，记录实际生效的组合 |
 | 文档、行为约定 | [文档索引](docs/README.md) | 核对来源、相关链接及受影响的命令示例 |
 
 ## 判断依据

@@ -18,6 +18,8 @@ bun install --frozen-lockfile
 
 ## 写代码前
 
+做性能优化时，按[优化开发流程](docs/optimization.md)找到对应组件的已有证据和上次停止的原因。开始测量前先选[能回答问题的最小负载](scenarios/README.md)。
+
 按[工程规范](docs/engineering.md)确定行为归属。禁止非必要的防御性代码。提出校验、重试或同步措施时，说明现有实现遗漏的具体风险和新增开销；没有净收益依据就省略。
 
 ## 一次改动怎么交付
@@ -26,7 +28,7 @@ bun install --frozen-lockfile
 2. 根据[模块边界](docs/architecture.md)定位实现。修复回归时，尽量先让测试在旧实现上失败；涉及存档或线程生命周期时，保留触发条件和恢复步骤。
 3. 代码改动用 `./dev check` 检查。它不会启动服务器。运行时行为需要另走真实路径，性能改动附[可比的场景数据](scenarios/README.md)。纯文档变更核对涉及的链接、命令和事实即可。
 
-提交说明写清玩家或开发者能观察到的差异、验证环境和未覆盖的部分。报告兼容问题时附精确版本和最小复现步骤。不要上传完整世界、第三方模组包或未经清理的日志。
+[PR 说明](.github/PULL_REQUEST_TEMPLATE.md)写清玩家或开发者能观察到的差异和验证范围。[兼容问题](.github/ISSUE_TEMPLATE/bug.md)附精确版本与最小复现步骤，[性能问题](.github/ISSUE_TEMPLATE/performance.md)附负载和对照条件。不要上传完整世界、第三方模组包或未经清理的日志。
 
 ## 提交与 PR 标题
 
