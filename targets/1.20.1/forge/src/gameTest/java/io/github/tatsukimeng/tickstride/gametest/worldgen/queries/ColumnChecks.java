@@ -34,7 +34,10 @@ public final class ColumnChecks {
             var random = RandomState.create(settings.value(), registries.lookupOrThrow(Registries.NOISE), seed);
             var cache = ((ColumnCache.Owner) (Object) random).tickstride$queries();
             test.assertTrue(cache != null, "原版主世界没有建立单列缓存");
-            checkLowerCells(test, reference, generator, bounds, random, cache);
+            checkLowerCells(test, reference, generator, bounds, random, cache, -104, 408);
+            checkLowerCells(test, reference, generator, bounds, random, cache, 124, -99);
+            checkLowerCells(test, reference, generator, bounds, random, cache, -103, -220);
+            checkLowerCells(test, reference, generator, bounds, random, cache, 213, 99);
             for (int i = -8; i <= 9; i++) {
                 int x = i - 1, z = i >> 1;
                 checkColumn(reference, generator, bounds, random, x, z);
@@ -71,8 +74,9 @@ public final class ColumnChecks {
             NoiseBasedChunkGenerator generator,
             LevelHeightAccessor bounds,
             RandomState random,
-            ColumnCache cache) {
-        int x = -103, z = 408;
+            ColumnCache cache,
+            int x,
+            int z) {
         long pos = ChunkPos.asLong(x & ~3, z & ~3);
         var expected = reference.getBaseColumn(x, z, bounds, random);
         var original = (ColumnInvoker) generator;
@@ -85,6 +89,12 @@ public final class ColumnChecks {
             return false;
         });
         test.assertTrue(empty.isEmpty() && y[0] == -65 && cache.corner(pos).length == 49 * 8, "未补齐低处角点");
+        for (int dx : new int[] {0, 4})
+            for (int dz : new int[] {0, 4}) {
+                boolean used = (dx == 0 || (x & 3) != 0) && (dz == 0 || (z & 3) != 0);
+                long corner = ChunkPos.asLong((x & ~3) + dx, (z & ~3) + dz);
+                test.assertTrue((cache.corner(corner) != null) == used, "高度查询角点选取错误 " + x + "," + z);
+            }
         checkColumn(reference, generator, bounds, random, x, z);
         var noise = cache.take(x & ~3, z & ~3);
         test.assertTrue(noise != null && cache.take(x & ~3, z & ~3) == null, "插值对象未独占");

@@ -28,7 +28,7 @@ public final class ColumnSampler implements DensityFunction.ContextProvider {
     private final NoiseChunk noise;
     public final ColumnCache cache;
     private final int startX, startZ, base;
-    private final boolean single;
+    private final boolean single, skipEast, skipSouth;
     private final double[] upper;
     private DensityFunction.ContextProvider original;
     private boolean partial;
@@ -44,6 +44,8 @@ public final class ColumnSampler implements DensityFunction.ContextProvider {
         startZ = z & ~3;
         base = (x & 3) * 4 + (z & 3);
         this.single = single;
+        skipEast = height && x == startX;
+        skipSouth = height && z == startZ;
         partial = height;
         upper = height ? new double[LEVELS - LOWER_CELLS] : null;
     }
@@ -58,6 +60,8 @@ public final class ColumnSampler implements DensityFunction.ContextProvider {
     }
 
     public void corner(NoiseChunk.NoiseInterpolator sampler, double[] out, DensityFunction.ContextProvider context) {
+        // 目标列落在单元边界时，对侧角点在两种插值顺序中的权重都为零。
+        if ((skipEast && noise.blockX() != startX) || (skipSouth && noise.blockZ() != startZ)) return;
         int levels = partial ? upper.length : LEVELS;
         if (offset == 0) {
             key = ChunkPos.asLong(noise.blockX(), noise.blockZ());
