@@ -2,6 +2,8 @@
 
 第一次构建从[贡献指南](../CONTRIBUTING.md)开始。排查具体问题时，直接进入相关页面。
 
+[官网设计](specs/site/0001-project-site.md)涵盖使用指南、配置参考、模组组合、测试环境与实测图表。
+
 | 要回答的问题 | 维护位置 | 核对依据 |
 | --- | --- | --- |
 | 服务器管理员能做什么？ | [项目说明](../README.md) | [命令注册与权限](../targets/1.20.1/forge/src/main/java/io/github/tatsukimeng/tickstride/forge/Tickstride.java) |
