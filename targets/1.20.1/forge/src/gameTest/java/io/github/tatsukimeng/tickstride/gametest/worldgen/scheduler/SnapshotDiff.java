@@ -66,14 +66,21 @@ public final class SnapshotDiff {
 
     public static void main(String[] args) throws IOException {
         var gson = new Gson();
-        var input = gson.fromJson(Files.readString(Path.of("inputs.json")), Input.class);
+        Path batch = Path.of("batch.json");
+        if (Files.exists(batch)) {
+            for (String dir : gson.fromJson(Files.readString(batch), String[].class)) run(gson, Path.of(dir));
+        } else run(gson, Path.of("."));
+    }
+
+    private static void run(Gson gson, Path dir) throws IOException {
+        var input = gson.fromJson(Files.readString(dir.resolve("inputs.json")), Input.class);
         var report = new SnapshotDiff();
-        try (var rows = Files.newBufferedWriter(Path.of("remaining.tsv"))) {
+        try (var rows = Files.newBufferedWriter(dir.resolve("remaining.tsv"))) {
             rows.write("x\ty\tz\tprimary\tcandidate\tvariable\n");
             var origins = WorldgenRun.origins(input.sites());
             for (int i = 1; i < origins.size(); i++)
                 for (var pos : WorldgenRun.targets(origins.get(i))) report.compare(input, pos, rows);
         }
-        Files.writeString(Path.of("summary.json"), gson.toJson(report));
+        Files.writeString(dir.resolve("summary.json"), gson.toJson(report));
     }
 }

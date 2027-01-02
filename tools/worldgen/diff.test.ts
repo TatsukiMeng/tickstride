@@ -31,7 +31,18 @@ test("离线核对只使用相同世界和模组版本的诊断快照", async ()
     await expect(snapshotInputs(args)).rejects.toThrow("世界类型");
     await write(repeat, { mods: { forge: "47.4.0", minecraft: "1.20.1" } });
     await expect(snapshotInputs(args)).rejects.toThrow("模组版本");
+    const mods = { minecraft: "1.20.1", forge: "47.4.32", tickstride: "0.1" };
+    await write(candidate, { mods });
+    await write(repeat);
+    await expect(snapshotInputs(args)).rejects.toThrow("模组版本");
+    const declared = ["--added", "tickstride", ...args];
+    expect((await snapshotInputs(declared)).added).toEqual({ tickstride: "0.1" });
+    await expect(snapshotInputs(["--added", "other", ...args])).rejects.toThrow("未新增");
+    await expect(snapshotInputs(["--added", "forge", ...args])).rejects.toThrow("Loader");
+    await write(repeat, { mods });
+    await expect(snapshotInputs(declared)).rejects.toThrow("模组版本");
     await write(repeat, { timing: true });
+    await write(candidate);
     await expect(snapshotInputs(args)).rejects.toThrow("纯计时");
     await write(candidate, { timing: true });
     await expect(snapshotInputs([candidate, base])).rejects.toThrow("纯计时");

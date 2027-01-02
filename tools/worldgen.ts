@@ -30,7 +30,7 @@ async function main(args: string[]) {
     console.log(
       "组件测试：queries [columns|biomes|blocks] [--reuse 组件报告目录] [--disable columns,biomes,blocks] [模组 JAR…]",
     );
-    console.log("离线核对：diff 候选目录 主基准目录 [重复基准目录…]");
+    console.log("离线核对：diff [--added tickstride] 候选目录 主基准目录 [重复基准目录…]");
     console.log("装饰分析：" + placements);
     return;
   }

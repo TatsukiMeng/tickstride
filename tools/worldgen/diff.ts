@@ -1,8 +1,7 @@
-import { mkdir, mkdtemp } from "node:fs/promises";
 import { basename, join, resolve } from "node:path";
-import { isDeepStrictEqual } from "node:util";
+import { isDeepStrictEqual, parseArgs } from "node:util";
 import type { WorldgenResult } from "../worldgen-report";
-import { reports, target } from "./host";
+import { localReport, offline } from "./offline";
 
 type Result = {
   chunks: number;
@@ -13,8 +12,14 @@ type Result = {
 };
 
 export async function snapshotInputs(args: string[]) {
-  if (args.length < 2) throw Error("用法：diff 候选目录 主基准目录 [重复基准目录…]");
-  const [candidate, ...paths] = args.map((dir) => resolve(dir));
+  const { values, positionals } = parseArgs({
+    args,
+    allowPositionals: true,
+    options: { added: { type: "string", multiple: true } },
+  });
+  if (positionals.length < 2)
+    throw Error("用法：diff [--added tickstride] 候选目录 主基准目录 [重复基准目录…]");
+  const [candidate, ...paths] = positionals.map((dir) => resolve(dir));
   const baselines = [...new Set(paths)];
   if (baselines.slice(1).includes(candidate)) throw Error("重复基准包含候选目录");
   const load = async (dir: string) => {
@@ -23,16 +28,26 @@ export async function snapshotInputs(args: string[]) {
     return run;
   };
   const run = await load(candidate);
+  const fixed = { ...run.mods };
+  const added: Record<string, string> = {};
+  for (const id of values.added ?? []) {
+    if (["minecraft", "forge", "tickstride_tests"].includes(id))
+      throw Error("游戏、Loader 和探针须相同 " + id);
+    if (!Object.hasOwn(fixed, id)) throw Error("候选未新增该模组 " + id);
+    added[id] = fixed[id];
+    delete fixed[id];
+  }
   for (const dir of baselines) {
     const base = await load(dir);
     if (String(base.seed) !== String(run.seed) || !!base.amplified !== !!run.amplified)
       throw Error("快照种子或世界类型不同 " + dir);
     if (!!base.sites !== !!run.sites) throw Error("快照区域不同 " + dir);
-    if (!isDeepStrictEqual(base.mods, run.mods)) throw Error("快照模组版本不同 " + dir);
+    if (!isDeepStrictEqual(base.mods, fixed)) throw Error("快照模组版本不同 " + dir);
   }
   return {
     candidate,
     baselines,
+    ...(values.added && { added }),
     sites: !!run.sites,
     seed: String(run.seed),
     amplified: !!run.amplified,
@@ -50,6 +65,13 @@ export function diffReport(input: Awaited<ReturnType<typeof snapshotInputs>>, re
     "- 候选 " + basename(candidate),
     "- 主基准 " + basename(baselines[0]),
   ];
+  if (input.added)
+    lines.push(
+      "- 候选加装 " +
+        Object.entries(input.added)
+          .map(([id, version]) => id + " " + version)
+          .join("、"),
+    );
   if (baselines.length > 1)
     lines.push(
       "- 重复基准 " +
@@ -77,24 +99,26 @@ export function diffReport(input: Awaited<ReturnType<typeof snapshotInputs>>, re
   return lines.join("\n");
 }
 
-export async function diff(args: string[], signal: AbortSignal) {
-  const input = await snapshotInputs(args);
-  await mkdir(reports, { recursive: true });
-  const dir = await mkdtemp(join(reports, "worldgen-diff-"));
-  await Bun.write(join(dir, "inputs.json"), JSON.stringify(input, null, 2));
-  const proc = Bun.spawn(
-    [
-      join(target, process.env.WRAPPER!),
-      "-p",
-      target,
-      "-q",
-      "diffWorldgen",
-      "-PsnapshotDir=" + dir,
-    ],
-    { stdout: "inherit", stderr: "inherit", signal },
+type Inputs = Awaited<ReturnType<typeof snapshotInputs>>;
+
+export async function compareSnapshots(inputs: Inputs[], signal: AbortSignal) {
+  const root = await localReport("diff");
+  const dirs = inputs.map((_, i) => (inputs.length === 1 ? root : join(root, String(i + 1))));
+  if (inputs.length > 1) await Bun.write(join(root, "batch.json"), JSON.stringify(dirs));
+  for (const [i, input] of inputs.entries())
+    await Bun.write(join(dirs[i], "inputs.json"), JSON.stringify(input, null, 2));
+  await offline("diffWorldgen", root, signal);
+  return Promise.all(
+    dirs.map(async (dir, i) => {
+      const result: Result = await Bun.file(join(dir, "summary.json")).json();
+      const report = diffReport(inputs[i], result);
+      await Bun.write(join(dir, "report.md"), report + "\n");
+      return { dir, result, report };
+    }),
   );
-  if (await proc.exited) throw Error("离线核对失败，输入记录在 " + dir);
-  const report = diffReport(input, await Bun.file(join(dir, "summary.json")).json());
-  await Bun.write(join(dir, "report.md"), report + "\n");
-  console.log(dir + "\n" + report);
+}
+
+export async function diff(args: string[], signal: AbortSignal) {
+  const [out] = await compareSnapshots([await snapshotInputs(args)], signal);
+  console.log(out.dir + "\n" + out.report);
 }

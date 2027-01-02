@@ -87,10 +87,11 @@ replay 和 micro 可追加指定的 cells.bin 路径，默认使用本目标最�
 
 ## 离线逐格核对
 
-用 [diff](../../docs/specs/worldgen/0008-snapshot-diff.md) 比较种子、世界类型、模组版本和方块状态表相同的诊断快照。纯计时目录没有 NBT。Forge 1.20.1 使用原版主世界高度范围 Y = −64 至 319。命令通过 Gradle 在本机读取 NBT，无需开服。
+用 [diff](../../docs/specs/worldgen/0008-snapshot-diff.md) 比较同一种子、世界类型、区域和方块状态表的诊断快照。默认要求模组版本一致。候选只加装 Tickstride 时传 `--added tickstride`，其余模组和重复基准仍须相同。只对已确认不改方块状态表的模组使用这个选项。纯计时目录没有 NBT。Forge 1.20.1 使用原版主世界高度范围 Y = −64 至 319。命令通过 Gradle 在本机读取 NBT，无需开服。
 
 ```sh
 ./dev benchmark suite worldgen diff "$CANDIDATE" "$BASE"
+./dev benchmark suite worldgen diff --added tickstride "$CANDIDATE" "$BASE"
 ./dev benchmark suite worldgen diff "$CANDIDATE" "$BASE" "$REPEAT1" "$REPEAT2"
 ```
 
