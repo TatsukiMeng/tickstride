@@ -12,7 +12,9 @@ bun install --frozen-lockfile
 
 构建产物位于 `targets/1.20.1/forge/build/libs/`。只改纯 Java 逻辑时，用 `./dev core` 快速验证，无需加载游戏。需要进入游戏进程时，按[开发指南](docs/development.md)启动独立服务端。
 
-日常推送不触发远程检查。非草稿 PR 在创建、重新打开、更新提交或转为可评审时运行 CI，只有 Markdown 和 LICENSE 变更时跳过。同一 PR 的新检查会取消旧检查。需要单独验证分支时，在 Actions 中手动运行 Tickstride。
+只维护[官网](apps/site/README.md)时，安装 Bun 和 Node.js，运行 `bun install --frozen-lockfile` 与 `./dev site check`。
+
+日常推送不触发远程检查。非草稿 PR 在创建、重新打开、更新提交或转为可评审时运行 CI，普通 Markdown 和 LICENSE 变更跳过，站点内容、根 README 与定点对照表参与检查。同一 PR 的新检查会取消旧检查。需要单独验证分支时，在 Actions 中手动运行 Tickstride。
 
 涉及 Rust 或 JNI 时另按[跨平台联调](native/README.md)准备本机工具链。提交前核对实际加载的动态库架构和 Java 对照结果。
 

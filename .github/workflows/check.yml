@@ -3,9 +3,13 @@ on:
   workflow_dispatch:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-    paths-ignore:
-      - '**/*.md'
-      - 'LICENSE'
+    paths:
+      - '**'
+      - '!**/*.md'
+      - '!LICENSE'
+      - 'apps/site/content/**'
+      - 'README.md'
+      - 'scenarios/worldgen/queries-results.md'
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
@@ -29,7 +33,11 @@ jobs:
       - uses: oven-sh/setup-bun@v2.2.0
         with:
           bun-version-file: package.json
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: lts/*
       - run: bun install --frozen-lockfile
+      - run: ./dev site check
       - run: ./dev check
       - uses: actions/upload-artifact@v7.0.2
         with:
