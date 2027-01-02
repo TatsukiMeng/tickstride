@@ -15,12 +15,11 @@ Minecraft 1.20.1、Forge 47.4.32、Temurin 17.0.21.1、macOS ARM64、Apple M4、
 
 完整组合中，`surface` 并行派发地表任务，`--sky --bands` 启用高空截断、结构高度筛选、单元批处理、边界列复用和含水层空气短路。完整组合各轮预热与测量都命中地表并行，测量命中四个噪声分支。空气短路的逐点计数只在[单独核对](noise/README.md#高空与结构选址核对)中开启。
 
+以下两条分别预览完整组合和噪声增量。复测时选取要回答的问题，按[首对结果决定是否补测](bench.md#看完首对再决定)。
+
 ```sh
-./dev benchmark suite worldgen pair --reuse --vs --mode surface --sky --bands
-./dev benchmark suite worldgen pair --reuse --mode surface --vs --mode surface --sky --bands
-# 各取首次输出的队列目录作为 RUN
-./dev benchmark suite worldgen resume "$RUN" --pairs 3 --plan
-./dev benchmark suite worldgen resume "$RUN" --pairs 3
+./dev benchmark suite worldgen pair --plan --reuse --vs --mode surface --sky --bands
+./dev benchmark suite worldgen pair --plan --reuse --mode surface --vs --mode surface --sky --bands
 ```
 
 ## 哪些单项只测一对

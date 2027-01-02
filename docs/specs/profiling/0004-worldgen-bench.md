@@ -2,7 +2,7 @@
 
 ## 实际行为
 
-`./dev benchmark suite worldgen` 先构建正式产物和探针。tools/worldgen.ts 每次创建独立 Forge 实例，ServerTests 注册 WorldgenRun。主线程依次强加载五片区域，第一片预热，后四片计时。WorldgenRun.measuring 同时控制地表派发、含水层、密度、装饰和计时。第一片用不到这些候选路径。finish 无条件序列化 144 份 NBT，Bun 等待保存并运行 WorldgenSummary。
+改造前，`./dev benchmark suite worldgen` 先构建正式产物和探针。tools/worldgen.ts 每次创建独立 Forge 实例，ServerTests 注册 WorldgenRun。主线程依次强加载五片区域，第一片预热，后四片计时。WorldgenRun.measuring 同时控制地表派发、含水层、密度、装饰和计时。第一片用不到这些候选路径。finish 无条件序列化 144 份 NBT，Bun 等待保存并运行 WorldgenSummary。
 
 [插值](../../../scenarios/worldgen/noise/README.md)和[矿脉](../../../scenarios/worldgen/features/README.md)两组共 36 次，从创建目录到写出报告累计 1,056 秒，其中四批 FULL 合计 215 秒。重启成本高于重复计算。一次修饰器核对抛错后，区块 Future 没有完成，两个实例继续占用 CPU。临时脚本靠挂起父进程让路，导致待跑任务和失败原因都不可见。
 
@@ -45,13 +45,10 @@
 ### 一次只比较一个决策
 
 ```sh
-./dev benchmark suite worldgen pair --plan --mode surface --aquifer air --vs --mode surface --sky --bands
-./dev benchmark suite worldgen pair --mode surface --aquifer air --vs --mode surface --sky --bands
-./dev benchmark suite worldgen status "$RUN"
-./dev benchmark suite worldgen resume "$RUN" --pairs 3
+./dev benchmark suite worldgen pair --plan --mode surface --vs --mode surface --sky --bands
 ```
 
-`--vs` 两侧各是一套完整的单轮参数。pair 默认只跑一对，强制两侧使用 timing。示例比较整个高空组合。要只测截断，在左侧补齐 cells、edges、bands、air。单项依赖先展开，等效配置、不同种子或世界类型在构建前拒绝。玩法输入、世界类型、JDK、测试 JAR 与同一机器保持一致，允许两侧明确选择不同的第三方 JAR 和配置。
+`--vs` 两侧各是一套完整的单轮参数。pair 默认只跑一对，两侧均用纯计时。示例在地表并行基线上增加整个噪声组合。只测截断与补测的步骤见[配对指南](../../../scenarios/worldgen/bench.md#预览初筛和补测)。单项依赖先展开，等效配置、不同种子或世界类型在构建前拒绝。玩法输入、世界类型、JDK、测试 JAR 与同一机器保持一致，允许两侧明确选择不同的第三方 JAR 和配置。
 
 - tools/worldgen/pairs.ts 生成 AB、BA 交替的轮次，`--pairs N` 表示目标总对数。计划输出本次最多启动数、实际开关和先后。首对用于决定去留，方向反转或实际效果小于基线波动时先查组件。通过初筛后补至至少三对，报告逐对的两个终点、各组中位数和变化范围。反向消融以完整组合为一侧，另一侧去掉一个独立组件。没有后台追加轮次。
 - 每个终点先按进程汇总四批耗时，再分别取 A、B 两组的中位数。报告用未舍入的中位数计算 `(B / A − 1) × 100%`，另列逐对变化范围。status 直接从 queue.json 复算，旧队列无需补跑。

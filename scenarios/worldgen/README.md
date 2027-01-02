@@ -1,6 +1,6 @@
 # 世界生成分阶段 Bench
 
-从[分层实验](bench.md)选择计时或核对。用[生成流程](../../docs/research/modules/worldgen/README.md)定位耗时，再按[组件](../../docs/research/modules/worldgen/compatibility.md)比较单次耗时、调用次数和交付吞吐。[首次采样](probe.md)给出目标区与外围区的分组示例。
+先查[已有实验](bench.md#接手已有实验)。要解释阶段成本，用[诊断轮](bench.md#单轮计时与诊断)对照[生成流程](../../docs/research/modules/worldgen/README.md)。要判断[组件](../../docs/research/modules/worldgen/compatibility.md)的整批收益，用[纯计时配对](bench.md#预览初筛和补测)。[首次采样](probe.md)给出目标区与外围区的分组示例。
 
 [调度实验](scheduler/README.md)自动提交固定区域，统计 NOISE 回调排队并生成方块快照。分组件查看[装饰](features/README.md)、[噪声填充](noise/README.md)、[含水层](aquifer/README.md)、[地表规则](surface/README.md)与[洞穴雕刻](carvers/README.md)的对照。
 
@@ -9,9 +9,9 @@
 1. 以 Minecraft 1.20.1、Forge 47.4.32 独立服为首个目标。固定种子、生成器、维度、结构开关、数据包、JDK、堆、CPU 配额、视距与模拟距离。记录系统、硬件、实际后台并行度、模组版本与配置差异。只在独立世界操作。
 2. 保存目标区及外围依赖均未生成的起点。另备已生成并正常保存的同坐标快照。每轮还原对应快照，重启后在互不影响的固定区域预热。记录磁盘缓存条件。若新模组改变注册表或生成内容，不直接复用不兼容存档。
 3. **固定区域**用于对齐阶段。相同坐标、顺序和批量请求同一目标状态，单列结构密集、普通地形和新旧边界。**多人探索**用[固定路线](../exploration/README.md)看交付与基地玩家交互。**重载**单独查已有区块。三种负载分别报告。
-4. 先比较原组合和单一候选，再做[共同生效或替换对照](../../docs/research/modules/README.md#怎样测出一个组件的价值)。用一对初筛，值得保留的候选按交替顺序补到至少三对。保留每轮数据，采样设置一致，另做记录开关对照估计扰动。见[配对实测与成本](bench-results.md)。
+4. 先比较原组合和单一候选，再按需要做[共同生效或替换对照](../../docs/research/modules/README.md#怎样测出一个组件的价值)。按[停止条件](../README.md#何时继续或停止)决定是否补测。要估计采样扰动时，只改变记录开关，另做对照。见[配对实测与成本](bench-results.md)。
 
-## 先用游戏内置事件
+## 手工采集游戏内置事件
 
 独立服控制台输入 `jfr start`，确认开始后施加负载。完成目标并观察排空后输入 `jfr stop`。使用日志返回的实际录制文件，按 [JDK 17 jfr 命令](https://docs.oracle.com/en/java/javase/17/docs/specs/man/jfr.html)检查和导出。在仓库根目录执行，`recording` 设为本轮文件路径。
 

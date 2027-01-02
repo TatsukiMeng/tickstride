@@ -6,17 +6,23 @@
 
 Minecraft 1.20.1，Forge 47.4.32，Temurin 17.0.21.1，Apple M4，10 核，32 GiB，JVM 堆 1–4 GiB。使用[调度实验](../scheduler/README.md)的主世界种子 20261231、预热批和四批请求。合计 144 个目标区块，含外围 400 个 FULL。每个性能组使用三个独立 JVM。M 代表 [ModernFix 5.29.2](https://modrinth.com/mod/modernfix/version/GFNpglP1) 默认配置。
 
-每组保留相同的测试探针。只改 `--mode`、是否传入 ModernFix JAR 和单独关闭补丁的配置。例子以仓库根目录为起点，REF 指向相同种子和注册表的 Forge 基准目录。
+复测净收益时，两组都加载测试探针与 ModernFix。先用 [pair](../bench.md#预览初筛和补测) 预览地表并行相对 ModernFix 的收益，再按需要单独比较规则短路。
 
 ```sh
 M=.local/ecosystem/modernfix.jar
-./dev benchmark suite worldgen --mode surface --reference "$REF" "$M"
-./dev benchmark suite worldgen --mode layers --reference "$REF" "$M"
-mkdir -p .local/surface
-printf '%s\n' 'mixin.perf.optimize_surface_rules=false' > .local/surface/modernfix-mixins.properties
-./dev benchmark suite worldgen --mode surface --reference "$REF" \
-  --config .local/surface/modernfix-mixins.properties "$M"
+./dev benchmark suite worldgen pair --plan "$M" --vs --mode surface "$M"
+./dev benchmark suite worldgen pair --plan --mode surface "$M" --vs --mode layers "$M"
 ```
+
+要分离 ModernFix 地表补丁的影响，两侧都保留 surface。将仅含 `mixin.perf.optimize_surface_rules=false` 的 `modernfix-mixins.properties` 放在本机实验目录，单侧加 `--config`。下面左侧关闭该补丁，右侧保留默认配置。
+
+```sh
+M=.local/ecosystem/modernfix.jar
+./dev benchmark suite worldgen pair --plan \
+  --mode surface --config .local/work/surface/modernfix-mixins.properties "$M" --vs --mode surface "$M"
+```
+
+复查下表的阶段分布时，用相同的单侧参数运行[诊断轮](../bench.md#单轮计时与诊断)。核对地表状态见[地表快照](../scheduler/README.md#区分地表变化与后续装饰)。
 
 ## 地表补丁和根规则各省了多少
 
@@ -66,12 +72,11 @@ printf '%s\n' 'mixin.perf.optimize_surface_rules=false' > .local/surface/modernf
 
 取 `surface + M` 每轮耗时最长的 40 个地表事件，统计开始时仍活跃的 SURFACE 事件（含自身）和正在执行的后台噪声填充。合计至少 8 个任务的占 95/120，其余事件中占 1,012/2,232。
 
-复测时保留 ModernFix 默认配置，在同一个后台池中单独限制地表并发。在仓库根目录按下列顺序启动九个独立 JVM。
+原测量在同一个后台池中限制地表并发，保留 ModernFix 默认配置。九次独立进程的调度顺序为 `surface2 surface4 surface`、`surface surface4 surface2`、`surface4 surface2 surface`。换机器验证时，先选一个上限与直接派发对照。
 
 ```sh
-for mode in surface2 surface4 surface surface surface4 surface2 surface4 surface2 surface; do
-  ./dev benchmark suite worldgen --mode "$mode" --reference "$REF" "$M"
-done
+M=.local/ecosystem/modernfix.jar
+./dev benchmark suite worldgen pair --plan --mode surface "$M" --vs --mode surface2 "$M"
 ```
 
 本轮重新测量直接派发，作为同一轮交替运行的对照。两种限制都在原后台池内完成，JFR 峰值逐轮等于 2、4、9。

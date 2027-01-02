@@ -2,7 +2,7 @@
 
 [装饰流程](../../../docs/research/modules/worldgen/features/README.md) · [矿脉](../../../docs/research/modules/worldgen/features/ore.md) · [固定区域](../scheduler/README.md)
 
-运行 `./dev benchmark suite worldgen --detail`，用相同参数去掉 `--detail` 再测整批交付。探针只装在诊断轮。测第三方时追加本机 JAR 和依赖。
+有录制时先[离线分析顶层放置](#离线分析顶层放置)。缺少放置事件时，用 `./dev benchmark suite worldgen --detail` 采集。单轮纯计时显式加 `--timing`，整批对照用 [pair](../bench.md#预览初筛和补测)。测第三方组合时，两侧都传入要保留的模组和依赖。
 
 - `tickstride.Decoration` 从进入 applyBiomeDecoration 到返回。按执行区间的并集与峰值看实际并行，和包含排队的 FEATURES 状态事件对照。
 - `tickstride.Placement` 每次顶层 placeWithBiomeCheck 或结构起点 placeInChunk 记录一条，保留区块 X、Z、注册名、类型和经过的纳秒数。树木选择器下的具体树种计入上层选择器。结构放置返回 void，成功数留空。
@@ -10,7 +10,7 @@
 
 ## 离线分析顶层放置
 
-`report.md` 按类型汇总，列出累计成本最高的 20 个注册名。要查同一类型下全部注册名，从报告的顶层类型列复制名称，用 [placements](../../../docs/specs/profiling/0005-placement-report.md) 直接读已有录制。每个目录单独统计。
+`report.md` 按类型汇总，列出累计成本最高的 20 个注册名。要查同一类型下全部注册名，从报告的顶层类型列复制名称，用 [placements](../../../docs/specs/profiling/0005-placement-report.md) 读取。BASE 和 CANDIDATE 是含 generation.jfr 的诊断目录。可只传一个目录，也可同时传入多份录制，各自单独统计。
 
 ```sh
 ./dev benchmark suite worldgen placements minecraft:random_selector "$BASE" "$CANDIDATE"
@@ -26,11 +26,11 @@
 
 ## 标签复用
 
-用 `--tags` 在原版 TagMatchTest 上按标签集合身份复用一次成功与一次失败。加 `--audit` 时，每次命中后仍调用原判断，输出核对数和命中数。计数从该独立进程第一次调用开始，包含出生点与预热。该开关只用于核对，计时用 `--tags` 单独运行。
+用 `--tags` 在原版 TagMatchTest 上按标签集合身份复用一次成功与一次失败。`--tags --audit` 每次命中后仍调用原判断，输出核对数和命中数。计数包含出生点与预热。纯计时不逐次计数，先看核对轮的命中量，再用 `./dev benchmark suite worldgen pair --plan --vs --tags` 预览。
 
 ## 矿脉重放
 
-先用 `--veins --audit` 核对原版访问、替换和返回值，再用 `--veins --verify-noise --reference "$REF"` 运行实际写入。REF 的建立见[噪声对照](../noise/README.md)。统计包含出生点和预热。计时轮只保留 `--veins`。
+用 `--veins --audit` 核对原版访问、替换和返回值，统计包含出生点和预热。用 `--veins --verify-noise --reference "$REF"` 核对实际写入。REF 的取得方式见[噪声对照](../noise/README.md)。整批增量用 `./dev benchmark suite worldgen pair --plan --vs --veins` 预览。
 
 `--placement --audit` 在同一 JVM 中把每次候选的随机位重放给原版四步放置链。核对次数包含出生区与预热。对照原版时按注册名检查 `--detail` 统计的调用和随机抽取，位置相同但写入不同的情况再用矿脉重放定位。
 
@@ -38,12 +38,15 @@
 
 先用 `--reach` 统计 WorldGenRegion 成功取得的区块，报告按请求状态与切比雪夫距离分组，控制台记录首次越过邻圈的 EMPTY 请求。见[整合包反例](../../../docs/research/modules/worldgen/features/scheduling.md#整合包反例)。
 
-在独立 Forge 主世界运行。基线不带 `--decoration`，`serial` 把装饰移出邮箱并保持串行，`local` 允许互不相交的装饰并行。两者都保留与光照的依赖。核对时各自追加 `--verify-noise --reference "$REF" --detail --reach`，计时关闭这些开关。
+在独立 Forge 主世界运行。基线不带 `--decoration`，`serial` 把装饰移出邮箱并保持串行，`local` 允许互不相交的装饰并行。两者都保留与光照的依赖。单轮核对时在候选参数后追加 `--verify-noise --reference "$REF" --detail --reach`。
+
+第一条预览移出邮箱的影响。第二条只比较独立派发后允许并行的增量。
 
 ```sh
-./dev benchmark suite worldgen --mode surface --sky
-./dev benchmark suite worldgen --mode surface --sky --decoration serial
-./dev benchmark suite worldgen --mode surface --sky --decoration local
+./dev benchmark suite worldgen pair --plan \
+  --mode surface --sky --vs --mode surface --sky --decoration serial
+./dev benchmark suite worldgen pair --plan \
+  --mode surface --sky --decoration serial --vs --mode surface --sky --decoration local
 ```
 
 ## 嵌套放置
@@ -51,10 +54,10 @@
 `--flora` 包含 `--placement`。单测嵌套路径的增量时，以只开 `--placement` 的相同组合为对照。核对轮在每次重复、过滤、偏移和高度选择后重放该步，记录空链次数和实际核对步数。高斯随机数的处理见[植被与嵌套放置](../../../docs/research/modules/worldgen/features/vegetation.md)。
 
 ```sh
-./dev benchmark suite worldgen --flora --audit --verify-noise --reference "$REF"
-./dev benchmark suite worldgen --placement --reference "$REF"
-./dev benchmark suite worldgen --flora --reference "$REF"
+./dev benchmark suite worldgen pair --plan --placement --vs --flora
 ```
+
+要验证新增分支的随机输入，用 `./dev benchmark suite worldgen --flora --audit --verify-noise --reference "$REF"`。核对实际写入时去掉 `--audit`，与只启用 `--placement` 的同条件诊断快照做[逐格对照](../bench.md#离线逐格核对)。
 
 ## 矿脉对照 · 2027-01-01
 

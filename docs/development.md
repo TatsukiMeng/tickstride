@@ -87,7 +87,7 @@ javap -p -c targets/1.20.1/forge/build/gametest/run/.mixin.out/class/net/minecra
 
 先按 [Bench 指南](../scenarios/README.md)选择负载。对照空服背景开销时，用 `./dev benchmark suite idle --rounds 1` 初筛。默认基线只装探针，候选加装本次构建的正式 JAR。比较两份指定产物见[空服场景](../scenarios/idle/README.md)。
 
-[Bench 分层指南](../scenarios/worldgen/bench.md)说明预览、初筛和补测。用 `./dev benchmark suite worldgen pair --plan --vs --sky` 查看两侧开关与启动总数，去掉 `--plan` 执行一对。
+[世界生成指南](../scenarios/worldgen/bench.md)说明如何复用旧数据和补测。用 `./dev benchmark suite worldgen pair --plan --edges --cells --aquifer air --vs --sky` 预览高空截断的增量对照，确认两侧只差 sky 后去掉 `--plan` 执行一对。
 
 已有诊断目录时用 `./dev benchmark suite worldgen diff "$CANDIDATE" "$BASE" "$REPEAT"` [离线逐格核对](../scenarios/worldgen/bench.md#离线逐格核对)，列出重复基准中未复现的方块坐标。
 
@@ -95,22 +95,25 @@ javap -p -c targets/1.20.1/forge/build/gametest/run/.mixin.out/class/net/minecra
 
 运行 `./dev benchmark suite worldgen --timing` 只取目标就绪和外围 FULL。运行 `./dev benchmark suite worldgen` 测量生成任务排队、执行与区块就绪时间。地表并发与规则、雕刻调度（`split`、`pipeline`）、第三方 JAR 和阶段快照（`--verify-carvers`）见[调度实验](../scenarios/worldgen/scheduler/README.md)。用 `--aquifer check` 逐点核对原判定，`--aquifer air` 测[高空短路](../scenarios/worldgen/aquifer/README.md)。加 `--amplified` 在放大世界验证高山地形。用 `--detail` 区分[结构与特征放置](../scenarios/worldgen/features/README.md)，用 `--verify-noise` 核对[原始填充结果](../scenarios/worldgen/noise/README.md)。
 
-要分析运行中的 JVM，使用 JFR。先用 `./dev server start` 启动后台开发服，等工作负载稳定后再采样。下面两条 run 命令各输出一个目录，比较时把占位符换成实际目录。
+要分析运行中的 JVM，使用 JFR。缺少录制时用 `./dev server start` 启动后台开发服，等工作负载稳定后再采样。以下两次录制用来检查同一负载下的波动。
 
 ```sh
 ./dev benchmark run idle --seconds 30 --label "纯 Forge 基线"
 ./dev benchmark run idle --seconds 30 --label "纯 Forge 复测"
-./dev benchmark compare <基线目录> <复测目录>
 ```
+
+把两次 run 输出的目录分别赋给 BASE 和 CANDIDATE，再用 `./dev benchmark compare "$BASE" "$CANDIDATE"` 比较。已有两份报告时可直接比较。
 
 默认录制 30 秒。场景名只标记负载，玩家操作或自动化负载由实验者按[场景](../scenarios/README.md)安排。每轮在 `.local/reports/` 下保留 environment.json、recording.jfr、metrics.json 和 report.md。Git 信息描述采样工具所在工作区。用标签记录实际运行的包版本、模组组合、世界和预热条件，外部 JVM 可能运行另一份产物。
 
 `profile start` 和 `profile stop` 控制名为 Tickstride 的手动录制。重复启动时先保存上次录制。定时实验独立命名，采样中按 Ctrl-C 会尝试保存部分 JFR。并行录制可能改变 JVM 的采样开销，正式对照时分开运行。
 
+下面从两份 run 报告中读取录制。对于手动采样，把录制路径换成 profile stop 返回的文件。
+
 ```sh
-./dev profile report <文件.jfr>
-./dev profile hotspots <文件.jfr>
-./dev profile compare <基线.jfr> <候选.jfr>
+./dev profile report "$BASE/recording.jfr"
+./dev profile hotspots "$BASE/recording.jfr"
+./dev profile compare "$BASE/recording.jfr" "$CANDIDATE/recording.jfr"
 ```
 
 离线分析只需 JDK 和 Bun。速率按首次 JVM 信息事件到最后事件结束的跨度估算，缺少起点时不计算速率。执行样本计数反映采样时的栈顶分布，Tick 事件记录平滑值。事件数为零可能由录制设置造成。原始 JFR 和线程栈可能包含敏感信息，留在本机。
@@ -121,19 +124,24 @@ javap -p -c targets/1.20.1/forge/build/gametest/run/.mixin.out/class/net/minecra
 
 需要管理标准 Forge 实例时，把独立副本放在 `.local/servers/<实例>/`，使用独立世界和空闲端口，在 server.properties 写入 `server-ip=127.0.0.1`。按该实例的 EULA 提示操作。工具从 run.sh 提取 Forge 的 unix_args.txt 路径，配合 user_jvm_args.txt 启动，不执行脚本中的其他命令。需要自定义启动逻辑的包请沿用原启动方式并指定 PID。
 
-以本地副本 `closing-song` 为例，先测原包，停服后再装正式 JAR。每次启动都使用本次返回的 PID。
+以本地副本 `closing-song` 为例，先测原包。每次启动后从该副本的 tickstride.pid 读取游戏进程号。
 
 ```sh
 ./dev pack closing-song start
 ./dev pack closing-song status
-./dev benchmark run idle --pid <原包PID> --label "原包"
+./dev benchmark run idle --pid "$(cat .local/servers/closing-song/tickstride.pid)" --label "原包"
 ./dev pack closing-song stop
+```
+
+按场景还原初始条件，再装入正式 JAR 测量。
+
+```sh
 ./dev pack closing-song install
 ./dev pack closing-song start
 ./dev pack closing-song exec "tickstride version"
-./dev benchmark run idle --pid <新PID> --label "加入 Tickstride"
+./dev benchmark run idle --pid "$(cat .local/servers/closing-song/tickstride.pid)" --label "加入 Tickstride"
 ./dev pack closing-song stop
 ./dev pack closing-song remove
 ```
 
-安装只写副本的 mods/tickstride.jar 和安装标记，遇到同名文件会失败。撤下前不要手动替换该文件。重启会延续世界状态，正式比较前按场景还原初始条件。
+安装只写副本的 mods/tickstride.jar 和安装标记，遇到同名文件会失败。撤下前不要手动替换该文件。

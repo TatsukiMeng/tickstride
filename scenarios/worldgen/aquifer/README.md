@@ -6,20 +6,25 @@
 
 ## 怎么复测
 
-Minecraft 1.20.1，Forge 47.4.32，Apple M4 10 核，32 GiB，Temurin 17.0.21.1，堆 1–4 GiB。主世界种子 20261231，首批预热，后四批共 144 个目标区块。计时轮每次重启独立 JVM，关闭逐点核对和阶段快照。M 为 ModernFix 5.29.2，N 为《落幕曲》1.6.8 中单独取出的 Noise Boost 1.2.2。
+Minecraft 1.20.1，Forge 47.4.32，Apple M4 10 核，32 GiB，Temurin 17.0.21.1，堆 1–4 GiB。主世界种子 20261231，首批预热，后四批共 144 个目标区块。下表各轮使用独立 JVM，保留阶段 JFR，关闭逐点核对和阶段快照。M 为 ModernFix 5.29.2，N 为《落幕曲》1.6.8 中单独取出的 Noise Boost 1.2.2。
+
+复测整批净收益时，用[纯计时配对](../bench.md#预览初筛和补测)只改变空气短路。第一条预览保留地表并行与 ModernFix，第二条还保留 Noise Boost。
 
 ```sh
-./dev benchmark suite worldgen --verify-carvers
-REF=.local/reports/worldgen-xxxxxx
 M=.local/ecosystem/modernfix.jar
 N=.local/servers/closing-song/mods/noise_boost-1.2.2.jar
-./dev benchmark suite worldgen --reference "$REF" --aquifer check --mode surface "$M"
-./dev benchmark suite worldgen --reference "$REF" --aquifer air --mode surface --verify-carvers "$M"
-./dev benchmark suite worldgen --reference "$REF" --mode surface "$M"
-./dev benchmark suite worldgen --reference "$REF" --mode surface --aquifer air "$M"
+./dev benchmark suite worldgen pair --plan --mode surface "$M" --vs --mode surface --aquifer air "$M"
+./dev benchmark suite worldgen pair --plan \
+  --mode surface "$M" "$N" --vs --mode surface --aquifer air "$M" "$N"
 ```
 
-纯 Forge 对照去掉 `--mode surface` 和 `"$M"`。测 Noise Boost 在命令末尾加 `"$N"`。换种子时两组都传 `--seed 42`，放大世界同时传 `--amplified`，为每种世界重建 REF。报告中的放大世界标记来自服务端实际加载的生成器。
+纯 Forge 对照用 `./dev benchmark suite worldgen pair --plan --vs --aquifer air`。换种子时两侧都传 `--seed 42`，放大世界同时传 `--amplified`。
+
+要核对判断次数，单独运行 `./dev benchmark suite worldgen --aquifer check --mode surface "$M"`。要核对实际短路后的地表与雕刻，选用相同种子、世界类型和方块状态表的 [REF](../scheduler/README.md#单独派发洞穴雕刻)，两侧都采集 `--verify-carvers`。
+
+```sh
+./dev benchmark suite worldgen --verify-carvers --reference "$REF" --mode surface --aquifer air "$M"
+```
 
 ## 怎么定位收益
 
