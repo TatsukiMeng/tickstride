@@ -118,6 +118,7 @@ export type LocalMeta = ReturnType<typeof machine> & {
   dirty?: boolean;
   java?: string;
   started?: string;
+  snapshot?: string;
   scenario?: {
     pack?: string;
     seed?: string;

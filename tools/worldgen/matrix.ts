@@ -10,7 +10,7 @@ import {
   type State,
 } from "./matrix-plan";
 import { localReport } from "./offline";
-import { measurePairs } from "./pairs";
+import { measurePairs, reportPaths } from "./pairs";
 import { queries } from "./queries";
 import { frozenInputs, persist, sameEnvironment, saveSpawn } from "./queue";
 import { installation, prepareSpawn, provenance, runWorldgen, type Runtime } from "./run";
@@ -19,6 +19,7 @@ async function manifests(root: string, state: State, required = false) {
   const sets = completed(state);
   for (const set of sets) {
     const file = join(root, set.id + ".export.json");
+    set.probe = state.probe;
     await Bun.write(file, JSON.stringify(set, null, 2) + "\n");
     console.log("本机导出清单 " + file);
   }
@@ -81,7 +82,11 @@ export async function matrix(args: string[], signal: AbortSignal) {
   const { values, positionals } = parseArgs({
     args,
     allowPositionals: true,
-    options: { "allow-battery": { type: "boolean" }, only: { type: "string" } },
+    options: {
+      "allow-battery": { type: "boolean" },
+      only: { type: "string" },
+      paths: { type: "boolean" },
+    },
   });
   const [action, path] = positionals;
   const only = values.only;
@@ -135,6 +140,13 @@ export async function matrix(args: string[], signal: AbortSignal) {
   const read = async (): Promise<State> => Bun.file(join(root, "matrix.json")).json();
   const view = await read();
   console.log(describeMatrix(view, only));
+  if (action === "status" && values.paths)
+    for (const job of view.jobs) {
+      if (job.progress.complete.length)
+        console.log(
+          job.set + " / " + job.row + " / " + job.kind + "\n" + reportPaths(job.progress),
+        );
+    }
   if (action === "export") return manifests(root, view, true);
   if (
     action === "status" ||

@@ -21,6 +21,12 @@ export function order(index: number): [Group, Group] {
   return index % 2 === 0 ? ["A", "B"] : ["B", "A"];
 }
 
+export function reportPaths(progress: Progress<{ dir: string }>) {
+  return progress.complete
+    .flatMap(({ A, B }, i) => [`第 ${i + 1} 对 A  ${A.dir}`, `第 ${i + 1} 对 B  ${B.dir}`])
+    .join("\n");
+}
+
 export function requestedCount(value: string) {
   const count = Number(value);
   if (!/^\d+$/.test(value) || !Number.isSafeInteger(count) || count < 1)

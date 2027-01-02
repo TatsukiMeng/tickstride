@@ -5,7 +5,6 @@ import type { Result } from "../ticks";
 import type { Progress } from "../worldgen/pairs";
 import type { Dataset, Environment, Row, Run, Side } from "./model";
 import { snapshot, type LocalMeta, type VMInfo } from "./environment";
-import { requireSamples } from "./stats";
 import { areas, readStages, workers, structureQueries } from "./worldgen";
 
 type InputRow = Pick<
@@ -13,6 +12,7 @@ type InputRow = Pick<
   "id" | "label" | "optimizers" | "notes" | "verification" | "singleRunReason"
 > & {
   queue?: string;
+  reopen?: string;
   idle?: string;
   pairs?: [string | null, string][];
   order?: string[];
@@ -46,6 +46,7 @@ export type Manifest = Pick<
   hardware?: Partial<Environment>;
   artifacts: [string | null, string | null];
   builds?: Record<string, string>;
+  probe?: string;
   changes?: string[];
   areaNames?: string[];
   rows: InputRow[];
@@ -57,7 +58,7 @@ export function matches(id: string, a: Record<string, unknown>, b: Record<string
       throw Error(`${id} 的 ${key} 不匹配，${JSON.stringify(a[key])} 与 ${JSON.stringify(b[key])}`);
   }
 }
-async function pairs(row: InputRow) {
+export async function pairs(row: InputRow): Promise<[string | null, string][]> {
   if (row.queue) {
     const { progress }: { progress: Progress } = await Bun.file(
       join(row.queue, "queue.json"),
@@ -66,9 +67,10 @@ async function pairs(row: InputRow) {
   }
   if (row.idle) {
     const { rounds } = await Bun.file(join(row.idle, "environment.json")).json();
-    return Array.from({ length: rounds }, (_, i) =>
-      ["baseline", "candidate"].map((key) => join(row.idle!, i + 1 + "-" + key)),
-    );
+    return Array.from({ length: rounds }, (_, i) => [
+      join(row.idle!, i + 1 + "-baseline"),
+      join(row.idle!, i + 1 + "-candidate"),
+    ]);
   }
   return row.pairs ?? [];
 }
@@ -87,7 +89,9 @@ function checkArtifacts(plan: Manifest) {
     const test = await installed(
       plan.kind === "idle" ? "tickstride-tests.jar" : "tickstride-tests-srg.jar",
     );
-    probe ??= Buffer.from(test.buffer, test.byteOffset, test.byteLength);
+    probe ??= plan.probe
+      ? Buffer.from(await Bun.file(plan.probe).arrayBuffer())
+      : Buffer.from(test.buffer, test.byteOffset, test.byteLength);
     if (!probe.equals(test)) throw Error(dir + " 与同组其他进程的探针 JAR 不同");
     if (!artifact) return;
     const file = plan.builds?.[artifact];
@@ -233,6 +237,7 @@ async function collectSeries(plan: Manifest, envId: "host" | "recording"): Promi
           warmup: "",
         };
         let installed: Record<string, string>;
+        let returns: Record<string, number[]> | undefined;
         if (plan.kind === "idle") {
           const sample: Result = await Bun.file(join(dir, "metrics.json")).json();
           installed = (await Bun.file(join(dir, "ticks.json")).json()).mods;
@@ -247,9 +252,14 @@ async function collectSeries(plan: Manifest, envId: "host" | "recording"): Promi
         } else if (plan.kind === "queries") {
           const data = await Bun.file(join(dir, "queries.json")).json();
           installed = data.mods;
-          input.seed = String(meta.scenario?.seed ?? data.seed);
+          if (meta.scenario?.seed !== undefined && String(meta.scenario.seed) !== String(data.seed))
+            throw Error(dir + " 报告与实例种子不符");
+          input.seed = String(data.seed);
           input.world = meta.scenario?.amplified ? "放大" : "默认";
           input.warmup = "每项预热 2 次，计时 3 次";
+          if (plan.artifactType === "mod") {
+            returns = queryReturns(dir, data.samples);
+          }
           run.samples = Object.fromEntries(
             Object.entries(data.samples as NonNullable<Run["samples"]>).map(
               ([key, { operations, ns }]) => [key, { operations, ns }],
@@ -258,7 +268,9 @@ async function collectSeries(plan: Manifest, envId: "host" | "recording"): Promi
         } else {
           const data: WorldgenResult = await Bun.file(join(dir, "worldgen.json")).json();
           installed = data.mods;
-          input.seed = String(meta.scenario?.seed ?? data.seed);
+          if (meta.scenario?.seed !== undefined && String(meta.scenario.seed) !== String(data.seed))
+            throw Error(dir + " 报告与实例种子不符");
+          input.seed = String(data.seed);
           input.world = data.amplified ? "放大" : "默认";
           input.areas = await areas(dir, data, areaNames);
           input.side = 6;
@@ -279,8 +291,10 @@ async function collectSeries(plan: Manifest, envId: "host" | "recording"): Promi
           if (installed.c2meforge) run.generationWorkers = await workers(dir);
           if (!data.timing) {
             recordings.set(join(resolve(dir), "generation.jfr"), run);
-            if (meta.args?.includes("-Dts.trace=true"))
+            if (meta.args?.includes("-Dts.trace=true")) {
               run.structureQueries = await structureQueries(dir, input.areas);
+              if (!run.structureQueries) throw Error(dir + " 缺少旧选址记录 columns.tsv");
+            }
           }
         }
         const { forge, minecraft, tickstride, tickstride_tests: _, ...others } = installed;
@@ -339,23 +353,30 @@ async function collectSeries(plan: Manifest, envId: "host" | "recording"): Promi
             (arg) => !changes.includes(arg.slice("-Dtickstride.".length).split("=")[0]),
           ),
           samples: operations(run),
+          returns,
+          spawn: plan.kind === "queries" ? meta.snapshot : undefined,
           config: meta.scenario?.config,
         };
         if (envId === "host" && artifactType === "mod" && fixed.agents?.length)
           throw Error(dir + " 的额外探针只能用于阶段录制");
-        if (common) matches(spec.id, common, fixed);
+        if (common) matches(spec.id + " " + dir, common, fixed);
         else common = fixed;
         if (side.runs.length) matches(spec.id, { settings: side.settings }, { settings });
         side.settings = settings;
         side.runs.push(run);
       }
     }
-    const { label, optimizers, notes, verification, singleRunReason } = spec;
+    const { label, optimizers, notes, verification = [], singleRunReason } = spec;
     if (sides[0].runs.length && sides[0].runs.length !== sides[1].runs.length)
       throw Error(spec.id + " 同时包含成对和单侧实测，请分行导出");
     const order =
       spec.order ??
       dirs.map(([a], i) => (!a ? "B" : (spec.queue || spec.idle) && i % 2 ? "BA" : "AB"));
+    if (
+      order.length !== dirs.length ||
+      order.some((s, i) => (dirs[i][0] ? s !== "AB" && s !== "BA" : s !== "B"))
+    )
+      throw Error(spec.id + " 启动顺序与实际轮数或组别不符");
     set!.rows.push({
       id: spec.id,
       label,
@@ -372,23 +393,19 @@ async function collectSeries(plan: Manifest, envId: "host" | "recording"): Promi
   if (!set) throw Error("清单中没有实验");
   if (manualFields.size) set.environments[envId].manualFields = [...manualFields];
   await readStages(recordings, set.input.areas ?? []);
+  for (const [file, run] of recordings) if (!run.stages) throw Error(file + " 缺少阶段事件");
   return set;
 }
 const operations = (run: Run) =>
   run.samples &&
   Object.fromEntries(Object.entries(run.samples).map(([id, s]) => [id, s.operations]));
 
-if (import.meta.main) {
-  try {
-    if (!Bun.argv[2]) throw Error("用法：./dev benchmark export <本机清单.json>");
-    const manifest: Manifest = await Bun.file(Bun.argv[2]).json();
-    const data = await collect(manifest);
-    for (const row of data.rows) requireSamples(row);
-    const file = join("scenarios", data.module, "results", data.scenario, data.id + ".json");
-    await Bun.write(file, JSON.stringify(data, null, 2) + "\n");
-    console.log("已导出", file, data.rows.length, "组");
-  } catch (e) {
-    console.error((e as Error).message);
-    process.exitCode = 1;
+function queryReturns(dir: string, samples: Record<string, { ns: number[]; results: number[] }>) {
+  const values: Record<string, number[]> = {};
+  for (const [key, sample] of Object.entries(samples)) {
+    if (!sample.ns.length || sample.results?.length !== sample.ns.length)
+      throw Error(dir + " 缺少 " + key + " 的逐批返回值");
+    values[key] = sample.results;
   }
+  return values;
 }

@@ -52,10 +52,10 @@ cp scenarios/worldgen/matrix.example.json .local/matrix.json
 
 ```sh
 ./dev benchmark suite worldgen matrix run .local/matrix.json --only timing
-./dev benchmark suite worldgen matrix status "$RUN"
+./dev benchmark suite worldgen matrix status "$RUN" --paths
 ```
 
-`status` 中的均值按 A / B 排列。需要定位来源时才继续下面相应的一条。去掉 `--only` 会执行清单内全部剩余任务。Mac 使用电池时，明确允许本次运行才在 `run` 或 `resume` 后追加 `--allow-battery`。授权不写入队列。
+`status` 中的均值按 A / B 排列，`--paths` 列出每个完整对的原始目录。需要定位来源时才继续下面相应的一条。去掉 `--only` 会执行清单内全部剩余任务。Mac 使用电池时，明确允许本次运行才在 `run` 或 `resume` 后追加 `--allow-battery`。授权不写入队列。
 
 ```sh
 ./dev benchmark suite worldgen matrix resume "$RUN" --only queries

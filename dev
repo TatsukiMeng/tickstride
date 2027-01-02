@@ -3,7 +3,6 @@ set -eu
 cd "$(dirname "$0")"
 case "${1:-}" in
     site) shift; exec bun apps/site/scripts/site.ts "$@" ;;
-    benchmark) if [ "${2:-}" = export ]; then shift 2; exec bun tools/results/export.ts "$@"; fi ;;
 esac
 read -r id < targets/default
 if [ "${1:-}" = --target ]; then
@@ -23,7 +22,7 @@ set -a
 set +a
 case "${1:-help}" in
     help|-h|--help)
-        echo '用法：./dev [--target <版本>/<加载器>] {site dev|build|preview|check|readme|benchmark export <本机清单>|spec <领域> <主题> <标题>|native <操作>|check|build|test|core|format|format:check|lint|sources|server [start|stop|restart|status|logs|exec]|gametest|smoke [--mixin]|pack <实例> <操作>|profile start|stop|report|hotspots|compare|benchmark run|compare|suite {idle|worldgen}|cells <操作>|threads|heap|reload CLASS|gradle TASK...} [Gradle 选项]'
+        echo '用法：./dev [--target <版本>/<加载器>] {site dev|build|preview|check|readme|benchmark export <本机清单>|benchmark export --from-audit <复核目录>|spec <领域> <主题> <标题>|native <操作>|check|build|test|core|format|format:check|lint|sources|server [start|stop|restart|status|logs|exec]|gametest|smoke [--mixin]|pack <实例> <操作>|profile start|stop|report|hotspots|compare|benchmark run|compare|suite {idle|worldgen}|cells <操作>|threads|heap|reload CLASS|gradle TASK...} [Gradle 选项]'
         exit 0 ;;
 esac
 if [ "$(uname)" = Darwin ] && [ -z "${JAVA_HOME:-}" ]; then
@@ -76,6 +75,7 @@ case "$cmd" in
             bun tools/smoke.ts
         fi ;;
     benchmark)
+        if [ "${1:-}" = export ]; then shift; exec bun tools/results/publish.ts "$@"; fi
         if [ "${1:-}" = cells ]; then shift; exec bun tools/worldgen/cells.ts "$@"; fi
         if [ "${1:-}" = suite ]; then
             shift

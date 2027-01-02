@@ -166,7 +166,7 @@ replay 和 micro 可追加指定的 cells.bin 路径，默认使用本目标最�
 确认开关后，去掉 `--plan` 测三对。初筛只测一对时，将 `--plan` 换为 `--pairs 1`。RUN 取输出中的 `.local/reports/worldgen-pair-*/` 目录。要复查已完成的队列，直接运行以下命令。
 
 ```sh
-./dev benchmark suite worldgen status "$RUN"
+./dev benchmark suite worldgen status "$RUN" --paths
 ```
 
 看主指标的用时变化和另一个终点的代价。负值表示更快。报告用两组各自的平均值计算变化，另列逐对范围。用时增加或改善不足时，按[停止条件](../README.md#何时继续或停止)处理。例如[高空截断初筛](bench-results.md#哪些单项只测一对)只差 3 ms，保留这一对即可。

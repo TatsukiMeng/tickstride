@@ -89,6 +89,7 @@ echo 'All dimensions are saved'`,
     expect(cost.totalMs).toBeGreaterThan(0);
     expect(partial.elapsedSeconds!).toBeGreaterThan(cost.totalMs / 1000);
     expect(run("status", root)).toContain("已完成 1/2");
+    expect(run("status", root, "--paths")).toContain(partial.complete[0].A.dir);
     expect(run("resume", root, "--plan")).toContain("按完整对估算剩余");
     await Bun.write(file("targets/test/forge/probe.jar"), "new");
     expect(run("resume", root)).toContain("已完成 2/2");
@@ -235,6 +236,7 @@ read -r line;test "$line" = stop;echo 'All dimensions are saved'`,
     expect(sites.builds).toEqual(queries.builds);
     expect(queries.changes).toEqual(["worldgen.columns"]);
     const dir = queries.rows[0].pairs[1][0];
+    expect(matrix("status", root, "--paths")).toContain("第 2 对 A  " + dir);
     expect((await Bun.file(join(dir, "environment.json")).json()).args).toContain(
       "-Dtickstride.worldgen.columns=false",
     );
@@ -244,3 +246,92 @@ read -r line;test "$line" = stop;echo 'All dimensions are saved'`,
     await remove();
   }
 }, 30000);
+
+test("正式组件复核逐批比较返回值，复核目录可直接发布，原始路径不进入公开数据", async () => {
+  const { file, cli, remove } = await fixture();
+  try {
+    const dir = "queries";
+    const probe = "mods/tickstride-tests-srg.jar";
+    const jar = "mods/tickstride.jar";
+    const pairs = Array.from({ length: 3 }, (_, i) => ["a" + i, "b" + i]);
+    const plan = {
+      module: "worldgen",
+      scenario: dir,
+      kind: "queries",
+      machineId: "test",
+      id: "fixture",
+      title: "单列",
+      source: "report.md",
+      method: "组件查询",
+      date: "2027-01-01",
+      artifactType: "mod",
+      artifacts: ["rev", "rev"],
+      builds: { rev: jar },
+      probe,
+      comparison: ["关", "开"],
+      changes: ["worldgen.columns"],
+      rows: [{ id: "forge", label: "纯 Forge", optimizers: [], verification: ["未核实"], pairs }],
+    };
+    await Bun.write(file("manifest.json"), JSON.stringify(plan));
+    await Bun.write(file(jar), "mod");
+    await Bun.write(file(probe), "probe");
+    const values = (path: string, sum: number) =>
+      Bun.write(
+        file(path + "/queries.json"),
+        JSON.stringify({
+          seed: "42",
+          mods: { minecraft: "1.20.1", forge: "47", tickstride: "1", tickstride_tests: "1" },
+          samples: { 相邻方块列: { operations: 256, ns: [1, 2, 3], results: [1, 2, sum] } },
+        }),
+      );
+    for (const pair of pairs) {
+      for (const [i, path] of pair.entries()) {
+        await values(path, 3);
+        for (const name of [jar, probe])
+          await Bun.write(file(path + "/" + name), Bun.file(file(name)));
+        await Bun.write(
+          file(path + "/environment.json"),
+          JSON.stringify({
+            cpu: "test",
+            os: "linux",
+            arch: "x64",
+            args: [
+              "-Dtickstride.queries=columns",
+              ...(i ? [] : ["-Dtickstride.worldgen.columns=false"]),
+            ],
+            scenario: { seed: "42" },
+          }),
+        );
+        await Bun.write(file(path + "/server.properties"), "view-distance=4");
+        await Bun.write(
+          file(path + "/console.log"),
+          "Tickstride 世界生成采样完成\nAll dimensions are saved",
+        );
+        await Bun.write(
+          file(path + "/logs/debug.log"),
+          [...(i ? ["columns.GeneratorMixin"] : []), "biomes.SamplerMixin", "blocks.RegionMixin"]
+            .map((m) => "Mixing " + m + " from tickstride.mixins.json")
+            .join("\n"),
+        );
+      }
+    }
+    const inspect = () => cli("suite", "worldgen", "audit", "manifest.json");
+    await values("b1", 4);
+    expect(inspect).toThrow("returns");
+    await values("b1", 3);
+    await Bun.write(file(probe), "different");
+    expect(inspect).toThrow("探针 JAR");
+    await Bun.write(file(probe), "probe");
+    const output = inspect().split("\n")[0].slice("复核目录 ".length);
+    const published = file("scenarios/worldgen/results/queries/fixture.json");
+    expect(await Bun.file(published).exists()).toBeFalse();
+    expect(cli("export", "--from-audit", output)).toContain("已导出");
+    const data = await Bun.file(published).json();
+    expect(data.rows[0].verification).toEqual(["Tickstride 已加载", "返回值汇总一致", "保存完成"]);
+    expect(JSON.stringify(data)).not.toContain(file(""));
+    expect(cli("export", "manifest.json")).toContain("已导出");
+    expect(await Bun.file(published).json()).toEqual(data);
+  } finally {
+    await remove();
+  }
+});

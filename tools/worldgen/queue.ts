@@ -9,6 +9,7 @@ import {
   estimate,
   measurePairs,
   requestedCount,
+  reportPaths,
   status,
   summary,
   type Comparison,
@@ -164,7 +165,7 @@ export async function resume(args: string[], signal: AbortSignal, readonly: bool
   const { values, positionals } = parseArgs({
     args,
     allowPositionals: true,
-    options: { pairs: { type: "string" }, plan: { type: "boolean" } },
+    options: { pairs: { type: "string" }, plan: { type: "boolean" }, paths: { type: "boolean" } },
   });
   if (positionals.length !== 1 || (readonly && values.pairs !== undefined))
     throw Error("请指定一份配对实验目录，resume 可用 --pairs 指定总对数");
@@ -174,6 +175,7 @@ export async function resume(args: string[], signal: AbortSignal, readonly: bool
   if (readonly) {
     console.log(status(view.progress));
     console.log(report(view));
+    if (values.paths) console.log(reportPaths(view.progress));
     return;
   }
   const goal = values.pairs === undefined ? view.progress.goal : requestedCount(values.pairs);
