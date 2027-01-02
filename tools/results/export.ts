@@ -102,6 +102,19 @@ function checkArtifacts(plan: Manifest) {
   };
 }
 
+// 阶段探针可以少采 JVM 字段。机器、堆和资源限制沿用计时条件。
+export function recordingHost(env: Environment) {
+  const {
+    java,
+    javaArch: _arch,
+    processors: _processors,
+    gc: _gc,
+    manualFields: _manual,
+    ...host
+  } = env;
+  return { ...host, java: java?.replace(/^Temurin /, "Eclipse Adoptium ") };
+}
+
 export async function collect(plan: Manifest): Promise<Dataset> {
   const timed = await collectSeries(plan, "host");
   const rows = plan.rows.flatMap(({ recording, ...row }) =>
@@ -117,6 +130,11 @@ export async function collect(plan: Manifest): Promise<Dataset> {
     measurement: undefined,
   });
   matches(plan.id, input(timed), input(recorded));
+  matches(
+    plan.id,
+    recordingHost(timed.environments.host),
+    recordingHost(recorded.environments.recording),
+  );
   timed.environments.recording = recorded.environments.recording;
   for (const { id, baseline, candidate, order, mods } of recorded.rows) {
     const row = timed.rows.find((r) => r.id === id)!;
@@ -124,8 +142,13 @@ export async function collect(plan: Manifest): Promise<Dataset> {
       side?.settings.filter((s) => s.startsWith("-Dtickstride.worldgen."));
     matches(
       id,
-      { mods, a: config(baseline), b: config(candidate) },
-      { mods: row.mods, a: config(row.baseline), b: config(row.candidate) },
+      { mods, power: candidate.runs[0].power, a: config(baseline), b: config(candidate) },
+      {
+        mods: row.mods,
+        power: row.candidate.runs[0].power,
+        a: config(row.baseline),
+        b: config(row.candidate),
+      },
     );
     row.recording = { method: rows.find((r) => r.id === id)!.method, baseline, candidate, order };
   }

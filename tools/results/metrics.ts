@@ -88,6 +88,21 @@ export function areaCoverage(series: Series, index: number, id: string, label: s
   return pair(series, { id, label, unit: "秒" }, (r) => r.areaCoveredNs?.[id]?.[index], 1e9)[0];
 }
 
+export function placementMetrics(series: Series, index: number) {
+  const count = pair(
+    series,
+    { id: "count", label: "结构放置调用", unit: "次" },
+    (r) => r.structurePlacements?.[index]?.count,
+  )[0];
+  const time = pair(
+    series,
+    { id: "structurePlacement", label: "其中的结构放置", unit: "秒" },
+    (r) => r.structurePlacements?.[index]?.coveredNs,
+    1e9,
+  )[0];
+  if (count && time) return { count, time };
+}
+
 export function queryCounts(series: Series, index: number) {
   const runs = series.baseline?.runs ?? series.candidate.runs;
   const counts = runs.flatMap((r) => r.structureQueries?.[index] ?? []);

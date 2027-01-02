@@ -163,6 +163,16 @@ class WorldgenSummary {
         }
     }
 
+    private static void recordArea(List<Origin> areas, List<Map<String, List<Interval>>> byArea,
+            int x, int z, String label, Interval interval) {
+        for (int i = 0; i < areas.size(); i++) {
+            if (areas.get(i).contains(x, z)) {
+                byArea.get(i).computeIfAbsent(label, k -> new ArrayList<>()).add(interval);
+                return;
+            }
+        }
+    }
+
     private static void summarize(Path path, int index, List<Origin> areas) throws Exception {
         List<Map<String, List<Interval>>> byArea = new ArrayList<>();
         for (var area : areas) byArea.add(new TreeMap<>());
@@ -182,6 +192,13 @@ class WorldgenSummary {
                     case "tickstride.Decoration" -> decoration.add(new Interval(start, start + duration));
                     case "tickstride.Placement" -> {
                         String kind = event.getString("kind");
+                        if (index >= 0) {
+                            if (kind.equals("structure")) {
+                                recordArea(areas, byArea, event.getInt("x"), event.getInt("z"),
+                                        "structure", new Interval(start, start + duration));
+                            }
+                            continue;
+                        }
                         String id = event.getString("id");
                         kinds.computeIfAbsent(kind, Placement::new).add(event, duration);
                         String label = kind.equals("structure") ? "structure/" + id : id;
@@ -216,17 +233,20 @@ class WorldgenSummary {
                         samples.computeIfAbsent(status, k -> new ArrayList<>()).add(duration);
                         var interval = new Interval(start, start + duration);
                         stages.computeIfAbsent(status, k -> new ArrayList<>()).add(interval);
-                        for (int i = 0; i < areas.size(); i++) {
-                            if (areas.get(i).contains(x, z)) {
-                                byArea.get(i).computeIfAbsent(status, k -> new ArrayList<>()).add(interval);
-                                break;
-                            }
-                        }
+                        if (index >= 0) recordArea(areas, byArea, x, z, status, interval);
                     }
                 }
             }
         }
         if (index >= 0) {
+            if (!decoration.isEmpty()) {
+                // 装饰探针已开启时，没调用 placeInChunk 的区域记为零。
+                for (int i = 0; i < byArea.size(); i++) {
+                    var jobs = byArea.get(i).getOrDefault("structure", List.of());
+                    System.out.printf(Locale.ROOT, "%d\tstructure\t%d\t%d\t%d%n",
+                            index, i, jobs.size(), concurrency(jobs).covered);
+                }
+            }
             if (!fills.isEmpty()) stages.put("后台填充执行", fills);
             samples.forEach((label, times) -> {
                 times.sort(null);

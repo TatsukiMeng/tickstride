@@ -127,6 +127,10 @@ export function runsCsv(set: Dataset, row: Dataset["rows"][number]) {
             );
         for (const [name, covered] of Object.entries(run.areaCoveredNs ?? {}))
           covered.forEach((n, i) => add(name, "areaCoveredNs", i + 1, undefined, "ns", n));
+        run.structurePlacements?.forEach(({ count, coveredNs }, i) => {
+          add("结构放置", "count", i + 1, undefined, "次", count);
+          add("结构放置", "coveredNs", i + 1, count, "ns", coveredNs);
+        });
         run.structureQueries?.forEach((counts, i) => {
           for (const [key, value] of Object.entries(counts))
             add(

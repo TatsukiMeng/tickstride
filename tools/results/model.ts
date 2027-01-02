@@ -58,6 +58,7 @@ export type Run = {
   batchNs?: number[];
   stages?: Record<string, Stage>;
   areaCoveredNs?: Record<string, number[]>;
+  structurePlacements?: { count: number; coveredNs: number }[];
   structureQueries?: { heights: number; columns: number; distinctColumns: number }[];
   samples?: Record<string, { operations: number; ns: number[] }>;
   idle?: { mspt: number; p99: number; interval: number; over50: number };

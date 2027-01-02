@@ -4,6 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { java } from "./host";
 import { invoke } from "../recording";
+import { readStages } from "../results/worldgen";
+import type { Run } from "../results/model";
 
 test("按顶层类型离线读取多份 JFR，区分命名空间、结构和缺失的随机计数", async () => {
   const root = await mkdtemp(join(tmpdir(), "placements-"));
@@ -17,6 +19,13 @@ test("按顶层类型离线读取多份 JFR，区分命名空间、结构和缺�
     await mkdir(detail);
     await invoke([java, "tools/worldgen/PlacementFixture.java", empty, detail]);
     const before = await stat(file);
+    const run: Run = { environmentId: "recording", pair: 1 };
+    await readStages(new Map([[file, run]]), [
+      { x: 10230, z: 9994 },
+      { x: 10065, z: 9993 },
+    ]);
+    expect(run.structurePlacements?.[0]).toEqual({ count: 0, coveredNs: 0 });
+    expect(run.structurePlacements?.[1].count).toBe(1);
     const report = await query("test:selector", detail, detail);
     expect(report.match(/\| test:selector \| 4 \| 3 \| — \|/g)).toHaveLength(2);
     expect(report).toContain("| trees | 3 | 2 | 16 |");

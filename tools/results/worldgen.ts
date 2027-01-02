@@ -59,13 +59,19 @@ export async function readStages(recordings: Map<string, Run>, origins: Area[]) 
   ]);
   const runs = Array.from(recordings.values());
   for (const line of rows.split("\n")) {
-    const [file, name, count, p50, p95, max, sum, covered, peak, ...parts] = line.split("\t");
+    const [file, name, ...fields] = line.split("\t");
+    const run = runs[+file];
+    if (name === "structure") {
+      const [area, count, coveredNs] = fields.map(Number);
+      (run.structurePlacements ??= [])[area] = { count, coveredNs };
+      continue;
+    }
+    const [count, p50, p95, max, sum, covered, peak, ...parts] = fields;
     const stage: Stage = { count: +count, p50Ns: +p50, p95Ns: +p95, maxNs: +max, sumNs: +sum };
     if (covered) {
       stage.coveredNs = +covered;
       stage.peak = +peak;
     }
-    const run = runs[+file];
     (run.stages ??= {})[name] = stage;
     if (parts.length === origins.length && parts.every(Boolean)) {
       (run.areaCoveredNs ??= {})[name] = parts.map(Number);
