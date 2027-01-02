@@ -1,6 +1,7 @@
 package io.github.tatsukimeng.tickstride.gametest;
 
 import io.github.tatsukimeng.tickstride.bridge.BatchCounter;
+import io.github.tatsukimeng.tickstride.gametest.worldgen.detail.TraceChecks;
 import io.github.tatsukimeng.tickstride.gametest.worldgen.noise.CellSession;
 import io.github.tatsukimeng.tickstride.gametest.worldgen.queries.BiomeChecks;
 import io.github.tatsukimeng.tickstride.gametest.worldgen.queries.BlockChecks;
@@ -43,6 +44,11 @@ public final class ServerTests {
     public static void serverStarted(GameTestHelper helper) {
         helper.assertTrue(started, "未触发服务端启动注入");
         helper.succeed();
+    }
+
+    @GameTest(template = "empty")
+    public static void structureTrace(GameTestHelper helper) throws IOException {
+        TraceChecks.check(helper);
     }
 
     @GameTest(template = "empty")

@@ -28,6 +28,9 @@ export function scenario(args: string[], paired = false) {
       timing: { type: "boolean" },
       pack: { type: "string" },
       detail: { type: "boolean" },
+      "trace-queries": { type: "boolean" },
+      structures: { type: "boolean" },
+      samples: { type: "boolean" },
       sites: { type: "boolean", default: false },
       disable: { type: "string" },
       amplified: { type: "boolean", default: false },
@@ -38,6 +41,10 @@ export function scenario(args: string[], paired = false) {
       seed: { type: "string", default: "20261231" },
     },
   });
+  if (values.structures) {
+    values.detail = true;
+    values["trace-queries"] = true;
+  }
   if (values.flora) values.placement = true;
   if (values.bands) values.cells = true;
   if (values.columns) {
@@ -89,12 +96,15 @@ export function scenario(args: string[], paired = false) {
     (verify ||
       values.reference !== undefined ||
       values.detail ||
+      values["trace-queries"] ||
+      values.samples ||
       values.audit ||
       values.reach ||
       values.aquifer === "check")
   )
     throw Error("纯计时与快照、参考目录、细分采样和逐点核对冲突，请单独运行诊断轮");
   const flags: string[] = [];
+  if (values["trace-queries"]) flags.push("-Dtickstride.traceQueries=true");
   if (values.sites) flags.push("-Dtickstride.sites=true");
   if (values.disable !== undefined) {
     const disabled = new Set(values.disable.split(","));
@@ -110,6 +120,8 @@ export function scenario(args: string[], paired = false) {
   if (verifySurface) flags.push("-Dtickstride.verifySurface=true");
   for (const option of [
     "detail",
+    "samples",
+    "structures",
     "flora",
     "heights",
     "columns",

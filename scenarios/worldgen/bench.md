@@ -12,6 +12,8 @@
 | --- | --- |
 | `worldgen-pair-*/queue.json` | 用 [status](#看完首对再决定) 查看两侧实际开关、完整对、收益方向与成本。RUN 是队列目录 |
 | `worldgen-*/generation.jfr` | 查看同目录的阶段报告。带 `--detail` 的录制可[按类型拆分装饰](features/README.md#离线分析顶层放置) |
+| 结构探针或 JVM 采样的录制 | [按结构和调用栈分析](#结构明细与-cpu-采样)，兼容旧版选址和部件记录 |
+| 单轮报告的 `world/region/` | [检查保存和重进](#检查保存和重进)，读取区块、结构引用、方块实体与战利品 |
 | 两份以上诊断目录中的目标区块 NBT | [离线对照](#离线逐格核对)相同坐标的方块、群系和结构，追加已有重复基准排查随机波动 |
 | `cells.bin` | [离线回放](#地形插值的局部迭代)插值器输入，核对通过后再测单元计算 |
 
@@ -65,13 +67,16 @@ replay 和 micro 可追加指定的 cells.bin 路径，默认使用本目标最�
 
 ## 单轮计时与诊断
 
-**单轮默认做诊断。纯计时显式加 `--timing`，两组对照用 `pair`。** 去掉 `--detail` 只会关闭细分事件，阶段 JFR 与最终快照仍会生成。纯计时与 `--reference`、`--verify-*`、`--detail`、`--audit`、`--reach`、`--aquifer check` 互斥。
+**单轮默认做诊断。纯计时显式加 `--timing`，两组对照用 `pair`。** 去掉 `--detail` 只会关闭细分事件，阶段 JFR 与最终快照仍会生成。纯计时与 `--reference`、`--verify-*`、`--detail`、`--trace-queries`、`--structures`、`--samples`、`--audit`、`--reach`、`--aquifer check` 互斥。
 
 | 要查什么 | 选择 | 每轮保留 |
 | --- | --- | --- |
 | 四批目标可 Tick 与外围 FULL 各要多久 | `--timing` | worldgen.json、environment.json、cost.json、report.md 和正常保存的世界 |
 | 哪个阶段在等待或执行 | 省略 `--timing` | 额外保留 generation.jfr 和 144 个区块快照 |
 | 装饰、矿脉、插值内部成本 | `--detail` | 在诊断轮加细分事件，之后用 [placements](features/README.md#离线分析顶层放置) 查询单个装饰类型 |
+| 高度和整列请求 | `--trace-queries` | 每次调用的方块坐标、类型、时长和初步地表计算次数 |
+| 结构选址失败或拼图构建成本 | `--structures` | 自动启用 `--trace-queries` 与 `--detail`，另记尝试、起点、部件数与内部步骤 |
+| 游戏事件里最常执行的方法 | `--samples` | 每 1 ms 请求一次 JVM 执行采样，记录 GC 暂停。按单座建筑归因时配合 `--structures` |
 | 改动首次影响哪个阶段 | `--verify-surface`、`--verify-carvers`、`--verify-noise` | 依次覆盖地表、地表与雕刻、噪声填充到雕刻的三个边界 |
 | 随机输入或数值是否等价 | 对应算法加 `--audit` | 重放次数与命中结果，含水层单独用 `--aquifer check` |
 
@@ -84,6 +89,23 @@ replay 和 micro 可追加指定的 cells.bin 路径，默认使用本目标最�
 预热和测量使用同一候选。worldgen.json 的 warmupNs 单列首批时间，readyNs 和 batchNs 分别记录后四批。地表派发用 warmupSurface、measuredSurface 核对。cost.json 用毫秒记录启动到就绪、停止和单轮总时间，总时间含实例准备与报告生成。
 
 对照 environment.json 的启动配置与 worldgen.json 的 evidence。报告只把四批中实际经过的分支标为命中。比如打开 cells 但密度函数不匹配，计时轮会保留原始结果并停止队列。标签、梯度和空气短路在纯计时中显示未采集，分别用 `--tags --audit`、`--gradient --audit` 和 `--aquifer check` 核对。标签、梯度、矿脉和放置的逐次核对量包含出生区与预热。各路径的[命中条件](../../docs/specs/profiling/0004-worldgen-bench.md#怎么确认候选实际执行)按组件列出。
+
+## 结构明细与 CPU 采样
+
+`RUN` 是含 `generation.jfr` 的单轮诊断目录。下面的命令只读已有录制。
+
+```sh
+./dev benchmark suite worldgen structures "$RUN"
+./dev benchmark suite worldgen structures "$RUN" --area 2
+./dev benchmark suite worldgen structures "$RUN" --id mowziesmobs:wrought_chamber
+./dev benchmark suite worldgen samples "$RUN"
+./dev benchmark suite worldgen samples "$RUN" --kind structure --id alexscaves:ocean_trench --frame StructureStart.placeInChunk
+```
+
+- **选址查询**按方块 X、Z 所在区块归入最近的测区起点。先看请求量，再看不同整列坐标和 4×4 水平单元数。坐标越集中，同一单元的准备工作越有复用机会。高度和整列包含测量期内生成器收到的所有此类请求。按结构名筛选时，查看方法表内该结构触发的调用。
+- **结构成本**按注册名列出尝试数、成功数和失败耗时。放置按区块计次，同一个起点能触发多次放置。按 `--namespace` 选择模组，`--area` 从 1 开始，`--chunk X,Z` 用区块坐标。方法表分为候选筛选 `scan`、选址 `attempt` 和放置 `placement`。按自身耗时找热点，按含子调用耗时看整段工作。旧 `columns.tsv`、`structure-components.tsv` 随目录读取。
+- **CPU 热点**按采样线程匹配同一录制中的事件，从开始时刻算到结束时刻之前。嵌套时选最内层。用 `--kind` 或 `--id` 指定外层时，统计它覆盖的子调用。常用类型有 `stage`、`attempt`、`structure`、`feature`、`query`、`fill`。栈顶行指采样时执行的方法，调用栈表对每份样本内的同名方法只计一次。用 `--frame` 按方法名片段再筛选。若只显示 `m_...`，执行 `./dev gradle mixinMappings` 后重新读取。
+- 两条命令分别在 `.local/reports/worldgen-structures-*/` 和 `worldgen-samples-*/` 写 `report.md` 和 `summary.json`。明细保留全部调用位置或方法计数，终端只显示最慢十次调用或前二十个热点。追踪采集见[结构诊断约定](../../docs/specs/profiling/0007-structure-tracing.md)。
 
 ## 离线逐格核对
 

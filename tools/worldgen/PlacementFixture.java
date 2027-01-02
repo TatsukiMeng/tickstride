@@ -8,6 +8,14 @@ class PlacementFixture {
     @Name("tickstride.Decoration")
     static class Decoration extends Event {}
 
+    @Name("tickstride.TerrainQuery")
+    static class Query extends Event {
+        String kind = "col";
+        int x = 10065 * 16;
+        int z = 9993 * 16;
+        int surfaces;
+    }
+
     @Name("tickstride.Placement")
     static class Placement extends Event {
         String kind;
@@ -28,10 +36,12 @@ class PlacementFixture {
     public static void main(String[] args) throws Exception {
         try (var recording = new Recording()) {
             recording.enable(Placement.class);
+            recording.enable(Query.class);
             recording.enable(Decoration.class);
             recording.start();
             recording.dump(Path.of(args[0], "generation.jfr"));
             new Decoration().commit();
+            new Query().commit();
             var rejected = new Placement("test:selector", "trees:oak", false, 7);
             rejected.begin();
             new Placement("test:selector", "trees:oak", true, 3).commit();

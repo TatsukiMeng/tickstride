@@ -50,7 +50,16 @@ if (probe) {
 try {
   // Forge 会将模组列表写入世界，探针使用自己的世界。
   const command = [java, "@user_jvm_args.txt", "@" + args, "--nogui", "--port", "25586"];
-  if (probe) command.push("--world", "mixin-world");
+  if (probe) {
+    command.splice(
+      1,
+      0,
+      "-Dtickstride.structures=true",
+      "-Dtickstride.traceQueries=true",
+      "-Dtickstride.detail=true",
+    );
+    command.push("--world", "mixin-world");
+  }
   await server.start(command, dir);
   if (probe) {
     const marker = "Tickstride 测试注入已触发";

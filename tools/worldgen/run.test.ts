@@ -21,6 +21,9 @@ async function temporary(fn: (dir: string) => Promise<void>) {
 test("纯计时在解析时排除核对和诊断参数", () => {
   for (const option of [
     ["--detail"],
+    ["--trace-queries"],
+    ["--structures"],
+    ["--samples"],
     ["--audit"],
     ["--reach"],
     ["--verify-noise"],
@@ -32,6 +35,12 @@ test("纯计时在解析时排除核对和诊断参数", () => {
     expect(() => scenario(["--timing", ...option])).toThrow("冲突");
     expect(() => scenario(option, true)).toThrow("冲突");
   }
+  expect(scenario(["--structures"]).flags).toEqual([
+    "-Dtickstride.traceQueries=true",
+    "-Dtickstride.detail=true",
+    "-Dtickstride.structures=true",
+  ]);
+  expect(scenario(["--samples"]).flags).toEqual(["-Dtickstride.samples=true"]);
   const flags = scenario(["--sky", "--flora", "--timing"]).flags;
   for (const key of ["flora", "placement", "sky", "edges", "cells", "timing"])
     expect(flags).toContain("-Dtickstride." + key + "=true");

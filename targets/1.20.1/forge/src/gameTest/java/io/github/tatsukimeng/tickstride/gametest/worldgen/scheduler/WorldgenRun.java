@@ -17,6 +17,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -274,6 +275,18 @@ public final class WorldgenRun {
         }
         if (recording != null) {
             recording.enable("minecraft.ChunkGeneration");
+            if (Boolean.getBoolean("tickstride.traceQueries")) recording.enable("tickstride.TerrainQuery");
+            if (Boolean.getBoolean("tickstride.structures")) {
+                recording.enable("tickstride.StructureAttempt");
+                recording.enable("tickstride.StructureStep");
+            }
+            if (Boolean.getBoolean("tickstride.samples")) {
+                recording
+                        .enable("jdk.ExecutionSample")
+                        .withPeriod(Duration.ofMillis(1))
+                        .withStackTrace();
+                recording.enable("jdk.GarbageCollection");
+            }
             recording.enable(NoiseTask.class);
             recording.enable(StageQueue.class);
             if (Boolean.getBoolean("tickstride.detail")) {

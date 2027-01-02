@@ -135,7 +135,44 @@ class WorldgenSummary {
         return null;
     }
 
+    private static void query(int index, RecordedEvent event) {
+        System.out.println(index + "\tquery\t" + event.getStartTime() + "\t" + event.getThread().getJavaThreadId()
+                + "\t" + event.getString("kind") + "\t" + event.getInt("x") + "\t" + event.getInt("z")
+                + "\t" + event.getDuration().toNanos() + "\t" + event.getInt("surfaces"));
+    }
+
+    private static void structures(Path file) throws Exception {
+        try (var recording = new RecordingFile(file)) {
+            while (recording.hasMoreEvents()) {
+                var event = recording.readEvent();
+                String name = event.getEventType().getName();
+                if (name.equals("tickstride.TerrainQuery")) {
+                    query(0, event);
+                    continue;
+                }
+                String fields;
+                switch (name) {
+                    case "tickstride.Placement" -> {
+                        if (!event.getString("kind").equals("structure")) continue;
+                        fields = "placement\t" + event.getDuration().toNanos();
+                    }
+                    case "tickstride.StructureAttempt" -> fields = "attempt\t" + event.getDuration().toNanos()
+                            + "\t" + event.getBoolean("success") + "\t" + event.getInt("pieces");
+                    case "tickstride.StructureStep" -> fields = "step\t" + event.getString("phase")
+                            + "\t" + event.getString("method") + "\t" + event.getInt("calls")
+                            + "\t" + event.getLong("selfNs") + "\t" + event.getLong("totalNs");
+                    default -> { continue; }
+                }
+                System.out.println(event.getInt("x") + "\t" + event.getInt("z") + "\t" + event.getString("id") + "\t" + fields);
+            }
+        }
+    }
+
     public static void main(String[] args) throws Exception {
+        if (args[0].equals("structures")) {
+            structures(Path.of(args[1]));
+            return;
+        }
         if (args[0].equals("placements")) {
             for (int i = 2; i < args.length; i++) {
                 String error = placements(Path.of(args[i]), args[1]);
@@ -189,6 +226,9 @@ class WorldgenSummary {
                 long start = Duration.between(Instant.EPOCH, event.getStartTime()).toNanos();
                 long duration = event.getDuration().toNanos();
                 switch (event.getEventType().getName()) {
+                    case "tickstride.TerrainQuery" -> {
+                        if (index >= 0) query(index, event);
+                    }
                     case "tickstride.Decoration" -> decoration.add(new Interval(start, start + duration));
                     case "tickstride.Placement" -> {
                         String kind = event.getString("kind");

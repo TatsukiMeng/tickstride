@@ -325,7 +325,7 @@ async function collectSeries(plan: Manifest, envId: "host" | "recording"): Promi
         else mods = others;
         const settings = (meta.args ?? [])
           .filter((arg) =>
-            /^-Dtickstride\.(?:worldgen\.[a-z]+|aquifer|scheduler|sky|layers|bands|decoration|columns|heights|cells|edges|veins|placement|gradient|reach|lazy|flora|tags|audit|detail|verifyNoise|verifySurface|verifyCarvers)=[\w.-]+$/.test(
+            /^-Dtickstride\.(?:worldgen\.[a-z]+|aquifer|scheduler|sky|layers|bands|decoration|columns|heights|cells|edges|veins|placement|gradient|reach|lazy|flora|tags|audit|detail|traceQueries|samples|structures|verifyNoise|verifySurface|verifyCarvers)=[\w.-]+$/.test(
               arg,
             ),
           )

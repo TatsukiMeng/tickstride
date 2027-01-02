@@ -111,6 +111,9 @@ export function queryCounts(series: Series, index: number) {
     heights: mean(counts.map((item) => item.heights)),
     columns: mean(counts.map((item) => item.columns)),
     distinctColumns: mean(counts.map((item) => item.distinctColumns)),
+    columnCells: counts.every((item) => item.columnCells !== undefined)
+      ? mean(counts.map((item) => item.columnCells!))
+      : undefined,
   };
 }
 

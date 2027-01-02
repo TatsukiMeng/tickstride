@@ -138,7 +138,7 @@ export function runsCsv(set: Dataset, row: Dataset["rows"][number]) {
               key,
               i + 1,
               undefined,
-              key === "distinctColumns" ? "个坐标" : "次",
+              key === "distinctColumns" ? "个坐标" : key === "columnCells" ? "个单元" : "次",
               value,
             );
         });

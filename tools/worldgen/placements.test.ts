@@ -26,6 +26,34 @@ test("按顶层类型离线读取多份 JFR，区分命名空间、结构和缺�
     ]);
     expect(run.structurePlacements?.[0]).toEqual({ count: 0, coveredNs: 0 });
     expect(run.structurePlacements?.[1].count).toBe(1);
+    expect(run.structureQueries?.[1]).toEqual({
+      heights: 0,
+      columns: 1,
+      distinctColumns: 1,
+      columnCells: 1,
+    });
+    await Bun.write(
+      join(detail, "worldgen.json"),
+      JSON.stringify({ sites: true, readyNs: [1, 1, 1, 1], batchNs: [2, 2, 2, 2] }),
+    );
+    const structural = await invoke([
+      "./dev",
+      "benchmark",
+      "suite",
+      "worldgen",
+      "structures",
+      detail,
+      "--area",
+      "2",
+    ]);
+    const output = structural.split("\n")[0];
+    expect(output).toContain("worldgen-structures-");
+    await rm(output, { recursive: true });
+    expect(structural).toContain("| 10065, 9993 | 0 | 1 | 1 | 1 |");
+    expect(structural).toContain("| trees:oak | — | — | — | — | — | 1 |");
+    await expect(
+      invoke(["./dev", "benchmark", "suite", "worldgen", "samples", detail]),
+    ).rejects.toThrow("ExecutionSample");
     const report = await query("test:selector", detail, detail);
     expect(report.match(/\| test:selector \| 4 \| 3 \| — \|/g)).toHaveLength(2);
     expect(report).toContain("| trees | 3 | 2 | 16 |");

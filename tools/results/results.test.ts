@@ -291,8 +291,8 @@ test("按测区归组高度与整列查询，分开统计重复读取和不同�
         { x: 100, z: 100 },
       ]),
     ).toEqual([
-      { heights: 1, columns: 2, distinctColumns: 1 },
-      { heights: 0, columns: 1, distinctColumns: 1 },
+      { heights: 1, columns: 2, distinctColumns: 1, columnCells: 1 },
+      { heights: 0, columns: 1, distinctColumns: 1, columnCells: 1 },
     ]);
   } finally {
     await rm(dir, { recursive: true });

@@ -58,9 +58,16 @@ export async function readStages(recordings: Map<string, Run>, origins: Area[]) 
     ...recordings.keys(),
   ]);
   const runs = Array.from(recordings.values());
+  const queries = new Map<Run, string[][]>();
   for (const line of rows.split("\n")) {
+    if (!line) continue;
     const [file, name, ...fields] = line.split("\t");
     const run = runs[+file];
+    if (name === "query") {
+      if (!queries.has(run)) queries.set(run, []);
+      queries.get(run)!.push(fields);
+      continue;
+    }
     if (name === "structure") {
       const [area, count, coveredNs] = fields.map(Number);
       (run.structurePlacements ??= [])[area] = { count, coveredNs };
@@ -77,25 +84,47 @@ export async function readStages(recordings: Map<string, Run>, origins: Area[]) 
       (run.areaCoveredNs ??= {})[name] = parts.map(Number);
     }
   }
+  for (const [run, rows] of queries) run.structureQueries = queryAreas(rows, origins);
 }
 
 // 选址探针用方块坐标记录 getBaseHeight 与 getBaseColumn，按调用位置归入附近的测区。
 export async function structureQueries(dir: string, origins: Area[]) {
   const file = Bun.file(join(dir, "columns.tsv"));
   if (!(await file.exists())) return;
-  const groups = origins.map(() => ({ heights: 0, columns: 0, positions: new Set<string>() }));
-  for (const line of (await file.text()).trim().split("\n")) {
-    const [, , type, x, z] = line.split("\t");
-    const distance = (a: Area) => ((+x >> 4) - a.x) ** 2 + ((+z >> 4) - a.z) ** 2;
-    const i = origins.reduce((best, a, j) => (distance(a) < distance(origins[best]) ? j : best), 0);
+  return queryAreas(queryRows(await file.text()), origins);
+}
+
+export const queryRows = (text: string) =>
+  text
+    .trim()
+    .split("\n")
+    .filter(Boolean)
+    .map((line) => line.split("\t"));
+
+export function nearestArea(x: number, z: number, origins: Area[]) {
+  const distance = (a: Area) => (x - a.x) ** 2 + (z - a.z) ** 2;
+  return origins.reduce((best, a, j) => (distance(a) < distance(origins[best]) ? j : best), 0);
+}
+
+export function queryAreas(rows: string[][], origins: Area[]) {
+  const groups = origins.map(() => ({
+    heights: 0,
+    columns: 0,
+    positions: new Set<string>(),
+    cells: new Set<string>(),
+  }));
+  for (const [, , type, x, z] of rows) {
+    const group = groups[nearestArea(+x >> 4, +z >> 4, origins)];
     if (type === "col") {
-      groups[i].columns++;
-      groups[i].positions.add(x + "," + z);
-    } else groups[i].heights++;
+      group.columns++;
+      group.positions.add(x + "," + z);
+      group.cells.add((+x >> 2) + "," + (+z >> 2));
+    } else group.heights++;
   }
-  return groups.map(({ heights, columns, positions }) => ({
+  return groups.map(({ heights, columns, positions, cells }) => ({
     heights,
     columns,
     distinctColumns: positions.size,
+    columnCells: cells.size,
   }));
 }

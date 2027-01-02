@@ -2,6 +2,7 @@ package io.github.tatsukimeng.tickstride.gametest.mixin.worldgen.detail;
 
 import io.github.tatsukimeng.tickstride.gametest.worldgen.detail.GenerationDetail.Decoration;
 import io.github.tatsukimeng.tickstride.gametest.worldgen.detail.GenerationDetail.Placement;
+import io.github.tatsukimeng.tickstride.gametest.worldgen.detail.StructureTrace;
 import io.github.tatsukimeng.tickstride.gametest.worldgen.scheduler.WorldgenRun;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
@@ -96,7 +97,12 @@ abstract class DecorationTimingMixin {
         }
         var id = level.registryAccess().registryOrThrow(Registries.STRUCTURE).getKey(start.getStructure());
         Placement event = new Placement(String.valueOf(id), "structure", pos.x, pos.z, random);
-        start.placeInChunk(level, structures, generator, random, box, pos);
-        event.finish(random, true);
+        StructureTrace.start("placement", event.id, pos);
+        try {
+            start.placeInChunk(level, structures, generator, random, box, pos);
+            event.finish(random, true);
+        } finally {
+            StructureTrace.finish(false, 0);
+        }
     }
 }

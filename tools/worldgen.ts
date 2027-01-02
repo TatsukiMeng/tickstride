@@ -1,5 +1,7 @@
 import { join } from "node:path";
 import { invoke } from "./recording";
+import { samples } from "./worldgen/samples";
+import { structures } from "./worldgen/structures";
 import { reopen } from "./worldgen/reopen";
 import { save } from "./worldgen/save";
 import { diff } from "./worldgen/diff";
@@ -12,6 +14,8 @@ import { installation, provenance, runWorldgen } from "./worldgen/run";
 const placements = "placements 顶层类型 诊断目录 [其他诊断目录…]";
 
 async function main(args: string[]) {
+  if (args[0] === "samples") return samples(args.slice(1));
+  if (args[0] === "structures") return structures(args.slice(1));
   if (args[0] === "placements") {
     if (args.length < 3) throw Error("用法：./dev benchmark suite worldgen " + placements);
     console.log(await invoke([java, "tools/WorldgenSummary.java", ...args]));
@@ -26,7 +30,7 @@ async function main(args: string[]) {
     return resume(args.slice(1), signal, args[0] === "status");
   if (args[0] === "--help") {
     console.log(
-      "用法：./dev benchmark suite worldgen [--timing | --detail | --verify-noise] [--reference 目录] [--sites] [--pack 实例] [--disable columns,biomes,blocks] [优化项] [模组 JAR…]",
+      "用法：./dev benchmark suite worldgen [--timing | --detail | --verify-noise | --trace-queries | --structures | --samples] [--reference 目录] [--sites] [--pack 实例] [--disable columns,biomes,blocks] [优化项] [模组 JAR…]",
     );
     console.log(
       "配对：pair [--plan] [--reuse] [--pairs 总对数] <A 参数> --vs <B 参数>\n查询：status 目录\n恢复：resume 目录 [--pairs 总对数] [--plan]",
@@ -37,6 +41,10 @@ async function main(args: string[]) {
     console.log("重进副本：reopen 原始报告 [--plan]");
     console.log("存档检查：save 原始报告 [对照目录] [--at X,Y,Z] [--structure 注册名]");
     console.log("离线核对：diff [--added tickstride] 候选目录 主基准目录 [重复基准目录…]");
+    console.log(
+      "结构分析：structures 诊断目录 [--id 注册名 | --namespace 模组] [--area 序号 | --chunk X,Z]",
+    );
+    console.log("CPU 采样：samples 诊断目录 [--kind 事件类型] [--id 注册名] [--frame 栈帧片段]");
     console.log("装饰分析：" + placements);
     return;
   }

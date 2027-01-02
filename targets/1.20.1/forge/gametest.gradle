@@ -21,6 +21,8 @@ renamer.classes(tests) {
 minecraft.runs.register('gameTestServer') {
     workingDir = layout.buildDirectory.dir('gametest/run').get().asFile
     systemProperty 'forge.enabledGameTestNamespaces', 'tickstride_tests'
+    systemProperty 'tickstride.traceQueries', 'true'
+    systemProperty 'tickstride.structures', 'true'
     if (providers.gradleProperty('tickstrideNative').isPresent()) {
         systemProperty 'tickstride.native', providers.gradleProperty('tickstrideNative').get()
     }
