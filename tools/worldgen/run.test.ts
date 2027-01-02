@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { Console } from "../console";
 import { checkPower, exclusive } from "./host";
 import { checkReference, scenario } from "./options";
+import { queryInputs } from "./queries";
 import { checkHits, runServer, setup, validateRun } from "./run";
 import { worldgenReport } from "../worldgen-report";
 
@@ -216,3 +217,15 @@ test("丢弃 stop 的测试进程会被回收，不触碰另一个实例", () =>
       await a.stopOwned(10);
     }
   }));
+
+test("组件测试只运行选中的公共路径，保留正式组件开关", () => {
+  expect(queryInputs([]).component).toBe("all");
+  for (const group of ["columns", "biomes", "blocks"]) {
+    const input = queryInputs([group, "--disable", group, "tickstride.jar"]);
+    expect(input.component).toBe(group);
+    expect(input.flags).toEqual(["-Dtickstride.worldgen." + group + "=false"]);
+    expect(input.mods[0]).toEndWith("/tickstride.jar");
+  }
+  expect(() => queryInputs(["--sites"])).toThrow("queries");
+  expect(() => queryInputs(["--reference", "base"])).toThrow("queries");
+});

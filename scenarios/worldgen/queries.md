@@ -1,5 +1,22 @@
 # 单列、群系与方块读写的定点对照
 
+## 只测一个组件
+
+```sh
+./dev gradle packArtifact
+jar=targets/1.20.1/forge/build/pack/tickstride.jar
+./dev benchmark suite worldgen queries columns --disable columns "$jar"
+./dev benchmark suite worldgen queries columns "$jar"
+```
+
+将 `columns` 换成 `biomes` 或 `blocks` 可单测群系或方块访问。去掉组件名时一次启动测完三组。纯 Forge 使用新实例，进入第 20 Tick 后用独立输入预热两次、测量三次。输出位于 `.local/reports/worldgen-queries-*/queries.json`。每个进程只取一份中位数。
+
+| 组件 | 每次测量的输入 | 计时范围 |
+| --- | --- | --- |
+| 单列 | 128 个分散海床高度、64 个坐标各四次地表高度、连续 16×16 列 | 分开计时，整列读完 384 个方块 |
+| 群系 | 16 个半径 24 的立方体，连续和离散位置各 1,048,576 次 | 实际群系源的范围查询，生成区域的方块位置查询 |
+| 方块 | 临时 3×3 区块方阵，中心纵向交替写石头与水 1,048,576 次，读 8,388,608 次 | 真实 WorldGenRegion 和 ProtoChunk 调用，含高度图和流体计数 |
+
 ## 选区依据
 
 Apple M4，10 核，32 GiB，Temurin 17.0.21，种子 20261231。《落幕曲》1.6.8 使用 Forge 47.4.0、ModernFix 5.21.0、Noise Boost 1.2.2，堆 1 至 9 GiB。测试服先生成从区块 (10000, 10000) 开始的 6×6 区域预热。随后四批分别请求 6×6 个目标，等待各自外围 10×10 达到 FULL。
