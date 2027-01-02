@@ -97,6 +97,9 @@ test("每轮分区覆盖时间能核对到阶段，结构放置属于同区的�
   const csv = runsCsv(packData, packData.rows[0]);
   expect(csv).toContain('"结构放置","coveredNs"');
   expect(csv).toContain('"选址查询","distinctColumns"');
+  expect(csv).toContain('"选址查询","columnCells",2,,"个单元",69');
+  const regions = await Bun.file(resolve(root, "scenarios/worldgen/queries.md")).text();
+  expect(regions).toContain("| 10065, 9993 | 地下密室 | 348 | 717 | 339 | 69 |");
 });
 
 test("组合筛选区分完整清单、包含、分别查看和整合包", () => {

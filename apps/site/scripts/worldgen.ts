@@ -57,7 +57,38 @@ export function queryReport(text: string, set: Summary, detail: Detail) {
   );
 }
 
-export function sitesReport(text: string, sets: Summary[], read: (url: string) => Detail) {
+type Regions = { set: Summary; detail: Detail };
+const formatCount = (value?: number) =>
+  value === undefined ? "—" : String(Number(value.toFixed(1)));
+
+export function regionReport(text: string, { set, detail }: Regions) {
+  const series = detail.row.recording;
+  return section(
+    text,
+    "site:regions",
+    table(
+      ["批次起点（区块 X, Z）", "场景", "高度查询", "整列查询", "整列不同坐标", "4×4 水平单元"],
+      set.input.areas!.map((a, i) => {
+        const q = series && queryCounts(series, i);
+        return [
+          a.x + ", " + a.z,
+          a.label ?? "区域 " + (i + 1),
+          formatCount(q?.heights),
+          formatCount(q?.columns),
+          formatCount(q?.distinctColumns),
+          formatCount(q?.columnCells),
+        ];
+      }),
+    ),
+  );
+}
+
+export function sitesReport(
+  text: string,
+  sets: Summary[],
+  read: (url: string) => Detail,
+  regions: Regions,
+) {
   const all = sets.flatMap((s) => s.rows.map((row) => ({ row, detail: read(row.detailUrl) })));
   const matrix = all.map(({ row }) => [
     row.label,
@@ -85,9 +116,8 @@ export function sitesReport(text: string, sets: Summary[], read: (url: string) =
       }),
     ),
   );
-  const pack = sets.find((s) => s.pack?.id === "closing-song")!;
+  const { set: pack, detail: packData } = regions;
   const group = (set: Summary) => all.find(({ row }) => row === set.rows[0])!.detail;
-  const packData = group(pack);
   text = section(
     text,
     "site:areas",
@@ -123,20 +153,18 @@ export function sitesReport(text: string, sets: Summary[], read: (url: string) =
       pack.input.areas!.map((a, i) => {
         const counts = recording && queryCounts(recording, i);
         const placement = recording && placementMetrics(recording, i);
-        const count = (value?: number) =>
-          value === undefined ? "—" : String(Number(value.toFixed(1)));
         const coverage = (key: string) => {
           const m = recording && areaCoverage(recording, i, "minecraft:" + key, key);
           return m?.before === undefined ? "—" : pair(m);
         };
         return [
           a.label!,
-          count(counts?.heights),
-          count(counts?.columns),
-          count(counts?.distinctColumns),
+          formatCount(counts?.heights),
+          formatCount(counts?.columns),
+          formatCount(counts?.distinctColumns),
           coverage("structure_starts"),
           coverage("features"),
-          count(placement?.count.before),
+          formatCount(placement?.count.before),
           placement?.time.before === undefined ? "—" : pair(placement.time),
         ];
       }),

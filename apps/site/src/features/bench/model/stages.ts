@@ -67,13 +67,17 @@ export function areaContext(detail: Detail, index: number) {
   if (placements) measurements.push(placements.time);
   const note =
     counts &&
-    "原包每轮平均查高度 " +
+    (series.baseline ? "对照组" : "该组") +
+      "每轮平均查询高度 " +
       format(counts.heights) +
       " 次，读取整列 " +
       format(counts.columns) +
       " 次，涉及 " +
       format(counts.distinctColumns) +
-      " 个不同的整列坐标。";
+      " 个不同的整列坐标。" +
+      (counts.columnCells === undefined
+        ? ""
+        : "这些坐标分布在 " + format(counts.columnCells) + " 个 4×4 水平单元内。");
   return { note, measurements, placements: placements?.count };
 }
 

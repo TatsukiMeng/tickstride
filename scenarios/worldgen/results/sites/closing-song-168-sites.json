@@ -67,11 +67,10 @@
       ],
       "notes": "使用整合包自带的模组和配置。移除采样探针后重启，四个区域抽查的 12 处方块均与存档一致。",
       "verification": [
-        "已加载",
-        "三项优化已运行",
+        "Tickstride 已加载",
         "地形、群系和结构一致",
-        "保存",
-        "重进"
+        "保存完成",
+        "重进抽查通过"
       ],
       "order": [
         "AB",
@@ -501,22 +500,26 @@
                 {
                   "heights": 616,
                   "columns": 236,
-                  "distinctColumns": 236
+                  "distinctColumns": 236,
+                  "columnCells": 66
                 },
                 {
                   "heights": 348,
                   "columns": 717,
-                  "distinctColumns": 339
+                  "distinctColumns": 339,
+                  "columnCells": 69
                 },
                 {
                   "heights": 477,
                   "columns": 180,
-                  "distinctColumns": 124
+                  "distinctColumns": 124,
+                  "columnCells": 55
                 },
                 {
                   "heights": 335,
                   "columns": 3,
-                  "distinctColumns": 3
+                  "distinctColumns": 3,
+                  "columnCells": 3
                 }
               ],
               "structurePlacements": [
@@ -783,22 +786,26 @@
                 {
                   "heights": 616,
                   "columns": 236,
-                  "distinctColumns": 236
+                  "distinctColumns": 236,
+                  "columnCells": 66
                 },
                 {
                   "heights": 348,
                   "columns": 717,
-                  "distinctColumns": 339
+                  "distinctColumns": 339,
+                  "columnCells": 69
                 },
                 {
                   "heights": 477,
                   "columns": 180,
-                  "distinctColumns": 124
+                  "distinctColumns": 124,
+                  "columnCells": 55
                 },
                 {
                   "heights": 335,
                   "columns": 3,
-                  "distinctColumns": 3
+                  "distinctColumns": 3,
+                  "columnCells": 3
                 }
               ],
               "structurePlacements": [
@@ -1065,22 +1072,26 @@
                 {
                   "heights": 616,
                   "columns": 236,
-                  "distinctColumns": 236
+                  "distinctColumns": 236,
+                  "columnCells": 66
                 },
                 {
                   "heights": 348,
                   "columns": 717,
-                  "distinctColumns": 339
+                  "distinctColumns": 339,
+                  "columnCells": 69
                 },
                 {
                   "heights": 477,
                   "columns": 180,
-                  "distinctColumns": 124
+                  "distinctColumns": 124,
+                  "columnCells": 55
                 },
                 {
                   "heights": 335,
                   "columns": 3,
-                  "distinctColumns": 3
+                  "distinctColumns": 3,
+                  "columnCells": 3
                 }
               ],
               "structurePlacements": [
@@ -1358,22 +1369,26 @@
                 {
                   "heights": 616,
                   "columns": 236,
-                  "distinctColumns": 236
+                  "distinctColumns": 236,
+                  "columnCells": 66
                 },
                 {
                   "heights": 348,
                   "columns": 717,
-                  "distinctColumns": 339
+                  "distinctColumns": 339,
+                  "columnCells": 69
                 },
                 {
                   "heights": 477,
                   "columns": 180,
-                  "distinctColumns": 124
+                  "distinctColumns": 124,
+                  "columnCells": 55
                 },
                 {
                   "heights": 335,
                   "columns": 3,
-                  "distinctColumns": 3
+                  "distinctColumns": 3,
+                  "columnCells": 3
                 }
               ],
               "structurePlacements": [
@@ -1640,22 +1655,26 @@
                 {
                   "heights": 616,
                   "columns": 236,
-                  "distinctColumns": 236
+                  "distinctColumns": 236,
+                  "columnCells": 66
                 },
                 {
                   "heights": 348,
                   "columns": 717,
-                  "distinctColumns": 339
+                  "distinctColumns": 339,
+                  "columnCells": 69
                 },
                 {
                   "heights": 477,
                   "columns": 180,
-                  "distinctColumns": 124
+                  "distinctColumns": 124,
+                  "columnCells": 55
                 },
                 {
                   "heights": 335,
                   "columns": 3,
-                  "distinctColumns": 3
+                  "distinctColumns": 3,
+                  "columnCells": 3
                 }
               ],
               "structurePlacements": [
@@ -1922,22 +1941,26 @@
                 {
                   "heights": 616,
                   "columns": 236,
-                  "distinctColumns": 236
+                  "distinctColumns": 236,
+                  "columnCells": 66
                 },
                 {
                   "heights": 348,
                   "columns": 717,
-                  "distinctColumns": 339
+                  "distinctColumns": 339,
+                  "columnCells": 69
                 },
                 {
                   "heights": 477,
                   "columns": 180,
-                  "distinctColumns": 124
+                  "distinctColumns": 124,
+                  "columnCells": 55
                 },
                 {
                   "heights": 335,
                   "columns": 3,
-                  "distinctColumns": 3
+                  "distinctColumns": 3,
+                  "columnCells": 3
                 }
               ],
               "structurePlacements": [

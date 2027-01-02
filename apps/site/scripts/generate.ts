@@ -4,7 +4,7 @@ import { join, resolve } from "node:path";
 import { createSearchAPI, type Index } from "fumadocs-core/search/server";
 import { buildCatalog, directory, selected } from "../../../tools/results/catalog";
 import { section, renderHome } from "../../../tools/results/readme";
-import { componentTable, queryReport, sitesReport } from "./worldgen";
+import { componentTable, queryReport, sitesReport, regionReport } from "./worldgen";
 import type { Summary, Detail } from "../../../tools/results/model";
 import {
   articlePath,
@@ -142,12 +142,18 @@ function syncReadme(sets: Summary[], queries: Summary, pages: Article[], write: 
   const text = readFileSync(report, "utf8");
   const detail = (url: string): Detail =>
     JSON.parse(readFileSync(join(output, "public", url), "utf8"));
+  const [regional] = selected(sets, [{ set: home.regions.set, rows: [home.regions.row] }]);
+  const regions = { set: regional, detail: detail(regional.rows[0].detailUrl) };
   const local = join(root, queries.source.split("#")[0]);
   const queryText = readFileSync(local, "utf8");
   for (const [name, before, after] of [
     [file, original, next],
-    [report, text, sitesReport(text, sets, detail)],
-    [local, queryText, queryReport(queryText, queries, detail(queries.rows[0].detailUrl))],
+    [report, text, sitesReport(text, sets, detail, regions)],
+    [
+      local,
+      queryText,
+      regionReport(queryReport(queryText, queries, detail(queries.rows[0].detailUrl)), regions),
+    ],
   ]) {
     if (before === after) continue;
     if (!write) throw Error(name + " 与实测不同，请执行 ./dev site readme");

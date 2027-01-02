@@ -32,7 +32,9 @@
       "optimizers": [],
       "notes": "",
       "verification": [
-        "返回值汇总一致"
+        "Tickstride 已加载",
+        "返回值汇总一致",
+        "保存完成"
       ],
       "order": [
         "AB",

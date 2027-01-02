@@ -118,6 +118,6 @@ jar=targets/1.20.1/forge/build/pack/tickstride.jar
   --vs --sites "$modernfix" "$ferritecore" "$c2meforge" "$jar"
 ```
 
-阶段录制使用 `./dev benchmark suite worldgen --sites --verify-noise` 并附上对应的模组。整合包另加 `--detail --pack closing-song` 和本机选址探针。停表后对照 144 个目标区块的地形、群系与结构。
+阶段录制使用 `./dev benchmark suite worldgen --sites --verify-noise` 并附上对应的模组。整合包另加 `--detail --trace-queries --pack closing-song`。每组另录三对，用[离线复核](../export.md#先复核再导出)比较 144 个目标区块的地形、群系与结构。批量执行见[多组合队列](matrix.md)。
 
 [独立服原始计时与阶段数据](results/sites/forge-sites-b5be468.json) · [整合包原始计时与阶段数据](results/sites/closing-song-168-sites.json) · [局部查询](results/queries/forge-queries-b5be468.json)

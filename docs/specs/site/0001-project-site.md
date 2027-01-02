@@ -312,7 +312,7 @@ Windows、Linux、macOS 沿用[架构与转译约定](../../../native/README.md#
 
 ### 分区记录
 
-纯计时的 `batchNs` 和 `readyNs` 按固定区域排序。阶段录制的 `areaCoveredNs` 按相同顺序保存每区各阶段的覆盖时间。选址探针记录的 `structureQueries` 区分高度查询次数、整列查询次数和不同整列坐标数。`structurePlacements` 保存每区调用 `placeInChunk` 的次数和覆盖时间。区域说明、逐轮 CSV 和研究文档读取同一份记录。
+纯计时的 `batchNs` 和 `readyNs` 按固定区域排序。阶段录制的 `areaCoveredNs` 按相同顺序保存每区各阶段的覆盖时间。选址探针记录的 `structureQueries` 区分高度查询次数、整列查询次数、不同整列坐标数和这些坐标覆盖的 4×4 水平单元数。旧记录缺少单元数时省略该项。`structurePlacements` 保存每区调用 `placeInChunk` 的次数和覆盖时间。区域说明、逐轮 CSV 和研究文档读取同一份记录。
 
 ### 从仓库到浏览器
 

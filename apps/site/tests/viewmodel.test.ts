@@ -183,6 +183,10 @@ test("区域对照按原包查询量选两端，切换计时终点保留相同�
   const counts = groups[0].map((_, i) => groups.reduce((sum, g) => sum + g[i], 0) / groups.length);
   expect(Number(a[0].count.replaceAll(",", ""))).toBeCloseTo(Math.max(...counts), 1);
   expect(Number(a[1].count.replaceAll(",", ""))).toBeCloseTo(Math.min(...counts), 1);
+  expect(areaContext(data, 1)!.note).toContain("69 个 4×4 水平单元");
+  const missing = structuredClone(data);
+  delete missing.row.recording!.baseline!.runs[0].structureQueries![1].columnCells;
+  expect(areaContext(missing, 1)!.note).not.toContain("4×4");
   const placed = areaContext(data, 0)!;
   expect(placed.placements?.before).toBe(
     series.baseline!.runs.reduce((n, r) => n + r.structurePlacements![0].count, 0) /

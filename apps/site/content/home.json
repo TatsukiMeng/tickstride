@@ -3,6 +3,7 @@
  "headline":"Minecraft 服务端性能优化模组",
  "intro":"生成新区块时，减少建筑选址、群系采样和方块读写的开销。",
  "queries":"forge-queries-b5be468",
+ "regions":{"set":"closing-song-168-sites","row":"closing-song"},
  "featured":[
   {"set":"forge-sites-b5be468","rows":["forge","modernfix","mf-fc","mf-fc-noise","mf-fc-c2me","mf-fc-chunkopt"]},
   {"set":"closing-song-168-sites","rows":["closing-song"]}
