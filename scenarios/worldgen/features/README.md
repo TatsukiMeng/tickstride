@@ -8,7 +8,17 @@
 - `tickstride.Placement` 每次顶层 placeWithBiomeCheck 或结构起点 placeInChunk 记录一条，保留区块 X、Z、注册名、类型和经过的纳秒数。树木选择器下的具体树种计入上层选择器。结构放置返回 void，成功数留空。
 - 随机抽取数是调用前后 WorldgenRandom.getCount 的差。候选越界、群系过滤和放置失败也可能消耗随机数。比较同一坐标的同一注册名时还要核对该次调用前的世界内容。
 
-`report.md` 按类型汇总，列出累计成本最高的 20 个注册名。要按区块追踪一次放置，在结果目录执行以下命令。
+## 离线分析顶层放置
+
+`report.md` 按类型汇总，列出累计成本最高的 20 个注册名。要查同一类型下全部注册名，从报告的顶层类型列复制名称，用 [placements](../../../docs/specs/profiling/0005-placement-report.md) 直接读已有录制。每个目录单独统计。
+
+```sh
+./dev benchmark suite worldgen placements minecraft:random_selector "$BASE" "$CANDIDATE"
+./dev benchmark suite worldgen placements minecraft:ore "$BASE"
+./dev benchmark suite worldgen placements structure "$BASE"
+```
+
+命名空间按放置项的注册名划分。例如 `minecraft:random_selector` 下的 `arboria:snowy_taiga/trees/layer_3` 归到 arboria。返回假耗时是累计时间的一部分。结构方法没有返回值，相关两列显示为横线。要按区块追踪一次放置，在结果目录执行以下命令。
 
 ```sh
 "$JAVA_HOME/bin/jfr" print --events tickstride.Placement generation.jfr
@@ -103,3 +113,15 @@ C2ME 关闭 allowThreadedFeatures 后实际装饰峰值为 1，仍有 33,309 个
 | 400 FULL，地表与噪声组合 jBwewC | −1 | −25 | +14 | +2 | 0 | 0 |
 
 把外围两圈算进来，煤矿从目标区多 85 格变成总量少 1 格。铜矿由 53,930 格减至 53,905 格，降幅 0.046%。复查同类变化时先扩大到完整的 FULL 范围，再决定是否增加种子。
+
+### 装饰时间花在哪里
+
+候选 jBwewC 的 576 次实际装饰覆盖 3,464 ms，峰值并发为 1。同期地表覆盖 3,714 ms，后台填充覆盖 1,600 ms，两者峰值均为 9。下表来自 WgXtJA 与 jBwewC 的 generation.jfr，目录位于 `.local/reports/worldgen-<后缀>/`。
+
+| 顶层调用 | 原包累计 ms | 候选累计 ms | 候选返回假 ms | 候选中耗时最高的来源 |
+| --- | ---: | ---: | ---: | --- |
+| minecraft:random_selector | 1,078.408 | 1,096.821 | 6.328 | arboria 的 7,088 次调用共 1,096.660 ms |
+| minecraft:ore | 691.393 | 768.591 | 127.288 | minecraft 的 13,191 次调用共 589.952 ms |
+| structure | 598.542 | 729.220 | — | legendary_monsters 的古代要塞和 iafdragonfix 的火龙巢穴共 500.386 ms |
+
+两份录制里，最耗时的选择器注册名都是 `arboria:snowy_taiga/trees/layer_3`。按[植被执行顺序](../../../docs/research/modules/worldgen/features/vegetation.md#雪地针叶林的放置成本)继续拆子特征。结构复查先定位 `legendary_monsters:ancient_stronghold` 与 `iafdragonfix:fire_dragon_roost`。

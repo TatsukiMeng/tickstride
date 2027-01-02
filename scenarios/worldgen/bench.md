@@ -47,7 +47,7 @@ replay 和 micro 可追加指定的 cells.bin 路径，默认使用本目标最�
 | --- | --- | --- |
 | 四批目标可 Tick 与外围 FULL 各要多久 | `--timing` | worldgen.json、environment.json、cost.json、report.md 和正常保存的世界 |
 | 哪个阶段在等待或执行 | 省略 `--timing` | 额外保留 generation.jfr 和 144 个区块快照 |
-| 装饰、矿脉、插值内部成本 | `--detail` | 在诊断轮加细分事件 |
+| 装饰、矿脉、插值内部成本 | `--detail` | 在诊断轮加细分事件，之后用 [placements](features/README.md#离线分析顶层放置) 查询单个装饰类型 |
 | 改动首次影响哪个阶段 | `--verify-noise`、`--verify-surface`、`--verify-carvers` | 目标区块快照中包含指定边界及后续核对需要的字段 |
 | 随机输入或数值是否等价 | 对应算法加 `--audit` | 重放次数与命中结果，含水层单独用 `--aquifer check` |
 

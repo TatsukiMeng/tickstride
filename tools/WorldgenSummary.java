@@ -1,3 +1,4 @@
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
@@ -7,6 +8,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.TreeSet;
 import jdk.jfr.consumer.RecordedEvent;
 import jdk.jfr.consumer.RecordingFile;
 
@@ -65,32 +67,85 @@ class WorldgenSummary {
     }
 
     static final class Placement {
+        final boolean structure;
         int calls, success;
-        long time, draws;
+        long time, draws, falseTime;
+
+        Placement(String kind) {
+            structure = kind.equals("structure");
+        }
+
         void add(RecordedEvent event, long duration) {
             calls++;
             time += duration;
             if (event.getBoolean("success")) success++;
+            else falseTime += duration;
             int n = event.getInt("draws");
             if (n < 0) draws = -1;
             else if (draws >= 0) draws += n;
         }
     }
 
-    private static void reportPlacements(String name, Map<String, Placement> groups, int limit) {
+    private static void reportPlacements(
+            String name, Map<String, Placement> groups, int limit, boolean detail) {
         if (groups.isEmpty()) return;
-        System.out.printf("%n| %s | 调用 | 返回真 | 随机抽取 | 累计 ms |%n", name);
-        System.out.println("| --- | ---: | ---: | ---: | ---: |");
+        System.out.printf("%n| %s | 调用 | 返回真 | 随机抽取 | 累计 ms |%s%n", name, detail ? " 返回假 ms |" : "");
+        System.out.println("| --- | ---: | ---: | ---: | ---: |" + (detail ? " ---: |" : ""));
         groups.entrySet().stream().sorted(Comparator.comparingLong(e -> -e.getValue().time))
                 .limit(limit).forEach(e -> {
                     Placement p = e.getValue();
-                    System.out.printf(Locale.ROOT, "| %s | %d | %s | %s | %.3f |%n", e.getKey(), p.calls,
-                            e.getKey().startsWith("structure") ? "—" : p.success,
-                            p.draws < 0 ? "—" : p.draws, p.time / 1e6);
+                    System.out.printf(Locale.ROOT, "| %s | %d | %s | %s | %.3f |", e.getKey(), p.calls,
+                            p.structure ? "—" : p.success, p.draws < 0 ? "—" : p.draws, p.time / 1e6);
+                    if (detail) {
+                        if (p.structure) System.out.print(" — |");
+                        else System.out.printf(Locale.ROOT, " %.3f |", p.falseTime / 1e6);
+                    }
+                    System.out.println();
                 });
     }
 
+    private static String placements(Path dir, String kind) throws Exception {
+        Path file = dir.resolve("generation.jfr");
+        if (!Files.isRegularFile(file)) return "缺少 generation.jfr，请指定 --detail 诊断目录";
+        var kinds = new TreeSet<String>();
+        Map<String, Placement> namespaces = new TreeMap<>(), ids = new TreeMap<>();
+        var total = new Placement(kind);
+        try (var recording = new RecordingFile(file)) {
+            while (recording.hasMoreEvents()) {
+                var event = recording.readEvent();
+                if (!event.getEventType().getName().equals("tickstride.Placement")) continue;
+                String type = event.getString("kind");
+                kinds.add(type);
+                if (!kind.equals(type)) continue;
+                String id = event.getString("id");
+                int colon = id.indexOf(':');
+                String namespace = colon < 0 ? "未注册" : id.substring(0, colon);
+                long duration = event.getDuration().toNanos();
+                total.add(event, duration);
+                namespaces.computeIfAbsent(namespace, k -> new Placement(kind)).add(event, duration);
+                ids.computeIfAbsent(id, k -> new Placement(kind)).add(event, duration);
+            }
+        }
+        if (kinds.isEmpty()) return "没有放置事件，请选择带 --detail 的录制";
+        if (ids.isEmpty()) return "未命中 " + kind + "，可查类型有 " + String.join("、", kinds);
+        System.out.printf("%n## %s · %s%n", dir.getFileName(), kind);
+        reportPlacements("顶层类型", Map.of(kind, total), 1, true);
+        reportPlacements("命名空间", namespaces, namespaces.size(), true);
+        reportPlacements("注册名", ids, ids.size(), true);
+        return null;
+    }
+
     public static void main(String[] args) throws Exception {
+        if (args[0].equals("placements")) {
+            for (int i = 2; i < args.length; i++) {
+                String error = placements(Path.of(args[i]), args[1]);
+                if (error != null) {
+                    System.err.println(args[i] + " " + error);
+                    System.exit(1);
+                }
+            }
+            return;
+        }
         Map<String, List<Long>> samples = new TreeMap<>();
         Map<String, List<Interval>> stages = new TreeMap<>();
         Map<String, Placement> kinds = new TreeMap<>(), ids = new TreeMap<>();
@@ -108,9 +163,9 @@ class WorldgenSummary {
                     case "tickstride.Placement" -> {
                         String kind = event.getString("kind");
                         String id = event.getString("id");
-                        kinds.computeIfAbsent(kind, k -> new Placement()).add(event, duration);
+                        kinds.computeIfAbsent(kind, Placement::new).add(event, duration);
                         String label = kind.equals("structure") ? "structure/" + id : id;
-                        ids.computeIfAbsent(label, k -> new Placement()).add(event, duration);
+                        ids.computeIfAbsent(label, k -> new Placement(kind)).add(event, duration);
                     }
                     case "tickstride.Fill" -> {
                         long slices = event.getLong("slicesNs"), density = event.getLong("cellsNs");
@@ -156,8 +211,8 @@ class WorldgenSummary {
         if (!decoration.isEmpty()) {
             reportStage("实际装饰", decoration);
             System.out.printf("%n装饰区块 %d 个，选取噪声单元 %d 次。%n", decoration.size(), cells);
-            reportPlacements("顶层类型", kinds, kinds.size());
-            reportPlacements("累计耗时前 20 个注册名", ids, 20);
+            reportPlacements("顶层类型", kinds, kinds.size(), false);
+            reportPlacements("累计耗时前 20 个注册名", ids, 20, false);
         }
         if (waits.isEmpty()) {
             System.out.println("\n释放回调探针未命中");

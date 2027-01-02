@@ -1,11 +1,19 @@
 import { join } from "node:path";
+import { invoke } from "./recording";
 import { diff } from "./worldgen/diff";
-import { buildProbe, exclusive, interruption } from "./worldgen/host";
+import { buildProbe, exclusive, interruption, java } from "./worldgen/host";
 import { checkReference, scenario } from "./worldgen/options";
 import { pair, resume } from "./worldgen/queue";
 import { installation, provenance, runWorldgen } from "./worldgen/run";
 
+const placements = "placements 顶层类型 诊断目录 [其他诊断目录…]";
+
 async function main(args: string[]) {
+  if (args[0] === "placements") {
+    if (args.length < 3) throw Error("用法：./dev benchmark suite worldgen " + placements);
+    console.log(await invoke([java, "tools/WorldgenSummary.java", ...args]));
+    return;
+  }
   const signal = interruption();
   if (args[0] === "diff") return diff(args.slice(1), signal);
   if (args[0] === "pair") return pair(args.slice(1), signal);
@@ -19,6 +27,7 @@ async function main(args: string[]) {
       "配对：pair [--plan] [--reuse] [--pairs 总对数] <A 参数> --vs <B 参数>\n查询：status 目录\n恢复：resume 目录 [--pairs 总对数] [--plan]",
     );
     console.log("离线核对：diff 候选目录 主基准目录 [重复基准目录…]");
+    console.log("装饰分析：" + placements);
     return;
   }
   const input = scenario(args);
