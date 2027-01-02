@@ -40,7 +40,20 @@ export function loaderName(set: Pick<Summary, "loader" | "loaderVersion">) {
 }
 export const packName = (set: Pick<Summary, "pack">) =>
   set.pack ? "《" + set.pack.title + "》" + set.pack.version : "独立服务端";
-export const groupLabel = (set: Summary) => (set.pack ? packName(set) : set.title);
+// 同一行共用时间单位，避免亚微秒排队时间被显示成 0.000 毫秒。
+export function tableReading(m: Reading): Reading {
+  const max = Math.max(m.before ?? 0, m.after);
+  if (m.unit !== "毫秒" || max === 0 || max >= 1) return m;
+  const scale = max < 0.001 ? 1e6 : 1e3;
+  const convert = (value: number) => Number((value * scale).toFixed(3));
+  return {
+    ...m,
+    unit: scale === 1e6 ? "纳秒" : "微秒",
+    before: m.before === undefined ? undefined : convert(m.before),
+    after: convert(m.after),
+    difference: m.difference === undefined ? undefined : convert(m.difference),
+  };
+}
 export const queryLabel = (id: string) =>
   ({
     sparse: "分散",

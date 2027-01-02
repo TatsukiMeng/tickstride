@@ -94,4 +94,4 @@ export const percent = (n?: number) =>
 export const amount = (n: number | undefined, unit: string) =>
   n === undefined
     ? "未测"
-    : (unit === "次" || unit === "项" ? String(n) : n.toFixed(3)) + " " + unit;
+    : (unit === "次" || unit === "项" || unit === "纳秒" ? String(n) : n.toFixed(3)) + " " + unit;

@@ -21,7 +21,7 @@ export function host(env: Summary["environments"][string]) {
     .join(" · ");
 }
 export function changeColor(m: Reading) {
-  if (!m.percent) return "";
+  if (!m.percent || m.id === "peak" || m.id === "count") return "";
   return m.percent > 0 === !!m.higherIsBetter ? "better" : "slower";
 }
 export function Change({ m }: { m: Reading }) {

@@ -2,7 +2,7 @@ import { test, expect } from "bun:test";
 import { resolve } from "node:path";
 import { benchmarkTable, renderHome, section } from "../../../tools/results/readme";
 import { csv, runsCsv, selected } from "../../../tools/results/catalog";
-import { amount, compare, percent, readings } from "../../../tools/results/metrics";
+import { amount, compare, percent, readings, details } from "../../../tools/results/metrics";
 import type { Dataset, Summary } from "../../../tools/results/model";
 import {
   accepts,
@@ -11,7 +11,7 @@ import {
   filterParams,
   toggleItem,
 } from "../src/features/bench/filters";
-import { axisMax, reference, sampleValue } from "../src/features/bench/measure";
+import { axisMax, reference, sampleValue, tableReading } from "../src/features/bench/measure";
 import { optionValue, normalizeKey, resolveArticle, type Article } from "../src/lib/content";
 import targets from "../content/targets.json";
 import home from "../content/home.json";
@@ -107,4 +107,17 @@ test("新旧构建从同一份配置生成参数和索引", async () => {
   ).text();
   expect(index).not.toContain("tickstride.worldgen.blocks");
   expect(index).toContain("tickstride.worldgen.columns");
+});
+
+test("两侧任务排队读数用相同单位，保留原始变化率", () => {
+  const raw = details(
+    source,
+    source.rows.find((row) => row.id === "mf-fc-c2me")!,
+  ).stages.find((s) => s.id === "后台填充排队")!.metrics[0];
+  const scaled = tableReading(raw);
+  expect(scaled.unit).toBe("纳秒");
+  expect(amount(scaled.before, scaled.unit)).toBe("250 纳秒");
+  expect([scaled.before, scaled.after]).toEqual([250, 291]);
+  expect(scaled.percent).toBe(raw.percent);
+  expect(tableReading({ ...raw, after: 0.001 }).unit).toBe("微秒");
 });

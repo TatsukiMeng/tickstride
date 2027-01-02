@@ -16,7 +16,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { useFilters } from "@/lib/site";
 import { componentPath } from "@/lib/content";
 import { Change } from "./common";
-import { axisMax } from "./measure";
+import { axisMax, tableReading } from "./measure";
 import { Bars } from "./plots";
 import worldgen from "../../../content/worldgen.json";
 
@@ -41,7 +41,7 @@ export function ReadingTable({
         </TableRow>
       </TableHeader>
       <TableBody>
-        {list.map((m) => (
+        {list.map(tableReading).map((m) => (
           <TableRow key={m.id}>
             <TableCell>{m.label}</TableCell>
             <TableCell>{amount(m.before, m.unit)}</TableCell>
