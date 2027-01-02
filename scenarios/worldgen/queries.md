@@ -17,4 +17,6 @@ Apple M4，10 核，32 GiB，Temurin 17.0.21，种子 20261231。《落幕曲》
 - `9cG0zd` 固定上表四批，开启测试 JAR 的 surface、sky、bands，按 1 ms 采集 CPU 栈。1,563 个选址单列样本中，切片 1,016 个、含水层 360 个、选单元 97 个。地表与装饰共用的 BiomeManager.getBiome 有 1,850 个样本。WorldGenRegion 读取方块有 1,563 个样本，写入有 1,410 个。各调用栈包含子调用。
 - `b3gJtI` 在原包调度和噪声实现上按相同区域采集 `columns.tsv` 与阶段 JFR，记录进入 getBaseHeight 和 getBaseColumn 的坐标、类型、耗时及预估地表计算次数。上表按位置归组。高度合计 2.884 s，整列合计 1.916 s。预估地表计算 119,984 次。4,096 个起点阶段串行合计 6.458 s，最慢的 (10054, 10009) 用了 975 ms。地表合计 8.217 s，装饰合计 15.187 s。
 
+纯 Forge 在这四个区域的两次基线（`UiFlhk`、`K2JbvS`）装饰后相差 19,240 个方块。约两万处同类雪层、岩石和植被波动直接忽略，不以差异总数触发复测。
+
 对应组件见[结构选址](../../docs/research/modules/worldgen/noise/structures.md)、[群系采样](../../docs/research/modules/worldgen/biomes/README.md)与[方块读写](../../docs/research/modules/worldgen/blocks/README.md)。
